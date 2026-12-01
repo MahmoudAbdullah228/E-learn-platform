@@ -11,6 +11,7 @@ interface MuxVideoPlayerProps {
   title?: string;
   watermark?: string;
   onRenewToken?: () => void;
+  onEnded?: () => void;
   className?: string;
 }
 
@@ -24,6 +25,7 @@ export function MuxVideoPlayer({
   title,
   watermark,
   onRenewToken,
+  onEnded,
   className,
 }: MuxVideoPlayerProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -131,10 +133,11 @@ export function MuxVideoPlayer({
             ref={videoRef}
             controls
             playsInline
-            controlsList={watermark ? 'nofullscreen noremoteplayback' : undefined}
+            controlsList={watermark ? 'nodownload nofullscreen noremoteplayback' : 'nodownload'}
             disablePictureInPicture={Boolean(watermark)}
             disableRemotePlayback={Boolean(watermark)}
             onLoadedMetadata={() => changeSpeed(speed)}
+            onEnded={onEnded}
             aria-label={title ?? 'Course video player'}
             className="h-full w-full"
           />
