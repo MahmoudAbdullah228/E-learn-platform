@@ -61,7 +61,11 @@ test('status policy independently prevents self suspension and loss of the last 
 
 test('admin presenter uses an allowlist and preserves zero revision for legacy records', () => {
   const result = toAdminUser(user);
-  assert.deepEqual(Object.keys(result).sort(), ['id', 'name', 'email', 'roles', 'status', 'instructorStatus', 'revision'].sort());
+  assert.deepEqual(Object.keys(result).sort(), [
+    'adminAccessProtected', 'email', 'emailVerified', 'id', 'instructorStatus', 'name', 'revision', 'roles', 'status',
+  ]);
+  assert.equal(result.emailVerified, true);
+  assert.equal(result.adminAccessProtected, false);
   assert.equal(result.revision, 0);
   assert.equal('passwordHash' in result, false);
   assert.equal('createdAt' in result, false);
