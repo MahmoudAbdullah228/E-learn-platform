@@ -62,7 +62,7 @@ import { stripePaymentProvider } from './services/stripePayment.service.js';
 import { createPaymobPaymentProvider } from './services/paymobPayment.service.js';
 import { createPaymobPaymentsService } from './modules/payments/paymobPayments.service.js';
 import { createPaymentInboxService } from './modules/payments/paymentInbox.service.js';
-import { createPaymentWebhookRouter } from './modules/payments/payment.routes.js';
+import { createPaymentWebhookRouter, createPaymobWebhookRouter } from './modules/payments/payment.routes.js';
 import { createPaymentWebhookWorker } from './services/paymentWebhookWorker.service.js';
 import { createRefundRecoveryWorker } from './services/refundRecoveryWorker.service.js';
 import { createEarningsEligibilityWorker } from './services/earningsEligibilityWorker.service.js';
@@ -200,10 +200,7 @@ export function createApp({
     createPaymentWebhookRouter({ inbox: paymentInbox }));
   application.use(express.json({ limit: '1mb' }));
 
-  application.post('/api/v1/webhooks/paymob', noStore, async (request, response) => {
-    await paymobPayments.receive({ body: request.body, signature: request.query.hmac });
-    response.status(200).json({ data: { received: true } });
-  });
+  application.use('/api/v1/webhooks/paymob', createPaymobWebhookRouter({ service: paymobPayments }));
 
   application.use('/api/v1/health', healthRouter);
   application.use('/api/v1/admin/users', createAdminUsersRouter({ service: adminUsersService,
