@@ -10,11 +10,26 @@ export interface CheckoutOrderDto {
   status: 'pending' | 'paid' | 'failed' | 'expired' | 'refunded' | string;
   expiresAt: string;
   createdAt: string;
+  coupon?: CouponQuoteDto;
 }
 
 export interface CheckoutResponseData {
   checkoutUrl: string;
   order: CheckoutOrderDto;
+}
+
+export type PaymentMarket = 'egypt' | 'international';
+export interface CheckoutPaymentMethod {
+  market: PaymentMarket;
+  provider: 'paymob' | 'stripe';
+  available: boolean;
+}
+
+export interface CouponQuoteDto {
+  code: string;
+  originalAmountMinor: number;
+  discountMinor: number;
+  amountMinor: number;
 }
 
 export interface EnrollmentDto {
@@ -31,16 +46,29 @@ export interface EnrollmentDto {
 
 export const checkoutApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
+    listCheckoutPaymentMethods: builder.query<ApiSuccessEnvelope<{ methods: CheckoutPaymentMethod[] }>, void>({
+      query: () => '/courses/checkout/payment-methods',
+    }),
     startCourseCheckout: builder.mutation<
       ApiSuccessEnvelope<CheckoutResponseData>,
-      string
+      string | { courseId: string; coupon?: CouponQuoteDto; paymentMarket?: PaymentMarket; phoneNumber?: string }
     >({
-      query: (courseId) => ({
-        url: `/courses/${encodeURIComponent(courseId)}/checkout`,
+      query: (input) => ({
+        url: `/courses/${encodeURIComponent(typeof input === 'string' ? input : input.courseId)}/checkout`,
         method: 'POST',
-        body: {},
+        body: typeof input === 'string' ? {} : {
+          paymentMarket: input.paymentMarket,
+          phoneNumber: input.phoneNumber,
+          ...(input.coupon ? { couponCode: input.coupon.code, expectedAmountMinor: input.coupon.amountMinor } : {}),
+        },
       }),
       invalidatesTags: ['Order'],
+    }),
+    quoteCourseCoupon: builder.query<ApiSuccessEnvelope<{ quote: CouponQuoteDto }>, { courseId: string; code: string }>({
+      query: ({ courseId, code }) => ({
+        url: `/courses/${encodeURIComponent(courseId)}/checkout/coupon`, method: 'POST', body: { code },
+      }),
+      keepUnusedDataFor: 0,
     }),
     enrollFreeCourse: builder.mutation<
       ApiSuccessEnvelope<{ enrollment: EnrollmentDto }>,
@@ -57,6 +85,8 @@ export const checkoutApi = baseApi.injectEndpoints({
 });
 
 export const {
+  useListCheckoutPaymentMethodsQuery,
   useStartCourseCheckoutMutation,
+  useQuoteCourseCouponQuery,
   useEnrollFreeCourseMutation,
 } = checkoutApi;

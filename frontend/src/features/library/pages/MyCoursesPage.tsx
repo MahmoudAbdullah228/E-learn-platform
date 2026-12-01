@@ -97,7 +97,7 @@ export default function MyCoursesPage() {
                 instructorName={
                   entry.enrollment.revocationReason === 'refund'
                     ? 'Refunded enrollment'
-                    : 'Enrolled Course'
+                    : entry.course?.instructorName ?? 'Enrolled Course'
                 }
                 coverUrl={entry.course?.coverUrl}
                 progressPercent={entry.progress?.percentage ?? 0}

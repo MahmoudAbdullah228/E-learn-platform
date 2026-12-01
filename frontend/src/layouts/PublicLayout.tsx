@@ -4,6 +4,8 @@ import { Link, NavLink, Outlet } from 'react-router-dom';
 import { useAppSelector } from '@/app/hooks';
 import { PathlyLogo } from '@/components/common/PathlyLogo';
 import { PublicToastProvider } from '@/components/public';
+import { POLICY_LINKS } from '@/features/policies/policyLinks';
+import { WishlistLoginContinuation } from '@/features/wishlist/WishlistLoginContinuation';
 import { cn } from '@/lib/cn';
 
 const CURRENT_YEAR = new Date().getFullYear();
@@ -19,6 +21,7 @@ export function PublicLayout() {
 
   return (
     <PublicToastProvider>
+      <WishlistLoginContinuation />
       <div className="min-h-screen flex flex-col bg-canvas text-ink">
       {/* Top Navbar — 04-design-system.md nav-bar */}
       <header className="sticky top-0 z-30 bg-surface border-b border-hairline">
@@ -150,11 +153,11 @@ export function PublicLayout() {
 
       {/* Footer — 04-design-system.md footer */}
       <footer className="bg-surface border-t border-hairline">
-        <div className="mx-auto max-w-[1200px] px-md md:px-xxl py-section">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-xl">
-            <div className="space-y-sm">
+        <div className="mx-auto max-w-[1200px] px-md pt-xl pb-md md:px-xxl md:pt-xxl">
+          <div className="grid grid-cols-3 gap-x-sm gap-y-lg sm:gap-x-lg md:grid-cols-[1.4fr_repeat(3,minmax(0,1fr))]">
+            <div className="col-span-3 space-y-xs md:col-span-1">
               <PathlyLogo />
-              <p className="text-[14px] text-ink-secondary leading-relaxed">
+              <p className="max-w-[17rem] text-[14px] text-ink-secondary leading-relaxed">
                 A calm, focused Egyptian e-learning marketplace connecting learners and expert instructors.
               </p>
             </div>
@@ -218,8 +221,19 @@ export function PublicLayout() {
             </div>
           </div>
 
-          <div className="mt-xxxl pt-lg border-t border-hairline text-center text-[13px] text-ink-muted">
-            © {CURRENT_YEAR} Pathly. All rights reserved.
+          <div className="mt-xl flex flex-col items-center gap-sm border-t border-hairline pt-sm text-[13px] md:flex-row-reverse md:justify-between">
+            <nav aria-label="Footer policies">
+              <ul className="grid grid-cols-2 gap-x-lg text-center text-ink-secondary sm:flex sm:flex-wrap sm:justify-center md:justify-end">
+                {Object.values(POLICY_LINKS).map(({ path, title }) => (
+                  <li key={path}>
+                    <Link to={path} className="inline-flex min-h-7 items-center transition-colors hover:text-primary hover:underline">
+                      {title}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+            <p className="text-ink-muted">© {CURRENT_YEAR} Pathly</p>
           </div>
         </div>
       </footer>

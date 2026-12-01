@@ -62,6 +62,63 @@ const admin = options => identity({ roles: ['admin'], ...options });
 const authRequest = (method, path, actor) => request(app)[method](path).auth(actor.accessToken, { type: 'bearer' });
 const setStatus = (actor, target, status = 'suspended', expectedRevision = 0) =>
   authRequest('patch', `${base}/${target.user.id}/status`, actor).send({ status, reason, expectedRevision });
+const setAdminAccess = (actor, target, overrides = {}) => authRequest('patch', `${base}/${target.user.id}/admin-access`, actor)
+  .send({ grant: true, reason, expectedRevision: 0, password, ...overrides });
+
+test('an authorized manager grants and revokes admin access with audit and immediate session invalidation', async () => {
+  const manager = await admin();
+  const target = await identity({ roles: ['student', 'instructor'] });
+  app = createApp({ adminUsersService: createAdminUsersService({ managerEmails: [manager.user.email] }) });
+
+  const directory = await authRequest('get', base, manager).expect(200);
+  assert.equal(directory.body.data.permissions.manageAdmins, true);
+  assert.equal(directory.body.data.users.find(user => user.id === manager.user.id).adminAccessProtected, true);
+  const grant = await setAdminAccess(manager, target).expect(200);
+  assert.equal(grant.headers['cache-control'], 'no-store');
+  assert.equal(grant.body.data.changed, true);
+  assert.deepEqual(grant.body.data.user.roles, ['student', 'instructor', 'admin']);
+  await authRequest('get', '/api/v1/users/me', target).expect(401);
+  assert.equal(await RefreshSession.countDocuments({ userId: target.user.id, revokedReason: 'admin_access_changed' }), 1);
+  await assert.rejects(createSessionService().refresh({ refreshToken: target.refreshToken }), { code: 'INVALID_REFRESH_TOKEN' });
+
+  const promoted = await createSessionService().login({ email: target.user.email, password });
+  const promotedList = await authRequest('get', base, promoted).expect(200);
+  assert.equal(promotedList.body.data.permissions.manageAdmins, false);
+  await setAdminAccess(promoted, manager, { grant: false }).expect(403);
+
+  const noOp = await setAdminAccess(manager, target, { expectedRevision: 1 }).expect(200);
+  assert.equal(noOp.body.data.changed, false);
+  await setAdminAccess(manager, target, { grant: false }).expect(409);
+  const removal = await setAdminAccess(manager, target, { grant: false, expectedRevision: 1 }).expect(200);
+  assert.deepEqual(removal.body.data.user.roles, ['student', 'instructor']);
+  await authRequest('get', base, promoted).expect(401);
+  const remaining = await createSessionService().login({ email: target.user.email, password });
+  await authRequest('get', base, remaining).expect(403);
+
+  const audit = await AdminAuditEvent.find({ targetId: target.user.id }).sort({ createdAt: 1 });
+  assert.deepEqual(audit.map(event => event.action), ['user.admin_access_granted', 'user.admin_access_revoked']);
+  assert.ok(audit.every(event => String(event.actorId) === manager.user.id && event.reason === reason));
+  assert.ok(!JSON.stringify(audit).includes(password));
+});
+
+test('role changes reject untrusted actors, wrong confirmation, ineligible targets and protected managers', async () => {
+  const manager = await admin();
+  const otherManager = await admin();
+  const operator = await admin();
+  const student = await identity();
+  const unverified = await identity({ emailVerifiedAt: null });
+  app = createApp({ adminUsersService: createAdminUsersService({ managerEmails: [manager.user.email, otherManager.user.email] }) });
+
+  await request(app).patch(`${base}/${student.user.id}/admin-access`).send({}).expect(401);
+  await setAdminAccess(student, manager).expect(403);
+  assert.equal((await setAdminAccess(operator, student).expect(403)).body.error.code, 'ADMIN_MANAGEMENT_REQUIRED');
+  assert.equal((await setAdminAccess(manager, student, { password: 'incorrect' }).expect(403)).body.error.code, 'ADMIN_PASSWORD_INCORRECT');
+  assert.equal((await setAdminAccess(manager, unverified).expect(409)).body.error.code, 'ADMIN_TARGET_INELIGIBLE');
+  assert.equal((await setAdminAccess(manager, manager, { grant: false }).expect(409)).body.error.code, 'SELF_ADMIN_REVOKE_NOT_ALLOWED');
+  assert.equal((await setAdminAccess(manager, otherManager, { grant: false }).expect(409)).body.error.code, 'ADMIN_MANAGER_PROTECTED');
+  assert.equal((await setStatus(operator, manager).expect(409)).body.error.code, 'ADMIN_MANAGER_PROTECTED');
+  assert.equal(await AdminAuditEvent.countDocuments(), 0);
+});
 
 test('admin user endpoints enforce current admin authentication and no-store on all error paths', async () => {
   for (const [method, path] of [['get', base], ['get', `${base}/${new mongoose.Types.ObjectId()}`],
@@ -88,13 +145,14 @@ test('safe admin reads expose no password, reset, token, private profile or inte
     instructorProfile: { bio: 'A'.repeat(70), expertise: 'Backend', links: [] } });
   const detail = await authRequest('get', `${base}/${target.user.id}`, actor).expect(200);
   assert.deepEqual(Object.keys(detail.body.data.user).sort(), ['id', 'name', 'email', 'roles', 'status',
-    'instructorStatus', 'revision', 'createdAt', 'updatedAt'].sort());
+    'instructorStatus', 'emailVerified', 'adminAccessProtected', 'revision', 'createdAt', 'updatedAt'].sort());
   assert.equal(detail.body.data.user.revision, 0);
   assert.equal(detail.headers['cache-control'], 'no-store');
   const list = await authRequest('get', base, actor).expect(200);
   assert.equal(list.body.data.users.length, 2);
   for (const item of list.body.data.users) {
-    assert.deepEqual(Object.keys(item).sort(), ['id', 'name', 'email', 'roles', 'status', 'instructorStatus', 'revision'].sort());
+    assert.deepEqual(Object.keys(item).sort(), ['id', 'name', 'email', 'roles', 'status', 'instructorStatus',
+      'emailVerified', 'adminAccessProtected', 'revision'].sort());
   }
   await authRequest('get', `${base}/${new mongoose.Types.ObjectId()}`, actor).expect(404);
 });

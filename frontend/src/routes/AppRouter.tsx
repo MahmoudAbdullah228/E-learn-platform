@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ReactNode } from 'react';
-import { createBrowserRouter, RouterProvider } from 'react-router-dom';
+import { createBrowserRouter, Navigate, RouterProvider, useLocation } from 'react-router-dom';
 import { ChunkFallback } from '@/components/common/ChunkFallback';
 import { ForgotPasswordPage } from '@/features/auth/pages/ForgotPasswordPage';
 import { LoginPage } from '@/features/auth/pages/LoginPage';
@@ -10,6 +10,8 @@ import { CatalogPage } from '@/features/catalog/pages/CatalogPage';
 import { InstructorPublicProfilePage } from '@/features/catalog/pages/InstructorPublicProfilePage';
 import { LandingPage } from '@/features/catalog/pages/LandingPage';
 import { CourseDetailsPage } from '@/features/courseDetails/pages/CourseDetailsPage';
+import { PolicyPage } from '@/features/policies/PolicyPage';
+import { POLICY_LINKS, type PolicyId } from '@/features/policies/policyLinks';
 import { PublicLayout } from '@/layouts/PublicLayout';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import {
@@ -26,6 +28,7 @@ const AdminLayout = lazy(() => import('@/layouts/AdminLayout'));
 const ProfilePage = lazy(() => import('@/features/profile/pages/ProfilePage'));
 const StudentDashboardPage = lazy(() => import('@/features/library/pages/StudentDashboardPage'));
 const MyCoursesPage = lazy(() => import('@/features/library/pages/MyCoursesPage'));
+const SavedCoursesPage = lazy(() => import('@/features/wishlist/SavedCoursesPage'));
 const CourseOutlinePage = lazy(() => import('@/features/library/pages/CourseOutlinePage'));
 const CoursePlayerPage = lazy(() => import('@/features/player/pages/CoursePlayerPage'));
 const OrdersPage = lazy(() => import('@/features/orders/pages/OrdersPage'));
@@ -90,7 +93,14 @@ function withSuspense(node: ReactNode) {
   return <Suspense fallback={<ChunkFallback />}>{node}</Suspense>;
 }
 
+function CheckoutReturnRedirect({ mode }: { mode: 'success' | 'cancel' }) {
+  const { search } = useLocation();
+  return <Navigate to={{ pathname: `/app/checkout/${mode}`, search }} replace />;
+}
+
 const router = createBrowserRouter([
+  { path: '/checkout/success', element: <CheckoutReturnRedirect mode="success" /> },
+  { path: '/checkout/cancel', element: <CheckoutReturnRedirect mode="cancel" /> },
   {
     element: <PublicLayout />,
     children: [
@@ -98,6 +108,10 @@ const router = createBrowserRouter([
       { path: '/courses', element: <CatalogPage /> },
       { path: '/courses/:slug', element: <CourseDetailsPage /> },
       { path: '/instructors/:instructorId', element: <InstructorPublicProfilePage /> },
+      ...Object.entries(POLICY_LINKS).map(([policy, { path }]) => ({
+        path,
+        element: <PolicyPage policy={policy as PolicyId} />,
+      })),
       {
         element: <RedirectIfAuthenticated />,
         children: [
@@ -125,6 +139,10 @@ const router = createBrowserRouter([
           {
             path: 'my-courses',
             element: withSuspense(<MyCoursesPage />),
+          },
+          {
+            element: <RequireRole requiredRole="student" />,
+            children: [{ path: 'saved-courses', element: withSuspense(<SavedCoursesPage />) }],
           },
           {
             path: 'my-courses/:courseId',

@@ -2,10 +2,10 @@ import mongoose from 'mongoose';
 import { protectSnapshot } from './protectSnapshot.js';
 
 const schema = new mongoose.Schema({
-  provider: { type: String, enum: ['stripe'], required: true, default: 'stripe', immutable: true },
+  provider: { type: String, enum: ['stripe', 'paymob'], required: true, default: 'stripe', immutable: true },
   eventId: { type: String, required: true, maxlength: 255, immutable: true },
   eventType: { type: String, required: true, maxlength: 255, immutable: true },
-  origin: { type: String, enum: ['stripe', 'reconciliation'], default: 'stripe', immutable: true },
+  origin: { type: String, enum: ['stripe', 'paymob', 'reconciliation'], default: 'stripe', immutable: true },
   paymentIntentId: { type: String, default: null, maxlength: 255, select: false, immutable: true },
   status: { type: String, enum: ['pending', 'processing', 'processed', 'failed', 'ignored'],
     required: true, default: 'pending' },

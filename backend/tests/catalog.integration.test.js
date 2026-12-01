@@ -75,6 +75,13 @@ async function fixture() {
     expiresAt: new Date(now + 600000), providerUploadValidUntil: new Date(now + 3600000),
   });
   await Course.updateOne({ _id: arabic.id }, { $set: { coverAssetId: cover.id } });
+  const avatar = await MediaAsset.create({
+    ownerId: instructor.id, targetId: instructor.id, purpose: 'avatar',
+    publicId: 'elearn/avatar/instructor-proof', resourceType: 'image',
+    deliveryType: 'upload', status: 'ready', bytes: 1024, format: 'webp',
+    expiresAt: new Date(now + 600000), providerUploadValidUntil: new Date(now + 3600000),
+  });
+  await User.updateOne({ _id: instructor.id }, { $set: { avatarAssetId: avatar.id } });
   const section = await Section.create({ courseId: arabic.id, title: 'Intro', position: 0 });
   await Lesson.create({ sectionId: section.id, title: 'First video', description: 'Public outline',
     position: 0, durationSeconds: 120, isPreview: true, videoStatus: 'ready',
@@ -134,6 +141,8 @@ test('published details expose curriculum and approved profile without private m
     .get(`/api/v1/courses/${encodeURIComponent(arabic.slug)}`).expect(200);
   const course = result.body.data.course;
   assert.equal(course.instructor.id, instructor.id);
+  assert.equal(course.instructor.avatarUrl,
+    'https://res.cloudinary.com/catalog-test/image/upload/elearn/avatar/instructor-proof.webp');
   assert.equal(course.instructor.bio,
     'I teach practical backend engineering with clear, hands-on lessons.');
   assert.deepEqual(course.instructor.links, [{ label: 'Website', url: 'https://example.com/' }]);
@@ -144,7 +153,7 @@ test('published details expose curriculum and approved profile without private m
   assert.equal(course.totalDurationSeconds, 120);
   assert.equal(course.unknownDurationCount, 0);
   for (const secret of ['passwordHash', 'email', 'videoAssetId', 'videoUploadId',
-    'attachments', 'providerAssetId', 'publicId', 'mux-secret-asset']) {
+    'attachments', 'providerAssetId', 'avatarAssetId', 'publicId', 'mux-secret-asset']) {
     assert.equal(JSON.stringify(result.body).includes(secret), false, secret);
   }
 });
@@ -186,6 +195,7 @@ test('catalog hides an unapproved profile and a mismatched cover association', a
   assert.equal(result.body.data.course.coverUrl, null);
   assert.equal(result.body.data.course.instructor.name, 'Public Instructor');
   assert.equal(result.body.data.course.instructor.bio, null);
+  assert.equal(result.body.data.course.instructor.avatarUrl, null);
   assert.deepEqual(result.body.data.course.instructor.links, []);
 });
 

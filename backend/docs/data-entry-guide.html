@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>دليل إدخال البيانات في المنصة خطوة بخطوة — E-Learning Platform</title>
+  <style>
+    /* Fresh Royal Violet + Soft Lavender + Warm Gold Palette */
+    :root, [data-theme="dark"] {
+      --bg: #0f0b1a;
+      --card: #181229;
+      --surface: #120d20;
+      --code-bg: #0a0714;
+      --border: #2f234d;
+      --text: #f5f3ff;
+      --muted: #a99bc9;
+      --violet: #a78bfa;
+      --purple: #8b5cf6;
+      --gold: #fbbf24;
+      --emerald: #34d399;
+      --rose: #fb7185;
+      --sky: #38bdf8;
+      --shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
+    }
+    [data-theme="light"] {
+      --bg: #f6f4fc;
+      --card: #ffffff;
+      --surface: #f2eefb;
+      --code-bg: #161026;
+      --border: #ddd5f3;
+      --text: #1e1336;
+      --muted: #5d507a;
+      --violet: #7c3aed;
+      --purple: #6d28d9;
+      --gold: #d97706;
+      --emerald: #059669;
+      --rose: #e11d48;
+      --sky: #0284c7;
+      --shadow: 0 6px 24px rgba(30, 19, 54, 0.07);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      min-height: 100vh;
+      overflow-x: hidden;
+      font-size: 14px;
+    }
+
+    .wrap {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 16px 12px 64px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    @media (min-width: 640px) { .wrap { padding: 26px 20px 76px; gap: 22px; } }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+    @media (min-width: 640px) { .card { padding: 24px; } }
+
+    .surface {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px 15px;
+    }
+
+    .ltr { direction: ltr; unicode-bidi: embed; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .muted { color: var(--muted); }
+    .bold { font-weight: 700; }
+
+    h1 { font-size: 21px; line-height: 1.35; margin-bottom: 6px; }
+    @media (min-width: 640px) { h1 { font-size: 28px; } }
+    h2 { font-size: 17px; margin-bottom: 10px; }
+    h3 { font-size: 15px; margin-bottom: 4px; }
+
+    /* Hero */
+    .hero-top {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    @media (min-width: 720px) {
+      .hero-top { flex-direction: row; align-items: flex-start; justify-content: space-between; }
+    }
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 11px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .pill-violet { background: rgba(139, 92, 246, 0.18); color: var(--violet); border: 1px solid rgba(139, 92, 246, 0.42); }
+    .pill-gold { background: rgba(251, 191, 36, 0.15); color: var(--gold); border: 1px solid rgba(251, 191, 36, 0.4); }
+    .pill-emerald { background: rgba(52, 211, 153, 0.15); color: var(--emerald); border: 1px solid rgba(52, 211, 153, 0.38); }
+    .pill-rose { background: rgba(251, 113, 133, 0.15); color: var(--rose); border: 1px solid rgba(251, 113, 133, 0.38); }
+    .pill-sky { background: rgba(56, 189, 248, 0.15); color: var(--sky); border: 1px solid rgba(56, 189, 248, 0.38); }
+
+    .btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .btn:hover { border-color: var(--violet); }
+
+    /* Progress Bar */
+    .progress-box {
+      margin-top: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .progress-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .bar-track {
+      width: 100%;
+      height: 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--purple), var(--gold));
+      border-radius: 999px;
+      transition: width .25s ease;
+    }
+
+    /* Grids */
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 700px) { .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .grid-3 { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    @media (min-width: 640px) { .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (min-width: 900px) { .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+    /* Step Cards */
+    .step-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+      transition: border-color .2s;
+    }
+    @media (min-width: 640px) { .step-card { padding: 20px 22px; } }
+    .step-card.done { border-color: var(--emerald); }
+
+    .step-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .step-left { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
+    .step-num {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      background: rgba(139, 92, 246, 0.2);
+      color: var(--violet);
+      border: 1px solid rgba(139, 92, 246, 0.45);
+      font-weight: 800;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .step-card.done .step-num {
+      background: var(--emerald);
+      color: #052e16;
+      border-color: var(--emerald);
+    }
+
+    .check-btn {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+      font-family: inherit;
+    }
+    .step-card.done .check-btn {
+      background: rgba(52, 211, 153, 0.16);
+      color: var(--emerald);
+      border-color: var(--emerald);
+    }
+
+    /* Endpoint Strip */
+    .ep-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      margin: 8px 0;
+      font-size: 12.5px;
+    }
+    .m-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+    .m-POST { background: rgba(139, 92, 246, 0.2); color: var(--violet); border: 1px solid rgba(139, 92, 246, 0.45); }
+    .m-PATCH { background: rgba(251, 191, 36, 0.16); color: var(--gold); border: 1px solid rgba(251, 191, 36, 0.4); }
+    .m-PUT { background: rgba(56, 189, 248, 0.16); color: var(--sky); border: 1px solid rgba(56, 189, 248, 0.4); }
+    .m-GET { background: rgba(52, 211, 153, 0.16); color: var(--emerald); border: 1px solid rgba(52, 211, 153, 0.4); }
+
+    /* Code Box */
+    .cmd-box {
+      background: var(--code-bg);
+      border: 1px solid #2b2047;
+      border-radius: 12px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .cmd-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border-bottom: 1px solid #241b3d;
+      font-size: 11.5px;
+      color: #b7a8db;
+    }
+    .copy-btn {
+      background: rgba(167, 139, 250, 0.18);
+      color: #c4b5fd;
+      border: 1px solid rgba(167, 139, 250, 0.4);
+      border-radius: 7px;
+      padding: 3px 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .copy-btn:hover { background: rgba(167, 139, 250, 0.3); }
+    .cmd-code {
+      padding: 12px 14px;
+      color: #ede9fe;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 1.7;
+      overflow-x: auto;
+      white-space: pre;
+      direction: ltr;
+      text-align: left;
+    }
+
+    .code-tag {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--gold);
+      padding: 1px 6px;
+      border-radius: 6px;
+      display: inline-block;
+      word-break: break-all;
+    }
+
+    .note {
+      margin-top: 10px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      line-height: 1.65;
+    }
+    .note-gold { background: rgba(251, 191, 36, 0.1); border: 1px solid rgba(251, 191, 36, 0.38); }
+    .note-emerald { background: rgba(52, 211, 153, 0.1); border: 1px solid rgba(52, 211, 153, 0.35); }
+    .note-rose { background: rgba(251, 113, 133, 0.1); border: 1px solid rgba(251, 113, 133, 0.35); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+
+    <!-- HERO -->
+    <header class="card">
+      <div class="hero-top">
+        <div style="min-width:0;">
+          <div class="badges">
+            <span class="pill pill-violet">📦 دليل إضافة البيانات الحقيقية</span>
+            <span class="pill pill-gold">من الصفر لحد كورس منشور 100%</span>
+            <span class="pill pill-emerald">Swagger أو Postman</span>
+          </div>
+          <h1>كل اللي محتاج تعمله عشان تضيف داتا كاملة في المنصة</h1>
+          <p class="muted" style="font-size:13.5px; max-width:720px;">
+            هنا الترتيب الدقيق بالخطوات والـ JSON الجاهز للنسخ عشان تملا المنصة بـ <strong>تصنيفات، مدرّسين، صور، كورسات، سكاشن، دروس، فيديوهات Mux، وملفات PDF</strong> لحد ما الكورس ينزل في الكتالوج العام ويظهر للفرونت والتيم كله!
+          </p>
+        </div>
+        <button type="button" id="theme-toggle" class="btn">☀️ الوضع الفاتح</button>
+      </div>
+
+      <div class="progress-box">
+        <div class="progress-head">
+          <span class="bold">تقدّمك في إدخال البيانات: <span id="prog-text" style="color:var(--violet);">0 من 9 خطوات</span></span>
+          <button type="button" id="reset-prog" class="btn" style="padding:4px 10px; font-size:11.5px;">إعادة ضبط</button>
+        </div>
+        <div class="bar-track"><div id="prog-bar" class="bar-fill"></div></div>
+      </div>
+    </header>
+
+    <!-- DATA PREP BEFORE STARTING -->
+    <section class="card">
+      <h2>قبل ما تفتح Swagger / Postman — جهّز الملفات دي على جهازك 🗂️</h2>
+      <div class="grid-3" style="font-size:12.5px;">
+        <div class="surface">
+          <div class="bold" style="color:var(--violet); margin-bottom:4px;">1. صور شخصية وأغلفة كورسات</div>
+          <div class="muted">صيغة <span class="ltr mono">JPG / PNG / WebP</span>، وحجم الصورة الواحدة <strong>أقل من 5 ميجا</strong> (لـ Cloudinary).</div>
+        </div>
+        <div class="surface">
+          <div class="bold" style="color:var(--gold); margin-bottom:4px;">2. فيديوهات الدروس</div>
+          <div class="muted">فيديوهات <span class="ltr mono">MP4</span> قصيرة للتجربة (لو <span class="ltr mono">MUX_TEST_MODE=true</span> خلي الفيديو ≤ 10 ثواني للتجربة المجانية).</div>
+        </div>
+        <div class="surface">
+          <div class="bold" style="color:var(--emerald); margin-bottom:4px;">3. ملفات PDF (اختياري)</div>
+          <div class="muted">بحد أقصى <strong>ملف PDF واحد لكل درس</strong>، وحجمه <strong>أقل من 20 ميجا</strong>.</div>
+        </div>
+      </div>
+      <div class="note note-gold">
+        💡 <strong>تذكير لـ Postman:</strong> على مسارات <span class="ltr mono">login / refresh / logout</span> ضيف Header اسمه <span class="code-tag ltr">Origin: http://localhost:5000</span>. وعلى المسارات المحمية ضيف <span class="code-tag ltr">Authorization: Bearer &lt;accessToken&gt;</span>. (أو استخدم <strong>Swagger UI</strong> على <span class="ltr mono">http://localhost:5000/api/v1/docs/</span> مباشرة!).
+      </div>
+    </section>
+
+    <!-- STEP 1 -->
+    <article class="step-card" data-step="1">
+      <div class="step-header">
+        <div class="step-left">
+          <div class="step-num">1</div>
+          <div>
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+              <h3>زراعة الأدمن والتصنيفات الأساسية (وإضافة تصنيفات جديدة)</h3>
+              <span class="pill pill-rose">Admin</span>
+            </div>
+            <p class="muted" style="font-size:12.5px;">شغّل أوامر الـ Seed مرة واحدة لإنشاء الأدمن والتصنيفات الافتراضية، وبعدين سجّل دخول كأدمن لو عايز تضيف تصنيفات زيادة:</p>
+          </div>
+        </div>
+        <button type="button" class="check-btn" data-check="1">☐ تم</button>
+      </div>
+
+      <div class="cmd-box">
+        <div class="cmd-bar"><span>Terminal (داخل backend)</span><button type="button" class="copy-btn" data-copy="s1-cmd">نسخ</button></div>
+        <pre class="cmd-code" id="s1-cmd">npm run seed:categories
+npm run seed:admin</pre>
+      </div>
+
+      <div class="ep-strip ltr">
+        <span class="m-badge m-POST">POST</span>
+        <span class="mono">/api/v1/admin/categories</span>
+        <span class="muted" style="font-size:11.5px;">(اختياري: إضافة تصنيف جديد — الـ slug لازم حروف صغيرة وشرطات فقط)</span>
+      </div>
+      <div class="cmd-box">
+        <div class="cmd-bar"><span>JSON Body (Admin Token)</span><button type="button" class="copy-btn" data-copy="s1-json">نسخ</button></div>
+        <pre class="cmd-code" id="s1-json">{
+  "name": "Web Development",
+  "slug": "web-development"
+}</pre>
+      </div>
+      <p class="muted" style="font-size:12px; margin-top:6px;">📌 هات الـ <span class="code-tag ltr">categoryId</span> بتاع التصنيفات من <span class="code-tag ltr">GET /api/v1/categories</span> واحفظه عندك عشان هنحتاجه في خطوة 5.</p>
+    </article>
+
+    <!-- STEP 2 -->
+    <article class="step-card" data-step="2">
+      <div class="step-header">
+        <div class="step-left">
+          <div class="step-num">2</div>
+          <div>
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+              <h3>إنشاء حساب مستخدم وتأكيد الإيميل وتسجيل الدخول</h3>
+              <span class="pill pill-sky">Student</span>
+            </div>
+            <p class="muted" style="font-size:12.5px;">أي مدرّس لازم يبدأ كطالب الأول، ويفعّل إيميله (التوكن بيوصلك على Mailpit أو إيميلك)، وبعدين يعمل Login.</p>
+          </div>
+        </div>
+        <button type="button" class="check-btn" data-check="2">☐ تم</button>
+      </div>
+
+      <div class="ep-strip ltr"><span class="m-badge m-POST">POST</span><span class="mono">/api/v1/auth/register</span></div>
+      <div class="cmd-box">
+        <div class="cmd-bar"><span>1. Register JSON (الباسورد 12 – 72 حرف)</span><button type="button" class="copy-btn" data-copy="s2-reg">نسخ</button></div>
+        <pre class="cmd-code" id="s2-reg">{
+  "name": "Ahmed Hassan",
+  "email": "instructor1@example.com",
+  "password": "StrongPassword123!"
+}</pre>
+      </div>
+
+      <div class="ep-strip ltr"><span class="m-badge m-POST">POST</span><span class="mono">/api/v1/auth/verify-email</span> <span class="muted">ثم</span> <span class="m-badge m-POST">POST</span><span class="mono">/api/v1/auth/login</span></div>
+      <div class="cmd-box">
+        <div class="cmd-bar"><span>2. Verify Email JSON (خد الـ token من الإيميل)</span><button type="button" class="copy-btn" data-copy="s2-ver">نسخ</button></div>
+        <pre class="cmd-code" id="s2-ver">{
+  "token": "&lt;token-from-verification-email&gt;"
+}</pre>
+      </div>
+      <div class="cmd-box">
+        <div class="cmd-bar"><span>3. Login JSON (احفظ الـ accessToken و الـ user.id)</span><button type="button" class="copy-btn" data-copy="s2-log">نسخ</button></div>
+        <pre class="cmd-code" id="s2-log">{
+  "email": "instructor1@example.com",
+  "password": "StrongPassword123!"
+}</pre>
+      </div>
+    </article>
+
+    <!-- STEP 3 -->
+    <article class="step-card" data-step="3">
+      <div class="step-header">
+        <div class="step-left">
+          <div class="step-num">3</div>
+          <div>
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+              <h3>تقديم طلب مدرّس + موافقة الأدمن</h3>
+              <span class="pill pill-sky">Student</span>
+              <span class="pill pill-rose">Admin</span>
+            </div>
+            <p class="muted" style="font-size:12.5px;">المستخدم يقدّم الطلب (الـ <span class="ltr mono">bio</span> لازم من 50 لـ 2000 حرف، والـ <span class="ltr mono">links</span> حتى 5 روابط HTTPS)، والأدمن يوافق عليه.</p>
+          </div>
+        </div>
+        <button type="button" class="check-btn" data-check="3">☐ تم</button>
+      </div>
+
+      <div class="ep-strip ltr"><span class="m-badge m-POST">POST</span><span class="mono">/api/v1/instructor-applications</span><span class="muted">(بتوكن الطالب)</span></div>
+      <div class="cmd-box">
+        <div class="cmd-bar"><span>1. تقديم الطلب (احفظ applicationId من الرد)</span><button type="button" class="copy-btn" data-copy="s3-app">نسخ</button></div>
+        <pre class="cmd-code" id="s3-app">{
+  "bio": "مهندس برمجيات بخبرة أكثر من 5 سنوات في بناء تطبيقات الويب بـ Node.js وReact، وشاركت في تدريب أكثر من 1000 مطور.",
+  "expertise": "Full-Stack Web Development",
+  "links": [
+    "https://github.com/ahmed-dev",
+    "https://linkedin.com/in/ahmed-dev"
+  ]
+}</pre>
+      </div>
+
+      <div class="ep-strip ltr"><span class="m-badge m-PATCH">PATCH</span><span class="mono">/api/v1/admin/instructor-applications/:applicationId</span><span class="muted">(بتوكن الأدمن)</span></div>
+      <div class="cmd-box">
+        <div class="cmd-bar"><span>2. موافقة الأدمن</span><button type="button" class="copy-btn" data-copy="s3-rev">نسخ</button></div>
+        <pre class="cmd-code" id="s3-rev">{
+  "status": "approved"
+}</pre>
+      </div>
+
+      <div class="note note-rose">
+        ⚠️ <strong>خطوة مهمة بعد الموافقة:</strong> خلي المدرّس يعمل <span class="ltr mono">POST /api/v1/auth/login</span> تاني (أو <span class="ltr mono">/refresh</span>) عشان ياخد <span class="ltr mono">accessToken</span> جديد فيه دور <span class="code-tag ltr">instructor</span>!
+      </div>
+    </article>
+
+    <!-- STEP 4 -->
+    <article class="step-card" data-step="4">
+      <div class="step-header">
+        <div class="step-left">
+          <div class="step-num">4</div>
+          <div>
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+              <h3>رفع صورة شخصية للمدرّس (اختياري — Cloudinary)</h3>
+              <span class="pill pill-violet">Instructor</span>
+            </div>
+            <p class="muted" style="font-size:12.5px;">أي رفع على Cloudinary بيمشي في <strong>3 خطوات ثابتين</strong> (نفس الطريقة للـ Avatar والغلاف والـ PDF):</p>
+          </div>
+        </div>
+        <button type="button" class="check-btn" data-check="4">☐ تم</button>
+      </div>
+
+      <div class="ep-strip ltr"><span class="m-badge m-POST">POST</span><span class="mono">/api/v1/media/upload-intents</span></div>
+      <div class="cmd-box">
+        <div class="cmd-bar"><span>1. اطلب توقيع الرفع (targetId = userId بتاعك)</span><button type="button" class="copy-btn" data-copy="s4-int">نسخ</button></div>
+        <pre class="cmd-code" id="s4-int">{
+  "purpose": "avatar",
+  "targetId": "&lt;your-userId&gt;"
+}</pre>
+      </div>
+      <div class="surface muted" style="font-size:12.5px; margin-top:8px;">
+        <strong>2. ارفع الصورة لـ Cloudinary:</strong> الرد هيديك <span class="code-tag ltr">uploadUrl</span> و <span class="code-tag ltr">fields</span> و <span class="code-tag ltr">assetId</span>. اعمل <span class="ltr mono">POST (form-data)</span> على <span class="ltr mono">uploadUrl</span> وحط كل الـ <span class="ltr mono">fields</span> زي ما هي + حقل <span class="ltr mono">file</span> فيه الصورة.<br/>
+        <strong>3. أكّد الرفع للسيرفر:</strong> اعمل <span class="code-tag ltr">POST /api/v1/media/:assetId/confirm</span> وبعتله <span class="code-tag ltr">{}</span>.
+      </div>
+    </article>
+
+    <!-- STEP 5 -->
+    <article class="step-card" data-step="5">
+      <div class="step-header">
+        <div class="step-left">
+          <div class="step-num">5</div>
+          <div>
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+              <h3>إنشاء مسودة الكورس (Course Draft)</h3>
+              <span class="pill pill-violet">Instructor</span>
+            </div>
+            <p class="muted" style="font-size:12.5px;">ابعت كل بيانات الكورس مرة واحدة عشان يبقى جاهز للمراجعة. السعر بيتكتب <strong>بالقروش</strong> (<span class="ltr mono">priceMinor</span>: مثلاً <span class="ltr mono">0</span> = مجاني، <span class="ltr mono">49900</span> = 499 جنيه).</p>
+          </div>
+        </div>
+        <button type="button" class="check-btn" data-check="5">☐ تم</button>
+      </div>
+
+      <div class="ep-strip ltr"><span class="m-badge m-POST">POST</span><span class="mono">/api/v1/instructor/courses</span></div>
+      <div class="cmd-box">
+        <div class="cmd-bar"><span>JSON Body (احفظ courseId من الرد)</span><button type="button" class="copy-btn" data-copy="s5-course">نسخ</button></div>
+        <pre class="cmd-code" id="s5-course">{
+  "title": "دورة Node.js و MongoDB الكاملة لبناء APIs احترافية",
+  "categoryId": "&lt;categoryId-from-step-1&gt;",
+  "description": "في هذا الكورس العملي ستتعلم بناء باك-إند كامل بمستوى الإنتاج باستخدام Node.js وExpress 5 وMongoDB Transactions مع ربط Stripe وMux وCloudinary خطوة بخطوة.",
+  "shortDescription": "تعلّم بناء باك-إند احترافي متكامل بـ Node.js وMongoDB من الصفر.",
+  "level": "beginner",
+  "language": "ar",
+  "priceMinor": 50000,
+  "currency": "EGP",
+  "requirements": [
+    "معرفة أساسيات JavaScript",
+    "جهاز كمبيوتر متصل بالإنترنت"
+  ],
+  "learningOutcomes": [
+    "بناء REST API آمن ومنظم",
+    "التعامل مع MongoDB Transactions",
+    "ربط بوابات الدفع ورفع الفيديوهات"
+  ]
+}</pre>
+      </div>
+      <p class="muted" style="font-size:12px; margin-top:6px;">قيم <span class="code-tag ltr">level</span> المسموحة: <span class="ltr mono">beginner | intermediate | advanced | all_levels</span> • قيم <span class="code-tag ltr">language</span>: <span class="ltr mono">ar | en</span>.</p>
+    </article>
+
+    <!-- STEP 6 -->
+    <article class="step-card" data-step="6">
+      <div class="step-header">
+        <div class="step-left">
+          <div class="step-num">6</div>
+          <div>
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+              <h3>رفع صورة غلاف الكورس (إجباري قبل النشر!)</h3>
+              <span class="pill pill-violet">Instructor</span>
+            </div>
+            <p class="muted" style="font-size:12.5px;">نفس خطوات Cloudinary الثلاثة، بس هنا <span class="code-tag ltr">purpose: "course_cover"</span> و <span class="code-tag ltr">targetId: "&lt;courseId&gt;"</span>.</p>
+          </div>
+        </div>
+        <button type="button" class="check-btn" data-check="6">☐ تم</button>
+      </div>
+
+      <div class="ep-strip ltr"><span class="m-badge m-POST">POST</span><span class="mono">/api/v1/media/upload-intents</span> <span class="muted">← ارفع لـ Cloudinary ←</span> <span class="m-badge m-POST">POST</span><span class="mono">/api/v1/media/:assetId/confirm</span></div>
+      <div class="cmd-box">
+        <div class="cmd-bar"><span>JSON Body</span><button type="button" class="copy-btn" data-copy="s6-cov">نسخ</button></div>
+        <pre class="cmd-code" id="s6-cov">{
+  "purpose": "course_cover",
+  "targetId": "&lt;courseId-from-step-5&gt;"
+}</pre>
+      </div>
+    </article>
+
+    <!-- STEP 7 -->
+    <article class="step-card" data-step="7">
+      <div class="step-header">
+        <div class="step-left">
+          <div class="step-num">7</div>
+          <div>
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+              <h3>إضافة السكاشن والدروس (Curriculum)</h3>
+              <span class="pill pill-violet">Instructor</span>
+            </div>
+            <p class="muted" style="font-size:12.5px;">ضيف سيكشن واحد على الأقل، وجوه كل سيكشن ضيف درس واحد على الأقل (ممنوع سيكشن فاضي وقت المراجعة!). يفضّل تخلي أول درس <span class="code-tag ltr">isPreview: true</span> عشان يظهر معاينة مجانية في الكتالوج.</p>
+          </div>
+        </div>
+        <button type="button" class="check-btn" data-check="7">☐ تم</button>
+      </div>
+
+      <div class="ep-strip ltr"><span class="m-badge m-POST">POST</span><span class="mono">/api/v1/instructor/courses/:courseId/sections</span></div>
+      <div class="cmd-box">
+        <div class="cmd-bar"><span>1. إضافة سيكشن (احفظ sectionId)</span><button type="button" class="copy-btn" data-copy="s7-sec">نسخ</button></div>
+        <pre class="cmd-code" id="s7-sec">{
+  "title": "المقدمة وتجهيز بيئة العمل"
+}</pre>
+      </div>
+
+      <div class="ep-strip ltr"><span class="m-badge m-POST">POST</span><span class="mono">/api/v1/instructor/sections/:sectionId/lessons</span></div>
+      <div class="cmd-box">
+        <div class="cmd-bar"><span>2. إضافة درس (احفظ lessonId)</span><button type="button" class="copy-btn" data-copy="s7-les">نسخ</button></div>
+        <pre class="cmd-code" id="s7-les">{
+  "title": "نظرة عامة على الكورس وتسطيب Node.js",
+  "description": "في هذا الدرس سنتعرف على خطة الكورس وكيفية تجهيز الأدوات اللازمة.",
+  "isPreview": true
+}</pre>
+      </div>
+    </article>
+
+    <!-- STEP 8 -->
+    <article class="step-card" data-step="8">
+      <div class="step-header">
+        <div class="step-left">
+          <div class="step-num">8</div>
+          <div>
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+              <h3>رفع فيديو كل درس (Mux — إجباري) + PDF (اختياري)</h3>
+              <span class="pill pill-violet">Instructor</span>
+            </div>
+            <p class="muted" style="font-size:12.5px;">كل درس لازم يكون ليه فيديو حالته <span class="code-tag ltr">ready</span> على Mux قبل ما تقدر تقدّم الكورس للمراجعة!</p>
+          </div>
+        </div>
+        <button type="button" class="check-btn" data-check="8">☐ تم</button>
+      </div>
+
+      <div class="grid-2" style="font-size:12.5px;">
+        <div class="surface">
+          <div class="bold" style="color:var(--gold); margin-bottom:6px;">🎥 أ) رفع الفيديو على Mux (إجباري لكل درس)</div>
+          <div class="muted">
+            1. اعمل <span class="code-tag ltr">POST /api/v1/instructor/lessons/:lessonId/video-upload</span> (بدون Body أو <span class="ltr mono">{}</span>).<br/>
+            2. الرد هيرجّعلك <span class="code-tag ltr">uploadUrl</span> مؤقت من Mux.<br/>
+            3. اعمل <span class="code-tag ltr">PUT</span> على <span class="ltr mono">uploadUrl</span> في Postman (في تبويب <strong>Body → binary</strong> اختار ملف الـ MP4).<br/>
+            4. خلال ثواني، Mux هيبعت Webhook للسيرفر (تأكد إن <strong>ngrok</strong> أو رابط الـ Staging متوصل بـ Mux) وحالة الدرس تتحول لـ <span class="code-tag ltr">ready</span>!
+          </div>
+        </div>
+
+        <div class="surface">
+          <div class="bold" style="color:var(--emerald); margin-bottom:6px;">📄 ب) رفع ملف PDF للدرس (اختياري)</div>
+          <div class="muted">
+            1. اعمل <span class="code-tag ltr">POST /api/v1/media/upload-intents</span> بالـ Body ده:
+          </div>
+          <div class="cmd-box">
+            <div class="cmd-bar"><span>PDF Upload Intent</span><button type="button" class="copy-btn" data-copy="s8-pdf">نسخ</button></div>
+            <pre class="cmd-code" id="s8-pdf">{
+  "purpose": "lesson_attachment",
+  "targetId": "&lt;lessonId-from-step-7&gt;"
+}</pre>
+          </div>
+          <div class="muted" style="margin-top:6px;">2. ارفع الـ PDF لـ Cloudinary بالـ <span class="ltr mono">fields</span> ← 3. اعمل <span class="ltr mono">confirm</span>.</div>
+        </div>
+      </div>
+    </article>
+
+    <!-- STEP 9 -->
+    <article class="step-card" data-step="9">
+      <div class="step-header">
+        <div class="step-left">
+          <div class="step-num">9</div>
+          <div>
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+              <h3>تقديم الكورس للمراجعة ونشره في الكتالوج العام!</h3>
+              <span class="pill pill-violet">Instructor</span>
+              <span class="pill pill-rose">Admin</span>
+            </div>
+            <p class="muted" style="font-size:12.5px;">بعد ما الغلاف وكل الفيديوهات يبقوا جاهزين، المدرّس يبعته للمراجعة والأدمن يوافق فالكورس ينزل فوراً للجمهور!</p>
+          </div>
+        </div>
+        <button type="button" class="check-btn" data-check="9">☐ تم</button>
+      </div>
+
+      <div class="ep-strip ltr"><span class="m-badge m-POST">POST</span><span class="mono">/api/v1/instructor/courses/:courseId/submit-review</span><span class="muted">(بتوكن المدرّس — بدون Body)</span></div>
+
+      <div class="ep-strip ltr"><span class="m-badge m-PATCH">PATCH</span><span class="mono">/api/v1/admin/courses/:courseId/review</span><span class="muted">(بتوكن الأدمن)</span></div>
+      <div class="cmd-box">
+        <div class="cmd-bar"><span>موافقة الأدمن ونشر الكورس</span><button type="button" class="copy-btn" data-copy="s9-pub">نسخ</button></div>
+        <pre class="cmd-code" id="s9-pub">{
+  "decision": "approve"
+}</pre>
+      </div>
+
+      <div class="note note-emerald">
+        🎉 <strong>مبروك! الكورس اتنشر وبقى ظاهر للكل!</strong><br/>
+        اتأكد بنفسك دلوقتي بفتح: <span class="code-tag ltr">GET http://localhost:5000/api/v1/courses</span> — هتلاقي الكورس ظهر بصورته وسعره وعدد دروسه ومدته الإجمالية، وأي حد في التيم هيشوفه فوراً على MongoDB Atlas!
+      </div>
+    </article>
+
+  </div>
+
+  <script>
+    // Theme toggle
+    const themeBtn = document.getElementById('theme-toggle');
+    themeBtn.addEventListener('click', () => {
+      const root = document.documentElement;
+      const isDark = root.getAttribute('data-theme') !== 'light';
+      root.setAttribute('data-theme', isDark ? 'light' : 'dark');
+      themeBtn.textContent = isDark ? '🌙 الوضع الداكن' : '☀️ الوضع الفاتح';
+    });
+
+    // Copy buttons
+    document.querySelectorAll('.copy-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const target = document.getElementById(btn.dataset.copy);
+        if (!target) return;
+        try {
+          await navigator.clipboard.writeText(target.textContent);
+        } catch {
+          const range = document.createRange();
+          range.selectNodeContents(target);
+          const sel = window.getSelection();
+          sel.removeAllRanges();
+          sel.addRange(range);
+          document.execCommand('copy');
+          sel.removeAllRanges();
+        }
+        const orig = btn.textContent;
+        btn.textContent = '✓ تم النسخ';
+        setTimeout(() => btn.textContent = orig, 1400);
+      });
+    });
+
+    // Interactive 9-step checklist
+    const STORAGE_KEY = 'elearn_data_entry_steps_v1';
+    const TOTAL = 9;
+    let doneSteps = new Set();
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      if (Array.isArray(saved)) doneSteps = new Set(saved);
+    } catch {}
+
+    function updateProgress() {
+      document.querySelectorAll('.step-card').forEach(card => {
+        const id = card.dataset.step;
+        const isDone = doneSteps.has(id);
+        card.classList.toggle('done', isDone);
+        card.querySelector('.check-btn').textContent = isDone ? '☑ خلصت' : '☐ تم';
+      });
+      const count = doneSteps.size;
+      document.getElementById('prog-text').textContent = `${count} من ${TOTAL} خطوات`;
+      document.getElementById('prog-bar').style.width = `${Math.round((count / TOTAL) * 100)}%`;
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify([...doneSteps])); } catch {}
+    }
+
+    document.querySelectorAll('.check-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.check;
+        if (doneSteps.has(id)) doneSteps.delete(id);
+        else doneSteps.add(id);
+        updateProgress();
+      });
+    });
+
+    document.getElementById('reset-prog').addEventListener('click', () => {
+      doneSteps.clear();
+      updateProgress();
+    });
+
+    updateProgress();
+  </script>
+</body>
+</html>

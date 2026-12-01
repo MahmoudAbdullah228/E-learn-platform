@@ -13,7 +13,8 @@ anonymous preview access never bypass enrollment. No query parameters are accept
   "data": {
     "lessonProgress": {"lessonId":"507f1f77bcf86cd799439011","completed":true,"completedAt":"2026-10-04T10:00:00.000Z"},
     "enrollment": {"id":"507f1f77bcf86cd799439012","courseId":"507f1f77bcf86cd799439013","sourceOrderId":null,"status":"active","enrolledAt":"2026-10-01T10:00:00.000Z","completedAt":null,"revokedAt":null,"lastLessonId":null},
-    "progress": {"totalLessons":2,"completedLessons":1,"percentage":50,"completedAt":null}
+    "progress": {"totalLessons":2,"completedLessons":1,"percentage":50,"completedAt":null,"totalDurationSeconds":1800,"remainingDurationSeconds":600},
+    "streak": {"studyDate":"2026-10-04","timezone":"Africa/Cairo","currentStreakDays":1,"longestStreakDays":1,"completedToday":true,"streakAtRisk":false,"dailyGoalMinutes":30,"todayCompletedLessons":1,"rewards":{"freezesAvailable":0,"lastFrozenDate":null,"earnedMilestones":[]}}
   }
 }
 ```
@@ -42,7 +43,8 @@ Successes and errors are `Cache-Control: no-store`, including malformed JSON and
   Both references are immutable. Unique `(enrollmentId,lessonId)` prevents duplicates;
   `(enrollmentId,completedAt)` supports completion queries. No TTL deletes learning history.
 - true stores the first completion timestamp and preserves it on repeats. false writes null
-  and is idempotent even without previous completion. Re-completion gets a new timestamp.
+  and is idempotent even without previous completion. Re-completion gets a new `completedAt`.
+  `firstCompletedAt` persists across undo and re-completion for streak credit.
 - Writes lock the current User, RefreshSession, Enrollment and published Course within one
   MongoDB transaction, then verify the lesson's section belongs to the same course. Hidden
   learning/progress revision counters fence concurrent suspension, role/version/session
@@ -54,6 +56,49 @@ Successes and errors are `Cache-Control: no-store`, including malformed JSON and
   browser submission order; frontend should coordinate them and reload authoritative state.
 - Revisions on shared User/Course documents deliberately favor correctness at MVP scale.
   High-volume learning workloads will need contention benchmarking before redesigning locks.
+
+## Learning streak and finish estimate
+
+`GET /users/me/streak` returns `{data:{streak}}` for the signed-in student. `PATCH /users/me/streak`
+accepts `{dailyGoalMinutes}` with values 15, 30, 45 or 60. The default is 30 minutes.
+The routes work before the student enrolls in a course.
+
+The first completion of a lesson earns streak credit in the same transaction as the lesson write.
+The browser supplies an optional IANA timezone on streak reads and lesson completion. The current
+counted day stays in its original timezone until that day ends. Earlier date-only records preserve
+their elapsed calendar days on the first change. `Africa/Cairo` is the initial fallback.
+The current streak resets once missed days exceed the
+available freezes. The personal best persists. Existing completion timestamps prevent duplicate credit for lessons
+completed before the feature was introduced. The streak starts tracking new completions.
+
+Every seventh study day in the current streak grants one freeze, up to two in reserve. One
+freeze covers each missed day, starting with the earliest. Protected days preserve the streak
+without adding study credit. Reads apply the elapsed days to the displayed balance, and the
+next first completion settles that balance in the same transaction as the lesson write.
+Badges for 3, 7, 14 and 30 study days are permanent. Existing personal bests unlock eligible
+badges without invented award dates. Freeze grants apply when a milestone is reached on a new
+completion.
+
+`totalDurationSeconds` and `remainingDurationSeconds` use the current curriculum and estimate
+unknown lesson durations at 600 seconds. The UI projects each course independently using the
+saved daily minutes, starting with today's date in the effective study timezone. A duration too large to represent
+as a safe JSON integer is returned as null.
+
+## Instructor course analytics
+
+`GET /instructor/courses/:courseId/analytics` returns aggregate results for a published course
+owned by the signed-in instructor. Only active enrollments and lessons in the current curriculum
+contribute. Reports contain lesson metadata and counts. The course, curriculum, and counts are read
+in one snapshot.
+
+- A learner starts the course by completing at least one current lesson. A learner is active if a
+  current lesson completion falls within the last 30 days.
+- The course average and lesson completion rates use the learners who started as the denominator.
+  An empty denominator produces a null percentage.
+- The transition sample consists of learners who finished the previous lesson at least 7 days ago.
+  Continuation counts how many of the same learners also completed the featured lesson. Review flags
+  require at least 20 eligible learners and a continuation rate below 70%.
+- Completion is self-reported. Undoing a completion removes it from the analytics.
 
 ## Dynamic calculation
 

@@ -5,6 +5,7 @@ import { ChunkFallback } from '@/components/common/ChunkFallback';
 import { useGetMeQuery, useRefreshSessionMutation } from '@/features/auth/authApi';
 import { clearAuth } from '@/features/auth/authSlice';
 import { parseApiError } from '@/lib/apiError';
+import { sanitizeRedirectPath } from '@/lib/formErrors';
 import { ForbiddenPage } from '@/pages/ForbiddenPage';
 import type { UserRole } from '@/types/api';
 
@@ -153,9 +154,11 @@ export function RequireNonInstructor() {
  */
 export function RedirectIfAuthenticated() {
   const { accessToken, user } = useAppSelector((state) => state.auth);
+  const { search } = useLocation();
 
   if (accessToken && user) {
-    return <Navigate to={getDefaultDashboard(user.roles)} replace />;
+    const target = sanitizeRedirectPath(new URLSearchParams(search).get('redirect'), getDefaultDashboard(user.roles));
+    return <Navigate to={target} replace />;
   }
 
   return <Outlet />;

@@ -16,12 +16,17 @@ import {
 } from '@/components/dashboard';
 import { useListCatalogCoursesQuery } from '@/features/catalog/catalogApi';
 import { useListMyCoursesQuery } from '@/features/library/libraryApi';
+import { EstimatedFinish } from '@/features/learningStreak/EstimatedFinish';
+import { LearningStreakCard } from '@/features/learningStreak/LearningStreakCard';
+import { useLearningStreak } from '@/features/learningStreak/learningStreakApi';
 import { parseApiError } from '@/lib/apiError';
 import { formatEgpPrice } from '@/lib/formatters';
 
 export default function StudentDashboardPage() {
   const navigate = useNavigate();
   const user = useAppSelector((state) => state.auth.user);
+  const streakQuery = useLearningStreak();
+  const streak = streakQuery.data?.data?.streak;
 
   const {
     data: libraryRes,
@@ -111,6 +116,14 @@ export default function StudentDashboardPage() {
         />
       </div>
 
+      {streak ? <LearningStreakCard streak={streak} /> : streakQuery.isError ? (
+        <DashboardErrorState
+          title="Learning streak is unavailable"
+          message="Your streak and daily goal couldn’t be loaded."
+          onRetry={() => void streakQuery.refetch()}
+        />
+      ) : <DashboardSkeleton rows={2} />}
+
       {/* Continue Learning */}
       <section className="space-y-md">
         <div className="flex items-center justify-between gap-md">
@@ -141,11 +154,12 @@ export default function StudentDashboardPage() {
                 <LearningCourseRow
                   key={entry.enrollment.id}
                   title={course.title}
-                  instructorName="Pathly Course"
+                  instructorName={course.instructorName ?? 'Pathly Instructor'}
                   coverUrl={course.coverUrl}
                   progressPercent={entry.progress?.percentage ?? 0}
                   completedLessons={entry.progress?.completedLessons ?? 0}
                   totalLessons={entry.progress?.totalLessons ?? 0}
+                  progressDetail={<EstimatedFinish streak={streak} remainingSeconds={entry.progress?.remainingDurationSeconds ?? 0} />}
                   onContinue={() => navigate(targetUrl)}
                 />
               );

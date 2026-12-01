@@ -163,11 +163,16 @@ test('existing free access survives a price change; checkout cannot charge an en
 
 test('a pending paid slot blocks free enrollment after a price change and still fulfills financially', async () => {
   const data = await fixture(); const order = await pendingPurchase(data);
+  const enrollmentPath = `/users/me/courses/${data.course.id}/enrollment`;
+  const before = await read(enrollmentPath, data.student.token).expect(200).expect('Cache-Control', 'no-store');
+  assert.deepEqual(before.body.data, { enrolled: false });
   await Course.updateOne({ _id: data.course.id }, { $set: { priceMinor: 0 } });
   const blocked = await enroll(data.course.id, data.student.token).expect(409);
   assert.equal(blocked.body.error.code, 'PAYMENT_PENDING'); assert.equal(await Enrollment.countDocuments(), 0);
   await pay(order);
   assert.equal((await Order.findById(order.id)).status, 'paid');
+  assert.deepEqual((await read(enrollmentPath, data.student.token).expect(200)).body.data, { enrolled: true });
+  assert.deepEqual((await read(enrollmentPath, data.owner.token).expect(200)).body.data, { enrolled: false });
   const result = await enroll(data.course.id, data.student.token).expect(200);
   assert.equal(result.body.data.enrollment.sourceOrderId, order.id);
   assert.equal(await EarningEntry.countDocuments(), 1);

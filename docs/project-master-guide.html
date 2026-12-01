@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>الدليل الشامل للمشروع — منصة التعليم الإلكتروني (E-Learning Marketplace)</title>
+  <style>
+    /* Unique Warm Sunset Palette: Espresso Plum + Terracotta Coral + Golden Amber */
+    :root, [data-theme="dark"] {
+      --bg: #120d14;
+      --card: #1b1320;
+      --surface: #150f19;
+      --border: #33243d;
+      --text: #fdf4f0;
+      --muted: #b5a3b8;
+      --coral: #fb7185;
+      --orange: #f97316;
+      --gold: #fbbf24;
+      --cyan: #38bdf8;
+      --mint: #34d399;
+      --violet: #c084fc;
+      --btn-fg: #1a0b12;
+      --shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
+    }
+    [data-theme="light"] {
+      --bg: #fdf7f2;
+      --card: #ffffff;
+      --surface: #faf1ea;
+      --border: #edd8c9;
+      --text: #24141d;
+      --muted: #6b5362;
+      --coral: #e11d48;
+      --orange: #ea580c;
+      --gold: #d97706;
+      --cyan: #0284c7;
+      --mint: #059669;
+      --violet: #7c3aed;
+      --btn-fg: #ffffff;
+      --shadow: 0 6px 24px rgba(36, 20, 29, 0.07);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      min-height: 100vh;
+      overflow-x: hidden;
+      font-size: 14px;
+    }
+
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 16px 12px 56px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    @media (min-width: 640px) { .wrap { padding: 26px 20px 70px; gap: 22px; } }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+    @media (min-width: 640px) { .card { padding: 24px; } }
+
+    .surface {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+
+    .ltr { direction: ltr; unicode-bidi: embed; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .muted { color: var(--muted); }
+    .bold { font-weight: 700; }
+    .hidden { display: none !important; }
+
+    h1 { font-size: 22px; line-height: 1.35; margin-bottom: 8px; }
+    @media (min-width: 640px) { h1 { font-size: 30px; } }
+    h2 { font-size: 18px; margin-bottom: 10px; }
+    h3 { font-size: 15px; margin-bottom: 6px; }
+
+    /* Hero */
+    .hero {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, var(--card) 0%, color-mix(in srgb, var(--orange) 12%, var(--card)) 100%);
+    }
+    .hero-top {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    @media (min-width: 720px) {
+      .hero-top { flex-direction: row; align-items: flex-start; justify-content: space-between; }
+    }
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 11px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .pill-orange { background: rgba(249, 115, 22, 0.16); color: var(--orange); border: 1px solid rgba(249, 115, 22, 0.4); }
+    .pill-coral { background: rgba(251, 113, 133, 0.15); color: var(--coral); border: 1px solid rgba(251, 113, 133, 0.38); }
+    .pill-gold { background: rgba(251, 191, 36, 0.14); color: var(--gold); border: 1px solid rgba(251, 191, 36, 0.38); }
+    .pill-mint { background: rgba(52, 211, 153, 0.14); color: var(--mint); border: 1px solid rgba(52, 211, 153, 0.38); }
+    .pill-cyan { background: rgba(56, 189, 248, 0.14); color: var(--cyan); border: 1px solid rgba(56, 189, 248, 0.38); }
+
+    .theme-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 14px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      font-family: inherit;
+    }
+    .theme-btn:hover { border-color: var(--orange); }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 18px;
+    }
+    @media (min-width: 640px) { .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (min-width: 960px) { .kpi-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+    .kpi-num { font-size: 22px; font-weight: 800; line-height: 1.2; }
+    .kpi-lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    /* Navigation Tabs */
+    .tabs {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+    @media (min-width: 860px) { .tabs { flex-wrap: wrap; } }
+
+    .tab-btn {
+      white-space: nowrap;
+      flex-shrink: 0;
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 15px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all .15s;
+    }
+    .tab-btn:hover { color: var(--text); border-color: var(--orange); }
+    .tab-btn[data-active="true"] {
+      background: linear-gradient(135deg, var(--orange), var(--coral));
+      color: #ffffff;
+      border-color: transparent;
+    }
+
+    /* Layouts */
+    .stack { display: flex; flex-direction: column; gap: 16px; }
+    .stack-sm { display: flex; flex-direction: column; gap: 10px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 720px) { .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .grid-3 { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 640px) { .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (min-width: 960px) { .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+    /* Calculator */
+    .calc-input {
+      width: 100%;
+      max-width: 240px;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 15px;
+      font-weight: 700;
+      font-family: inherit;
+      outline: none;
+    }
+    .calc-input:focus { border-color: var(--orange); }
+
+    /* Role Switcher */
+    .role-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .role-btn {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .role-btn[data-active="true"] {
+      background: var(--orange);
+      color: #ffffff;
+      border-color: var(--orange);
+    }
+
+    /* Timeline / Journey */
+    .stage-row {
+      display: flex;
+      gap: 13px;
+      align-items: flex-start;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+    .stage-num {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, var(--orange), var(--coral));
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* State Flow Chips */
+    .flow-chips {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin: 10px 0;
+      font-size: 12px;
+    }
+    .chip {
+      padding: 4px 11px;
+      border-radius: 8px;
+      font-weight: 700;
+      background: var(--card);
+      border: 1px solid var(--border);
+    }
+    .arrow { color: var(--orange); font-weight: 800; }
+
+    /* Check items */
+    .list-item {
+      display: flex;
+      gap: 9px;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+    .list-item strong { color: var(--text); }
+
+    .code-tag {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--gold);
+      padding: 1px 6px;
+      border-radius: 6px;
+      display: inline-block;
+    }
+
+    /* Progress Bar */
+    .bar-track {
+      width: 100%;
+      height: 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .bar-fill { height: 100%; border-radius: 999px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+
+    <!-- HERO -->
+    <header class="card hero">
+      <div class="hero-top">
+        <div style="min-width:0;">
+          <div class="badges">
+            <span class="pill pill-orange">🎓 E-Learning Marketplace</span>
+            <span class="pill pill-coral">السوق المصري • EGP</span>
+            <span class="pill pill-gold">MERN Stack • Production-Grade</span>
+          </div>
+          <h1>الدليل الشامل لفكرة المشروع بالكامل</h1>
+          <p class="muted" style="font-size:13.5px; max-width:720px;">
+            هنا هتفهم المشروع من أول الفكرة التجارية والبيزنس، للأدوار التلاتة (طالب / مدرّس / أدمن)، لرحلة المستخدم الكاملة، لحساب الفلوس والعمولات والاسترداد والتسويات، لحد المعمارية التقنية والأمان ووصلنا لفين بالظبط!
+          </p>
+        </div>
+        <button type="button" id="theme-toggle" class="theme-btn">☀️ الوضع الفاتح</button>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="surface"><div class="kpi-num" style="color:var(--orange);">80% / 20%</div><div class="kpi-lbl">للمدرّس / للمنصة</div></div>
+        <div class="surface"><div class="kpi-num" style="color:var(--coral);">3 أدوار</div><div class="kpi-lbl">طالب • مدرّس • أدمن</div></div>
+        <div class="surface"><div class="kpi-num" style="color:var(--gold);">14 يوم</div><div class="kpi-lbl">نافذة الاسترداد</div></div>
+        <div class="surface"><div class="kpi-num" style="color:var(--mint);">112</div><div class="kpi-lbl">API Endpoint جاهز</div></div>
+        <div class="surface"><div class="kpi-num" style="color:var(--cyan);">668</div><div class="kpi-lbl">اختبار آلي ناجح</div></div>
+        <div class="surface"><div class="kpi-num" style="color:var(--violet);">6 Workers</div><div class="kpi-lbl">عمليات خلفية ذكية</div></div>
+      </div>
+    </header>
+
+    <!-- NAVIGATION TABS -->
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn" data-tab="idea" data-active="true">1. الفكرة والبيزنس</button>
+      <button class="tab-btn" data-tab="roles" data-active="false">2. الأدوار والصلاحيات</button>
+      <button class="tab-btn" data-tab="journey" data-active="false">3. الرحلة الكاملة (7 مراحل)</button>
+      <button class="tab-btn" data-tab="lifecycles" data-active="false">4. دورة الكورس والفلوس</button>
+      <button class="tab-btn" data-tab="tech" data-active="false">5. المعمارية والأمان</button>
+      <button class="tab-btn" data-tab="roadmap" data-active="false">6. وصلنا لفين والخطوة الجاية</button>
+    </nav>
+
+    <!-- TAB 1: PRODUCT IDEA & BUSINESS MODEL -->
+    <section id="tab-idea" class="tab-panel stack">
+      <div class="card">
+        <h2>إيه هي فكرة المشروع ببساطة؟</h2>
+        <p class="muted" style="font-size:13.5px; margin-bottom:14px;">
+          المشروع عبارة عن <strong style="color:var(--text);">منصة Marketplace تعليمية (زي Udemy)</strong> موجّهة في البداية لـ <strong style="color:var(--text);">السوق المصري بالجنيه المصري (EGP)</strong>.
+          بدل ما تكون منصة كورسات لمدرّس واحد، هي سوق مفتوح بيربط بين <strong style="color:var(--text);">المدرّسين</strong> اللي عايزين يبيعوا كورساتهم أونلاين من غير ما يحتاجوا مبرمج، وبين <strong style="color:var(--text);">الطلبة</strong> اللي عايزين يتعلموا ويتابعوا تقدمهم بأمان، تحت إشراف ورقابة <strong style="color:var(--text);">الأدمن</strong> لضمان الجودة والأمان المالي.
+        </p>
+
+        <div class="grid-3" style="font-size:12.5px;">
+          <div class="surface">
+            <div class="bold" style="color:var(--orange); margin-bottom:4px;">💳 نموذج البيع (Pay-Per-Course)</div>
+            <div class="muted">الطالب بيشتري كل كورس لوحده بدفع منفصل (أو يسجّل مجاناً لو الكورس مجاني)، وبيفضل عنده وصول مستمر للكورس.</div>
+          </div>
+          <div class="surface">
+            <div class="bold" style="color:var(--coral); margin-bottom:4px;">🎬 نوع المحتوى</div>
+            <div class="muted">كل كورس متقسم لسكاشن ودروس، وكل درس فيه <strong>فيديو محمي ضد السرقة</strong> + وصف + ملف <strong>PDF مرفق</strong> (اختياري) + إمكانية جعل دروس معينة <strong>Preview مجاني</strong>.</div>
+          </div>
+          <div class="surface">
+            <div class="bold" style="color:var(--gold); margin-bottom:4px;">🏦 نموذج الربح والتسوية</div>
+            <div class="muted">المنصة بتاخد <strong>20% عمولة</strong> والمدرّس بياخد <strong>80%</strong>، وبتتحول أرباح المدرّس يدوياً مرة كل شهر بعد انتهاء نافذة الـ 14 يوم استرداد.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE REVENUE CALCULATOR -->
+      <div class="card">
+        <h2>جرّب حاسبة الأرباح والعمولة لايف (بنفس معادلة السيرفر)</h2>
+        <p class="muted" style="font-size:12.5px; margin-bottom:12px;">اكتب سعر أي كورس بالجنيه المصري وشوف إزاي الباك-إند بيوزّع الفلوس بدقة القروش (بدون أي كسور أو أخطاء تقريب):</p>
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-bottom:14px;">
+          <label for="price-input" class="bold" style="font-size:13px;">سعر الكورس (جنيه مصري):</label>
+          <input id="price-input" class="calc-input" type="number" min="0" max="100000" value="500" />
+        </div>
+        <div class="grid-3" style="font-size:13px;">
+          <div class="surface">
+            <div class="muted" style="font-size:12px;">إجمالي ما يدفعه الطالب</div>
+            <div id="calc-total" class="bold" style="font-size:22px; color:var(--text);">500.00 ج.م</div>
+            <div id="calc-minor" class="muted mono ltr" style="font-size:11.5px;">50000 minor units (قرش)</div>
+          </div>
+          <div class="surface">
+            <div class="muted" style="font-size:12px;">عمولة المنصة (20% — تقريب لأسفل)</div>
+            <div id="calc-platform" class="bold" style="font-size:22px; color:var(--coral);">100.00 ج.م</div>
+            <div class="muted" style="font-size:11.5px;">تُجمّد لحظة الشراء في الـ Order</div>
+          </div>
+          <div class="surface">
+            <div class="muted" style="font-size:12px;">نصيب المدرّس (80% — الباقي)</div>
+            <div id="calc-instructor" class="bold" style="font-size:22px; color:var(--mint);">400.00 ج.م</div>
+            <div class="muted" style="font-size:11.5px;">مؤهل للصرف بعد 14 يوم بدون Refund</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- WORKING ASSUMPTIONS -->
+      <div class="card">
+        <h2>أهداف النسخة الأولى (MVP) والقرارات المعتمدة</h2>
+        <div class="grid-2" style="font-size:12.5px;">
+          <div class="surface stack-sm">
+            <div class="bold" style="color:var(--orange);">أهداف الـ MVP الرئيسية</div>
+            <div class="list-item"><span>•</span><span>إثبات وجود طلب حقيقي على شراء الكورسات أونلاين من خلال المنصة.</span></div>
+            <div class="list-item"><span>•</span><span>تمكين المدرّس من بناء كورسه ورفع فيديوهاته وملفاته بنفسه بدون تدخل مبرمج.</span></div>
+            <div class="list-item"><span>•</span><span>تجربة تعلّم كاملة للطالب (شراء، مشاهدة محمية، تحميل PDF، حفظ التقدم).</span></div>
+            <div class="list-item"><span>•</span><span>تحكم كامل للأدمن في الجودة، المستخدمين، الطلبات، الاسترداد، والتسويات.</span></div>
+            <div class="list-item"><span>•</span><span>معمارية مرنة تسمح بتغيير بوابة الدفع أو إضافة ميزات جديدة بدون إعادة بناء النظام.</span></div>
+          </div>
+          <div class="surface stack-sm">
+            <div class="bold" style="color:var(--gold);">القواعد الحاكمة للنظام</div>
+            <div class="list-item"><span>•</span><span><strong>السوق والعملة:</strong> مصر، والجنيه المصري (EGP) في الواجهة وقاعدة البيانات.</span></div>
+            <div class="list-item"><span>•</span><span><strong>بوابة الدفع في التطوير:</strong> Stripe Test Mode (والدفع يُعتمد فقط بالـ Webhook الموقّع).</span></div>
+            <div class="list-item"><span>•</span><span><strong>الأمان أولاً:</strong> كل صلاحية بتتفحص على السيرفر، مش بس إخفاء زراير في الفرونت.</span></div>
+            <div class="list-item"><span>•</span><span><strong>حفظ التاريخ:</strong> تعليق أي حساب أو أرشفة أي كورس عمرها ما بتمسح السجلات التاريخية.</span></div>
+            <div class="list-item"><span>•</span><span><strong>المنصات:</strong> ويب متجاوب (Responsive Web) للكمبيوتر والموبايل.</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: 3 ROLES -->
+    <section id="tab-roles" class="tab-panel hidden stack">
+      <div class="card">
+        <h2>الأدوار التلاتة في المنصة — كل دور يقدر يعمل إيه؟</h2>
+        <div class="role-btns">
+          <button type="button" class="role-btn" data-role="student" data-active="true">🎒 الطالب (Student)</button>
+          <button type="button" class="role-btn" data-role="instructor" data-active="false">👨‍🏫 المدرّس (Instructor)</button>
+          <button type="button" class="role-btn" data-role="admin" data-active="false">🛡️ الأدمن (Admin)</button>
+        </div>
+        <div id="role-content"></div>
+      </div>
+
+      <div class="card">
+        <h3>القواعد الصارمة للصلاحيات (تُطبّق على السيرفر 100%)</h3>
+        <div class="grid-2" style="font-size:12.5px;">
+          <div class="surface"><strong>1. التسجيل العام طالب فقط:</strong> أي حساب جديد يبدأ كـ <span class="code-tag">student</span> ولا يمكن التحول لمدرّس إلا بطلب وموافقة الأدمن.</div>
+          <div class="surface"><strong>2. عزل كامل بين المدرّسين:</strong> المدرّس لا يمكنه رؤية أو تعديل كورسات أو مبيعات أو أرباح أي مدرّس آخر.</div>
+          <div class="surface"><strong>3. حماية المحتوى المدفوع:</strong> لا يمكن لأي طالب تشغيل فيديو أو تحميل PDF مدفوع بدون <span class="code-tag">Enrollment</span> نشط وموثّق.</div>
+          <div class="surface"><strong>4. الكتالوج للمنشور فقط:</strong> أي كورس <span class="code-tag">draft</span> أو <span class="code-tag">pending</span> أو <span class="code-tag">archived</span> يختفي تماماً من البحث العام.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: 7-STAGE JOURNEY -->
+    <section id="tab-journey" class="tab-panel hidden stack">
+      <div class="card stack-sm">
+        <h2>الرحلة الكاملة داخل المنصة (من أول التسجيل لآخر جنيه)</h2>
+        <p class="muted" style="font-size:12.5px;">ده السيناريو الكامل اللي بيثبت إن المنصة شغالة End-to-End بدون أي تدخل يدوي من المبرمجين:</p>
+
+        <div class="stage-row">
+          <div class="stage-num">1</div>
+          <div>
+            <div class="bold">الانضمام وتأكيد الحساب (Join &amp; Verify)</div>
+            <div class="muted" style="font-size:12.5px;">المستخدم يسجّل كطالب، بيوصله إيميل تفعيل عبر طابور <span class="code-tag">authEmailWorker</span>، يفعل حسابه ويسجّل الدخول (Access JWT 15 دقيقة + Refresh Cookie بتدوير آمن). ولو حابب يبقى مدرّس، يقدّم طلب انضمام بسيرته وتخصصه وروابطه.</div>
+          </div>
+        </div>
+
+        <div class="stage-row">
+          <div class="stage-num">2</div>
+          <div>
+            <div class="bold">اعتماد المدرّس (Instructor Approval)</div>
+            <div class="muted" style="font-size:12.5px;">الأدمن يراجع طلبات المدرّسين. لو وافق، النظام يضيف دور <span class="code-tag">instructor</span> مع الإبقاء على دور <span class="code-tag">student</span> وينسخ بياناته لبروفايل المدرّس العام ذرياً داخل Transaction. لو رفض، يكتب سبب واضح ويسمح له يقدم تاني.</div>
+          </div>
+        </div>
+
+        <div class="stage-row">
+          <div class="stage-num">3</div>
+          <div>
+            <div class="bold">بناء الكورس والوسائط (Course Creation)</div>
+            <div class="muted" style="font-size:12.5px;">المدرّس يعمل مسودة كورس، يحدد السعر والتصنيف والغلاف (رفع مباشر موقّع لـ <strong>Cloudinary</strong>)، يبني السكاشن والدروس ويرتبها، يرفع الفيديوهات مباشرة لـ <strong>Mux</strong> (الفيديو لا يمر بسيرفرنا أصلاً!)، ويضيف ملفات PDF خاصة ويختار دروس Preview مجانية.</div>
+          </div>
+        </div>
+
+        <div class="stage-row">
+          <div class="stage-num">4</div>
+          <div>
+            <div class="bold">المراجعة والنشر (Admin Review &amp; Publish)</div>
+            <div class="muted" style="font-size:12.5px;">المدرّس يبعت الكورس للمراجعة؛ النظام يتأكد أوتوماتيك إن كل البيانات كاملة والغلاف موجود وكل الفيديوهات جاهزة. الأدمن يراجع ويقبل فالكورس ينزل للكتالوج العام فوراً (أو يرفض بسبب فيفتحه المدرّس ويعدّله).</div>
+          </div>
+        </div>
+
+        <div class="stage-row">
+          <div class="stage-num">5</div>
+          <div>
+            <div class="bold">التصفح والشراء الموثّق (Browse &amp; Checkout)</div>
+            <div class="muted" style="font-size:12.5px;">الطالب يتصفح الكتالوج ويجرب دروس الـ Preview. لو الكورس مجاني يسجّل فوراً، ولو مدفوع يفتح جلسة <strong>Stripe Checkout</strong> بسعر وعمولة مجمّدين. بعد الدفع، النظام ينتظر <strong>Webhook موقّع من Stripe</strong> (وليس صفحة النجاح فقط!) لإنشاء الـ Enrollment وتسجيل أرباح المدرّس بأمان تام.</div>
+          </div>
+        </div>
+
+        <div class="stage-row">
+          <div class="stage-num">6</div>
+          <div>
+            <div class="bold">التعلّم المحمي وحفظ التقدم (Protected Learning)</div>
+            <div class="muted" style="font-size:12.5px;">الكورس يظهر في "كورساتي". عند تشغيل أي درس، السيرفر يولّد <strong>توكن Mux موقّع مدته 15 دقيقة</strong>، وللمرفقات يولّد <strong>رابط Cloudinary مؤقت مدته 60 ثانية</strong>. الطالب يعلّم الدروس المكتملة والنظام يحفظ آخر درس توقف عنده ونسبة الإنجاز.</div>
+          </div>
+        </div>
+
+        <div class="stage-row">
+          <div class="stage-num">7</div>
+          <div>
+            <div class="bold">الأهلية، الاسترداد، والتسوية الشهرية (Earnings, Refunds &amp; Payouts)</div>
+            <div class="muted" style="font-size:12.5px;">بعد مرور <strong>14 يوم</strong> (نافذة الاسترداد) بدون Refund أو Dispute، الـ Worker يحوّل أرباح المدرّس لمؤهلة للصرف. في ميعاد التسوية الشهري، الأدمن يعاين الرصيد بتوقيت القاهرة، ينشئ دفعة تسوية (Payout)، يختمها ويحوّل المبلغ للمدرّس ويسجّلها <strong>Paid</strong>.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: LIFECYCLES -->
+    <section id="tab-lifecycles" class="tab-panel hidden stack">
+      <div class="card">
+        <h2>1. دورة حياة الكورس (وتعديل الكورس بعد النشر!)</h2>
+        <div class="flow-chips">
+          <span class="chip" style="color:var(--muted);">draft (مسودة)</span>
+          <span class="arrow">←</span>
+          <span class="chip" style="color:var(--gold);">pending_review (قيد المراجعة)</span>
+          <span class="arrow">←</span>
+          <span class="chip" style="color:var(--mint);">published (منشور في الكتالوج)</span>
+        </div>
+        <div class="grid-2" style="font-size:12.5px; margin-top:12px;">
+          <div class="surface">
+            <div class="bold" style="color:var(--orange); margin-bottom:4px;">حالات خاصة للكورس</div>
+            <div class="muted">
+              • <strong>rejected:</strong> مرفوض بسبب، المدرّس يعمل Reopen ويعدّله ويبعته تاني.<br/>
+              • <strong>unavailable:</strong> لو فيديو اتشال من Mux فجأة، النظام يوقّف بيعه أوتوماتيك لحين إصلاحه.<br/>
+              • <strong>archived:</strong> الأدمن يأرشفه فيختفي من الكتالوج لكن الطلبة المشترين بيكملوا تعلّم عادي.<br/>
+              • <strong>access-blocked:</strong> حظر قانوني/أمني مستقل يمنع أي تشغيل جديد فوراً.
+            </div>
+          </div>
+          <div class="surface">
+            <div class="bold" style="color:var(--violet); margin-bottom:4px;">تعديل الكورس المنشور (Course Revisions)</div>
+            <div class="muted">
+              لو الكورس اتنشر والمدرّس عايز يضيف دروس أو يغيّر السعر أو الفيديوهات:<br/>
+              النظام بيعمله <strong>نسخة معزولة (Revision)</strong> يعدّل فيها براحته والطلبة بيشوفوا النسخة الحية عادي! وبعدين الأدمن يراجعها ولما يوافق، التغييرات بتتنقل <strong>ذرياً</strong> للنسخة الحية مع الحفاظ على تقدم الطلبة. (أما تصحيح خطأ إملائي بسيط فالأدمن يقدر يعمله مباشرة).
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>2. دورة حياة الفلوس (من الشراء لحد التحويل أو الاسترداد)</h2>
+        <div class="flow-chips">
+          <span class="chip" style="color:var(--cyan);">Order مدفوع (Webhook)</span>
+          <span class="arrow">←</span>
+          <span class="chip" style="color:var(--gold);">ربح معلّق (14 يوم)</span>
+          <span class="arrow">←</span>
+          <span class="chip" style="color:var(--mint);">مؤهل للصرف (Worker)</span>
+          <span class="arrow">←</span>
+          <span class="chip" style="color:var(--orange);">Payout Draft</span>
+          <span class="arrow">←</span>
+          <span class="chip" style="color:var(--coral);">Sealed / Submitted</span>
+          <span class="arrow">←</span>
+          <span class="chip" style="color:var(--mint);">Paid (تم التحويل)</span>
+        </div>
+
+        <div class="grid-2" style="font-size:12.5px; margin-top:12px;">
+          <div class="surface">
+            <div class="bold" style="color:var(--coral); margin-bottom:4px;">إيه اللي بيحصل وقت الاسترداد (Refund)؟</div>
+            <div class="muted">
+              الأدمن يطلب استرداد كامل (خلال 14 يوم أو باستثناء موثّق). لما Stripe يؤكّد الاسترداد:<br/>
+              1. صلاحية الطالب للوصول للكورس بتتلغي فوراً (مع حفظ تاريخ تقدمه لو اشتراه تاني!).<br/>
+              2. ربح المدرّس بيتعكس في دفتر الأرباح.<br/>
+              3. لو كان المدرّس صرف الفلوس دي قبل كده، بتتسجّل <strong>دين سالب (Carry-Forward Debt)</strong> يتخصم أوتوماتيك من تسويته الجاية!
+            </div>
+          </div>
+          <div class="surface">
+            <div class="bold" style="color:var(--mint); margin-bottom:4px;">حماية ضد الدفع المكرر (Double Payout)</div>
+            <div class="muted">
+              • كل تسوية بتتحجز ذرياً بـ <span class="code-tag">InstructorFinanceState</span> عشان مفيش اتنين أدمن يصرفوا نفس الرصيد مع بعض.<br/>
+              • بمجرد ختم التسوية (<span class="code-tag">Submit</span>) إجماليها بيتجمّد تماماً.<br/>
+              • لو حصل شك في نتيجة التحويل البنكي، بتدخل حالة مطابقة (<span class="code-tag">Reconcile</span>) قبل أي محاولة تانية.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: TECH & SECURITY -->
+    <section id="tab-tech" class="tab-panel hidden stack">
+      <div class="card">
+        <h2>المعمارية التقنية الكاملة (MERN + Cloud Providers)</h2>
+        <div class="grid-3" style="font-size:12.5px;">
+          <div class="surface">
+            <div class="bold" style="color:var(--orange); margin-bottom:4px;">⚙️ الباك-إند (Backend)</div>
+            <div class="muted">Node.js 22 LTS، Express 5.2، Mongoose 9، Zod 4.6، Jose (JWT)، Bcrypt، Pino Logger، Swagger UI (OpenAPI v1.11.0).</div>
+          </div>
+          <div class="surface">
+            <div class="bold" style="color:var(--cyan); margin-bottom:4px;">🎨 الفرونت-إند (Frontend)</div>
+            <div class="muted">React + TypeScript + Vite (متجاوب للكمبيوتر والموبايل، ويرتبط بالباك عبر عقد <span class="ltr mono">openapi.yaml</span>).</div>
+          </div>
+          <div class="surface">
+            <div class="bold" style="color:var(--mint); margin-bottom:4px;">🗄️ قاعدة البيانات</div>
+            <div class="muted">MongoDB Replica Set (31 Model) لدعم الـ Transactions الذرية في الدفع والاسترداد والتسويات ونشر الكورسات.</div>
+          </div>
+          <div class="surface">
+            <div class="bold" style="color:var(--violet); margin-bottom:4px;">💳 Stripe (المدفوعات)</div>
+            <div class="muted">Hosted Checkout بـ Idempotency + Webhooks موقّعة + Refunds + Inbox Worker لمنع فقدان أو تكرار الأحداث.</div>
+          </div>
+          <div class="surface">
+            <div class="bold" style="color:var(--coral); margin-bottom:4px;">🎥 Mux (الفيديوهات)</div>
+            <div class="muted">رفع مباشر من المتصفح لـ Mux + تشغيل محمي بـ Signed Playback JWT (15 دقيقة) + Worker لتنظيف الفيديوهات المحذوفة.</div>
+          </div>
+          <div class="surface">
+            <div class="bold" style="color:var(--gold); margin-bottom:4px;">☁️ Cloudinary + SMTP</div>
+            <div class="muted">رفع موقّع للصور وملفات PDF الخاصة بروابط 60 ثانية + طابور إيميلات دائم عبر Nodemailer/SMTP.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>أهم 6 دروع أمان وحماية في المشروع 🛡️</h2>
+        <div class="grid-2" style="font-size:12.5px;">
+          <div class="surface"><strong>1. حماية الجلسات (Refresh Rotation):</strong> كل Refresh يبدّل التوكن ويكشف أي محاولة سرقة أو إعادة استخدام (Replay Detection) ويلغي الجلسة فوراً.</div>
+          <div class="surface"><strong>2. حماية المحتوى ضد القرصنة:</strong> لا توجد روابط فيديو أو PDF دائمة؛ كل رابط مؤقت وموقّع ومربوط بصلاحية الطالب الحالية.</div>
+          <div class="surface"><strong>3. حساب أموال بـ BigInt:</strong> كل الأسعار والعمولات بالقروش بدون Float عشان ولا قرش يضيع في الحسابات.</div>
+          <div class="surface"><strong>4. سجل تدقيق لا يُمسح (Audit Trail):</strong> كل قرار أدمن (تعليق، أرشفة، حظر، استرداد، تسوية) يتسجّل بالسبب ومن نفّذه، والسجل المالي محمي ضد التعديل.</div>
+          <div class="surface"><strong>5. حماية ضد CSRF و Brute-Force:</strong> فحص <span class="code-tag">Trusted Origin</span> على الكوكيز + <span class="code-tag">Rate Limiter</span> منفصل لكل نوع عملية.</div>
+          <div class="surface"><strong>6. الـ 6 Background Workers:</strong> معالجة الإيميلات، Webhooks Stripe، استعادة الاسترداد، أهلية الأرباح، وتنظيف Mux وCloudinary بنظام Leases وإغلاق آمن.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: ROADMAP & STATUS -->
+    <section id="tab-roadmap" class="tab-panel hidden stack">
+      <div class="card">
+        <h2>وصلنا لفين في المشروع دلوقتي؟</h2>
+        <div class="stack-sm" style="margin-top:10px;">
+          <div class="surface">
+            <div style="display:flex; justify-content:space-between; font-size:13px; flex-wrap:wrap; gap:6px;">
+              <span class="bold">1. الباك-إند (Backend API + DB + Workers + Tests)</span>
+              <span class="pill pill-mint">مكتمل 100% محلياً</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill" style="width:100%; background:var(--mint);"></div></div>
+            <div class="muted" style="font-size:12px; margin-top:6px;">Sprint 1 + Sprint 2 + Sprint 3 بالكامل • 112 Endpoint • 30 Module • 31 Model • 668 اختبار ناجح • OpenAPI v1.11.0 جاهز.</div>
+          </div>
+
+          <div class="surface">
+            <div style="display:flex; justify-content:space-between; font-size:13px; flex-wrap:wrap; gap:6px;">
+              <span class="bold">2. الفرونت-إند (React + TypeScript + Vite)</span>
+              <span class="pill pill-gold">جاهز للربط وبناء الشاشات</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill" style="width:15%; background:var(--gold);"></div></div>
+            <div class="muted" style="font-size:12px; margin-top:6px;">الهيكل الأساسي موجود؛ الخطوة الجاية بناء شاشات الطالب والمدرّس والأدمن وربطها بالباك عبر <span class="ltr mono">backend/docs/openapi.yaml</span> و<span class="ltr mono">frontend-handoff.md</span>.</div>
+          </div>
+
+          <div class="surface">
+            <div style="display:flex; justify-content:space-between; font-size:13px; flex-wrap:wrap; gap:6px;">
+              <span class="bold">3. اختبار Staging الحقيقي والإطلاق النهائي</span>
+              <span class="pill pill-coral">بعد اكتمال الفرونت</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill" style="width:10%; background:var(--coral);"></div></div>
+            <div class="muted" style="font-size:12px; margin-top:6px;">الرفع على Staging وتشغيل اختبارات القبول (A01–A19 و B01–B20) مع حسابات Stripe Test وMux وCloudinary وSMTP الحقيقية + اعتماد المنتج.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>خريطة الأدلة الجاهزة عندك في المشروع</h3>
+        <div class="grid-3" style="font-size:12.5px;">
+          <div class="surface">
+            <div class="bold" style="color:var(--orange);">📘 هذا الدليل الشامل</div>
+            <div class="muted ltr mono" style="font-size:11.5px; margin:4px 0;">docs/project-master-guide.html</div>
+            <div class="muted">شرح الفكرة والبيزنس والأدوار والرحلة والفلوس والمعمارية.</div>
+          </div>
+          <div class="surface">
+            <div class="bold" style="color:var(--cyan);">🧩 دليل الـ 112 API والـ Sprints</div>
+            <div class="muted ltr mono" style="font-size:11.5px; margin:4px 0;">backend/docs/backend-overview.html</div>
+            <div class="muted">مستكشف تفاعلي بالبحث والفلترة لكل الـ 112 Endpoint.</div>
+          </div>
+          <div class="surface">
+            <div class="bold" style="color:var(--mint);">🚀 دليل التسطيب + شرح src</div>
+            <div class="muted ltr mono" style="font-size:11.5px; margin:4px 0;">backend-setup-guide.html<br/>backend-src-guide.html</div>
+            <div class="muted">تسطيب الباك من GitHub + شرح كل ملف جوه <span class="ltr mono">src/</span>.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    // --- THEME TOGGLE ---
+    const themeBtn = document.getElementById('theme-toggle');
+    themeBtn.addEventListener('click', () => {
+      const root = document.documentElement;
+      const isDark = root.getAttribute('data-theme') !== 'light';
+      root.setAttribute('data-theme', isDark ? 'light' : 'dark');
+      themeBtn.textContent = isDark ? '🌙 الوضع الداكن' : '☀️ الوضع الفاتح';
+    });
+
+    // --- TABS ---
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => b.dataset.active = (b === btn) ? 'true' : 'false');
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== 'tab-' + target));
+      });
+    });
+
+    // --- LIVE REVENUE CALCULATOR (exact floor 20% minor-unit logic) ---
+    const priceInput = document.getElementById('price-input');
+    function updateCalc() {
+      const egp = Math.max(0, Number(priceInput.value) || 0);
+      const minor = Math.round(egp * 100);
+      const platformMinor = Math.floor((minor * 20) / 100);
+      const instructorMinor = minor - platformMinor;
+      document.getElementById('calc-total').textContent = (minor / 100).toFixed(2) + ' ج.م';
+      document.getElementById('calc-minor').textContent = `${minor} minor units (قرش)`;
+      document.getElementById('calc-platform').textContent = (platformMinor / 100).toFixed(2) + ' ج.م';
+      document.getElementById('calc-instructor').textContent = (instructorMinor / 100).toFixed(2) + ' ج.م';
+    }
+    priceInput.addEventListener('input', updateCalc);
+    updateCalc();
+
+    // --- ROLE SWITCHER ---
+    const ROLES = {
+      student: {
+        title: '🎒 صلاحيات وإمكانيات الطالب (Student — 12 متطلب)',
+        color: 'var(--cyan)',
+        items: [
+          ['الحساب والأمان', 'إنشاء حساب، تأكيد الإيميل، تسجيل الدخول والخروج (من جهاز أو كل الأجهزة)، واسترجاع الباسورد.'],
+          ['الملف الشخصي', 'تعديل الاسم ورفع صورة شخصية (Avatar على Cloudinary).'],
+          ['التصفح والبحث', 'تصفح الكورسات المنشورة، البحث بالاسم، والفلترة حسب التصنيف والمجاني/المدفوع.'],
+          ['صفحة الكورس والـ Preview', 'رؤية تفاصيل الكورس، المنهج، عدد الدروس، المدة الإجمالية، ومشاهدة الدروس المجانية (Preview) قبل الشراء.'],
+          ['الشراء والتسجيل المجاني', 'شراء الكورس عبر Stripe Checkout بأمان أو التسجيل الفوري في الكورسات المجانية.'],
+          ['التعلّم والتقدم والطلبات', 'فتح مكتبة "كورساتي"، تشغيل الفيديوهات المحمية وتحميل الـ PDF، تعليم الدروس كمكتملة، حفظ آخر درس، ومتابعة سجل الطلبات والاسترداد.']
+        ]
+      },
+      instructor: {
+        title: '👨‍🏫 صلاحيات وإمكانيات المدرّس (Instructor — 10 متطلبات)',
+        color: 'var(--orange)',
+        items: [
+          ['التقديم والبروفايل', 'تقديم طلب الانضمام (سيرة، تخصص، حتى 5 روابط HTTPS)، متابعة حالته وسبب الرفض، وتعديل بروفايله العام بعد القبول.'],
+          ['بناء المسودات', 'إنشاء مسودة كورس، تحديد السعر واللغة والمستوى والتصنيف، ورفع صورة الغلاف.'],
+          ['إدارة المنهج الكامل', 'إضافة السكاشن والدروس، إعادة ترتيبها، حذفها، رفع فيديوهات Mux، إضافة ملف PDF، وتحديد دروس الـ Preview.'],
+          ['المراجعة والتعديل بعد النشر', 'تقديم الكورس لمراجعة الأدمن، إعادة فتح المرفوض، وتعديل الكورس المنشور في نسخة معزولة (Revision) بدون إيقاف الكورس الحي.'],
+          ['المبيعات والأرباح الخاصة به فقط', 'متابعة عدد المبيعات، إجمالي الأرباح، الرصيد المعلّق، المؤهل للصرف، والمدفوع.'],
+          ['سجل التسويات الشهرية', 'استعراض كشوفات التسويات (Payouts) وبنودها بالتفصيل.']
+        ]
+      },
+      admin: {
+        title: '🛡️ صلاحيات وإمكانيات الأدمن (Admin — 10 متطلبات + الحوكمة)',
+        color: 'var(--coral)',
+        items: [
+          ['إدارة المستخدمين', 'البحث عن المستخدمين، عرض تفاصيلهم، تعليق أو إعادة تفعيل أي حساب بسبب موثّق (مع حماية ضد تعليق آخر أدمن).'],
+          ['طلبات المدرّسين', 'مراجعة طلبات الانضمام والموافقة عليها أو رفضها مع كتابة سبب واضح.'],
+          ['إدارة التصنيفات', 'إنشاء وتعديل وأرشفة وإعادة تفعيل التصنيفات بدون كسر الكورسات المرتبطة بها.'],
+          ['مراجعة الكورسات والتعديلات', 'مراجعة الكورسات الجديدة ونسخ التعديلات (Revisions) وقبول نشرها أو رفضها، أو عمل تصحيح نصي مباشر.'],
+          ['الأرشفة وحظر الوصول', 'أرشفة كورس منشور (مع بقاء وصول المشترين) أو حظر وصوله لسبب قانوني/أمني.'],
+          ['الماليات والاسترداد والتسويات', 'لوحة المؤشرات، رؤية الطلبات ومراجع Stripe، إصدار الاسترداد (Refunds)، وإدارة التسويات الشهرية (Payouts) بالكامل.']
+        ]
+      }
+    };
+
+    const roleContent = document.getElementById('role-content');
+    function renderRole(key) {
+      const r = ROLES[key];
+      roleContent.innerHTML = `
+        <div class="surface" style="border-color:${r.color};">
+          <h3 style="color:${r.color}; margin-bottom:10px;">${r.title}</h3>
+          <div class="grid-2" style="font-size:12.5px;">
+            ${r.items.map(([k, v]) => `
+              <div style="background:var(--card); border:1px solid var(--border); border-radius:10px; padding:11px 13px;">
+                <div class="bold" style="margin-bottom:3px;">${k}</div>
+                <div class="muted">${v}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    document.querySelectorAll('.role-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.role-btn').forEach(b => b.dataset.active = (b === btn) ? 'true' : 'false');
+        renderRole(btn.dataset.role);
+      });
+    });
+    renderRole('student');
+  </script>
+</body>
+</html>

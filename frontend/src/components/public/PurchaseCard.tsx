@@ -5,7 +5,9 @@ import { cn } from '@/lib/cn';
 import { formatEgpPrice } from '@/lib/formatters';
 
 interface PurchaseCardProps {
-  priceMinor: number;
+  priceMinor?: number;
+  originalPriceMinor?: number;
+  pricingExtra?: ReactNode;
   coverUrl?: string | null;
   courseTitle: string;
   ctaLabel: string;
@@ -21,6 +23,8 @@ interface PurchaseCardProps {
 
 export function PurchaseCard({
   priceMinor,
+  originalPriceMinor,
+  pricingExtra,
   coverUrl,
   courseTitle,
   ctaLabel,
@@ -29,7 +33,7 @@ export function PurchaseCard({
   ctaDisabled = false,
   onPreviewClick,
   hasPreview = false,
-  termsText = 'Full lifetime access on desktop and mobile.',
+  termsText = 'Access on desktop and mobile.',
   footerExtra,
   className,
 }: PurchaseCardProps) {
@@ -70,9 +74,11 @@ export function PurchaseCard({
       </div>
 
       <div className="space-y-md">
-        <div className="text-[24px] font-bold leading-[1.2] text-ink">
+        {priceMinor !== undefined && <div className="text-[24px] font-bold leading-[1.2] text-ink">
+          {originalPriceMinor !== undefined && <s className="mr-2 text-base font-normal text-ink-nav">{formatEgpPrice(originalPriceMinor)}</s>}
           {formatEgpPrice(priceMinor)}
-        </div>
+        </div>}
+        {pricingExtra}
 
         <PublicButton
           variant="primary-lg"

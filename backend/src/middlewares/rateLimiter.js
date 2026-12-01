@@ -54,6 +54,18 @@ export function createAuthRateLimiters({ storeFactory } = {}) {
       message: 'Too many sign-in attempts. Please try again later',
       store: storeFactory?.('login'),
     }),
+    requestLoginCode: createAuthRateLimiter({
+      limit: env.RESEND_RATE_LIMIT_MAX,
+      code: 'LOGIN_CODE_REQUEST_RATE_LIMITED',
+      message: 'Too many sign-in code requests. Please try again later',
+      store: storeFactory?.('request-login-code'),
+    }),
+    verifyLoginCode: createAuthRateLimiter({
+      limit: env.LOGIN_RATE_LIMIT_MAX,
+      code: 'LOGIN_CODE_VERIFY_RATE_LIMITED',
+      message: 'Too many sign-in attempts. Please try again later',
+      store: storeFactory?.('verify-login-code'),
+    }),
     refresh: createAuthRateLimiter({
       limit: env.REFRESH_RATE_LIMIT_MAX,
       code: 'REFRESH_RATE_LIMITED',

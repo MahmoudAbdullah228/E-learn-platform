@@ -17,6 +17,7 @@ import {
   useListAdminUsersQuery,
   type AdminUserDto,
 } from '@/features/adminUsers/adminUsersApi';
+import { AdminAccessDialog } from '@/features/adminUsers/components/AdminAccessDialog';
 import { parseApiError } from '@/lib/apiError';
 import type { AccountStatus, UserRole } from '@/types/api';
 
@@ -29,6 +30,7 @@ export default function AdminUsersPage() {
   const [cursor, setCursor] = useState<string | undefined>(undefined);
 
   const [selectedUser, setSelectedUser] = useState<AdminUserDto | null>(null);
+  const [adminAccessUser, setAdminAccessUser] = useState<AdminUserDto | null>(null);
   const [reason, setReason] = useState('');
   const [modalError, setModalError] = useState<string | null>(null);
 
@@ -38,7 +40,7 @@ export default function AdminUsersPage() {
     status: statusFilter === 'all' ? undefined : statusFilter,
     cursor,
     limit: 20,
-  });
+  }, { refetchOnMountOrArgChange: true });
 
   const [changeUserStatus, { isLoading: isSavingStatus }] =
     useChangeAdminUserStatusMutation();
@@ -58,6 +60,7 @@ export default function AdminUsersPage() {
 
   const users = data?.data?.users ?? [];
   const pagination = data?.data?.pagination;
+  const canManageAdmins = data?.data?.permissions?.manageAdmins;
 
   const handleApplySearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -139,22 +142,40 @@ export default function AdminUsersPage() {
       render: (val: string) => <StatusBadge label={val} />,
     },
     {
-      title: 'Action',
+      title: 'Account Actions',
       key: 'action',
-      render: (_v, r) => (
-        <DashboardButton
-          variant="link-action"
-          onClick={() => {
-            setSelectedUser(r);
-            setReason('');
-            setModalError(null);
-          }}
-        >
+      render: (_v, r) => r.adminAccessProtected && r.status === 'active' ? (
+        <span className="text-[13px] text-ink-muted">Protected account</span>
+      ) : (
+        <DashboardButton variant="link-action" onClick={() => {
+          setSelectedUser(r);
+          setReason('');
+          setModalError(null);
+        }}>
           {r.status === 'active' ? 'Suspend / Revoke Sessions' : 'Reactivate'}
         </DashboardButton>
       ),
     },
   ];
+
+  if (canManageAdmins) {
+    columns.push({
+      title: 'Admin Access',
+      key: 'adminAccess',
+      render: (_v, user) => {
+        if (user.adminAccessProtected) return <StatusBadge label="Admin manager" tone="teal" />;
+        const isAdmin = user.roles.includes('admin');
+        if (!isAdmin && (user.status !== 'active' || !user.emailVerified)) {
+          return <span className="text-[13px] text-ink-muted">
+            {user.status !== 'active' ? 'Reactivate account to grant access' : 'Email verification required'}
+          </span>;
+        }
+        return <DashboardButton variant="link-action" onClick={() => setAdminAccessUser(user)}>
+          {isAdmin ? 'Revoke Admin Access' : 'Grant Admin Access'}
+        </DashboardButton>;
+      },
+    });
+  }
 
   return (
     <div className="space-y-xl">
@@ -164,6 +185,15 @@ export default function AdminUsersPage() {
         </span>
         <h1 className="text-[24px] font-bold text-ink mt-xxs">User Management</h1>
       </div>
+
+      {canManageAdmins !== true && (
+        <Alert type="info" showIcon title="Admin access management unavailable"
+          description={canManageAdmins === undefined
+            ? 'The connected API did not report admin management permissions.'
+            : 'Use an account configured as an admin manager to grant or revoke admin access.'}
+          action={<DashboardButton variant="link-action" onClick={() => void refetch()}>Check access again</DashboardButton>}
+        />
+      )}
 
       <DataTable<AdminUserDto>
         rowKey="id"
@@ -241,6 +271,9 @@ export default function AdminUsersPage() {
           </DashboardButton>
         )}
       </div>
+
+      {adminAccessUser && <AdminAccessDialog user={adminAccessUser} onClose={() => setAdminAccessUser(null)}
+        onConflict={() => void refetch()} />}
 
       <DashboardModal
         open={Boolean(selectedUser)}

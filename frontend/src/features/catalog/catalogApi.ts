@@ -13,9 +13,13 @@ export interface CategoryDto {
 export interface CatalogInstructorSummary {
   id: string;
   name: string;
-  bio?: string | null;
-  expertise?: string | null;
-  links?: { label: string; url: string }[];
+}
+
+export interface CatalogInstructorDetails extends CatalogInstructorSummary {
+  avatarUrl: string | null;
+  bio: string | null;
+  expertise: string | null;
+  links: { label: string; url: string }[];
 }
 
 export interface CatalogCourseSummary {
@@ -50,6 +54,7 @@ export interface CatalogSectionOutline {
 }
 
 export interface CatalogCourseDetails extends CatalogCourseSummary {
+  instructor: CatalogInstructorDetails | null;
   description: string;
   requirements: string[];
   learningOutcomes: string[];

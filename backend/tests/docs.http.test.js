@@ -22,7 +22,10 @@ test('downloadable contracts match the canonical document and expose only implem
   const source = await readFile(new URL('../docs/openapi.yaml', import.meta.url), 'utf8');
   const json = await request(app).get('/api/v1/openapi.json').expect(200);
   assert.deepEqual(json.body, parse(source));
-  assert.equal(Object.keys(json.body.paths).length, 99);
+  assert.equal(Object.keys(json.body.paths).length, 113);
+  for (const method of ['get', 'patch']) {
+    assert.deepEqual(json.body.paths['/users/me/streak']?.[method]?.security, [{ bearerAuth: [] }]);
+  }
   for (const path of ['/admin/dashboard', '/admin/finance/summary']) {
     assert.deepEqual(json.body.paths[path]?.get?.security, [{ bearerAuth: [] }]);
   }
@@ -48,12 +51,13 @@ test('downloadable contracts match the canonical document and expose only implem
     assert.deepEqual(json.body.paths[path][method].security, [{ bearerAuth: [] }]);
   }
   for (const [method, path] of [['get', '/admin/users'], ['get', '/admin/users/{userId}'],
-    ['patch', '/admin/users/{userId}/status']]) {
+    ['patch', '/admin/users/{userId}/status'], ['patch', '/admin/users/{userId}/admin-access']]) {
     assert.ok(json.body.paths[path]?.[method]);
     assert.deepEqual(json.body.paths[path][method].security, [{ bearerAuth: [] }]);
   }
   assert.ok(json.body.paths['/users/me/courses/{courseId}/lessons/{lessonId}/progress']?.put);
   assert.ok(json.body.paths['/users/me/courses/{courseId}/last-lesson']?.put);
+  assert.deepEqual(json.body.paths['/users/me/courses/{courseId}/enrollment']?.get?.security, [{ bearerAuth: [] }]);
   assert.ok(json.body.paths['/lessons/{lessonId}/playback']?.get);
   assert.ok(json.body.paths['/lessons/{lessonId}/attachments/{assetId}/download']?.get);
   for (const [method, path] of [['post', '/courses/{courseId}/enroll'],
@@ -63,6 +67,8 @@ test('downloadable contracts match the canonical document and expose only implem
     assert.ok(json.body.paths[path]?.[method], `${method} ${path} is missing`);
   }
   assert.ok(json.body.paths['/courses/{courseId}/checkout']?.post);
+  assert.ok(json.body.paths['/courses/checkout/payment-methods']?.get);
+  assert.ok(json.body.paths['/webhooks/paymob']?.post);
   assert.ok(json.body.paths['/webhooks/stripe']?.post);
   assert.ok(json.body.paths['/courses']?.get);
   assert.ok(json.body.paths['/courses/{slug}']?.get);
@@ -80,6 +86,8 @@ test('downloadable contracts match the canonical document and expose only implem
   assert.ok(json.body.paths['/media/{assetId}']?.delete);
   for (const path of [
     '/auth/login',
+    '/auth/login/code/request',
+    '/auth/login/code/verify',
     '/auth/refresh',
     '/auth/logout',
     '/auth/logout-all',

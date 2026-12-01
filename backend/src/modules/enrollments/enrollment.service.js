@@ -22,6 +22,10 @@ const byId = values => new Map(values.map(value => [value._id.toString(), value]
 
 export function createEnrollmentService({ mediaProvider, clock = () => new Date() }) {
   return Object.freeze({
+    async hasActiveEnrollment({ studentId, courseId }) {
+      return Boolean(await Enrollment.exists({ studentId, courseId, status: 'active' }));
+    },
+
     async enrollFree({ studentId, courseId }) {
       return transaction(async session => {
         // Share reservation locks with checkout; a price/status/account change cannot
@@ -73,6 +77,9 @@ export function createEnrollmentService({ mediaProvider, clock = () => new Date(
           status: 'ready', purpose: 'course_cover', resourceType: 'image', deliveryType: 'upload' })
           .select('_id targetId ownerId publicId format').session(session).lean();
         const courseMap = byId(courses); const coverMap = byId(covers);
+        const instructors = await User.find({ _id: { $in: courses.map(course => course.instructorId) }, status: 'active' })
+          .select('_id name').session(session).lean();
+        const instructorMap = byId(instructors);
         const summaries = await readProgressSummaries({ enrollments: enrollments.filter(e =>
           e.status === 'active' && isLearningCourse(courseMap.get(String(e.courseId)))), session });
         const lastLessons = await Lesson.find({ _id: { $in: enrollments.map(e => e.lastLessonId).filter(Boolean) } })
@@ -90,7 +97,7 @@ export function createEnrollmentService({ mediaProvider, clock = () => new Date(
             ? enrollment.lastLessonId : null;
           const progress = summaries.get(String(enrollment._id)) ?? null;
           return { enrollment: toEnrollment(enrollment, { lastLessonId, completedAt: progress?.completedAt ?? null }),
-            course: toLibraryCourse(course, coverUrl), progress,
+            course: toLibraryCourse(course, coverUrl, instructorMap.get(String(course?.instructorId))?.name ?? null), progress,
             available: enrollment.status === 'active' && isLearningCourse(course),
             availabilityCode: enrollment.status === 'revoked' && enrollment.revocationReason === 'refund'
               ? 'ENROLLMENT_REFUNDED' : courseAvailabilityCode(course, enrollment.status) };

@@ -22,4 +22,10 @@ export const userStatusInputSchema = z.object({
   expectedRevision: revisionSchema,
 }).strict();
 
+export const adminAccessInputSchema = z.object({
+  grant: z.boolean(), reason: safeTextInput.pipe(financialReasonSchema),
+  expectedRevision: revisionSchema,
+  password: z.string().min(1).max(72).refine(value => Buffer.byteLength(value, 'utf8') <= 72),
+}).strict();
+
 export { adminActorSchema } from '../../utils/actorSchemas.js';

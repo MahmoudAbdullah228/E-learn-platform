@@ -10,6 +10,7 @@ import { ApiError } from '../../utils/ApiError.js';
 import { normalizeSearchText } from '../../utils/searchText.js';
 import { summarizeCurriculum } from './curriculumSummary.js';
 import { publicCourseFilter } from '../courses/courseAccess.policy.js';
+import { resolveAvatarUrl } from '../media/avatarImage.service.js';
 import { courseCoverUrl } from '../media/courseCoverUrl.js';
 
 function escapeRegex(value) {
@@ -21,19 +22,24 @@ function toCategory(category) {
   return { id: category._id.toString(), name: category.name, slug: category.slug };
 }
 
-function toInstructor(user, { details = false } = {}) {
+function toInstructor(user) {
   if (!user) return null;
-  const result = { id: user._id.toString(), name: user.name };
-  if (details) {
-    const approved = user.status === 'active' && user.instructorStatus === 'approved'
-      && user.roles?.includes('instructor');
-    result.bio = approved ? user.instructorProfile?.bio ?? null : null;
-    result.expertise = approved ? user.instructorProfile?.expertise ?? null : null;
-    result.links = approved ? (user.instructorProfile?.links ?? []).map(link => ({
+  return { id: user._id.toString(), name: user.name };
+}
+
+async function toInstructorDetails(user, mediaProvider, session) {
+  if (!user) return null;
+  const approved = user.status === 'active' && user.instructorStatus === 'approved'
+    && user.roles?.includes('instructor');
+  return {
+    ...toInstructor(user),
+    avatarUrl: approved ? await resolveAvatarUrl({ user, mediaProvider, session }) : null,
+    bio: approved ? user.instructorProfile?.bio ?? null : null,
+    expertise: approved ? user.instructorProfile?.expertise ?? null : null,
+    links: approved ? (user.instructorProfile?.links ?? []).map(link => ({
       label: link.label, url: link.url,
-    })) : [];
-  }
-  return result;
+    })) : [],
+  };
 }
 
 function toSummary(course, category, instructor, coverUrl) {
@@ -56,7 +62,7 @@ async function relatedData(courses, mediaProvider, { instructorDetails = false, 
   const categories = await Category.find({ _id: { $in: categoryIds } })
     .select('_id name slug').session(session ?? null).lean();
   const instructors = await User.find({ _id: { $in: instructorIds } })
-    .select(instructorDetails ? '_id name status instructorStatus roles instructorProfile'
+    .select(instructorDetails ? '_id name status instructorStatus roles instructorProfile avatarAssetId'
       : '_id name').session(session ?? null).lean();
   const covers = await MediaAsset.find({ _id: { $in: coverIds }, status: 'ready', purpose: 'course_cover',
     resourceType: 'image', deliveryType: 'upload' })
@@ -65,6 +71,14 @@ async function relatedData(courses, mediaProvider, { instructorDetails = false, 
   const coversById = byId(covers);
   const coverUrl = course => courseCoverUrl(course, coversById.get(course.coverAssetId?.toString()), mediaProvider);
   return { categories: byId(categories), instructors: byId(instructors), coverUrl };
+}
+
+export async function toCourseSummaries(courses, mediaProvider, session) {
+  if (!courses.length) return [];
+  const related = await relatedData(courses, mediaProvider, { session });
+  return courses.map(course => toSummary(course,
+    related.categories.get(course.categoryId.toString()),
+    related.instructors.get(course.instructorId.toString()), related.coverUrl(course)));
 }
 
 export function createCatalogService({ mediaProvider }) {
@@ -80,11 +94,8 @@ export function createCatalogService({ mediaProvider }) {
           .skip((page - 1) * limit).limit(limit).lean(),
         Course.countDocuments(filter),
       ]);
-      const related = await relatedData(courses, mediaProvider);
       return {
-        courses: courses.map(course => toSummary(course,
-          related.categories.get(course.categoryId.toString()),
-          related.instructors.get(course.instructorId.toString()), related.coverUrl(course))),
+        courses: await toCourseSummaries(courses, mediaProvider),
         pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
       };
     },
@@ -116,7 +127,7 @@ export function createCatalogService({ mediaProvider }) {
           requirements: course.requirements,
           learningOutcomes: course.learningOutcomes,
           ...summarizeCurriculum({ sections, lessons }),
-          instructor: toInstructor(instructor, { details: true }),
+          instructor: await toInstructorDetails(instructor, mediaProvider, session),
           sections: sections.map(section => ({ id: section._id.toString(), title: section.title,
             position: section.position, lessons: bySection.get(section._id.toString()) })),
         };

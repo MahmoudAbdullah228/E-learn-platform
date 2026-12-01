@@ -39,7 +39,7 @@ function publicUser(user) {
   };
 }
 
-export function createSessionService({ clock = () => new Date() } = {}) {
+export function createSessionService({ loginCodeService, clock = () => new Date() } = {}) {
   async function createSession(user) {
     const familyId = randomUUID();
     const refreshToken = generateRefreshToken();
@@ -74,6 +74,11 @@ export function createSessionService({ clock = () => new Date() } = {}) {
           'Verify your email address before signing in');
       }
 
+      return { ...(await createSession(user)), user: publicUser(user) };
+    },
+
+    async loginWithCode(credentials) {
+      const user = await loginCodeService.verifyCode(credentials);
       return { ...(await createSession(user)), user: publicUser(user) };
     },
 

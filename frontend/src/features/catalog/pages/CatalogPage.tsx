@@ -17,6 +17,8 @@ import {
   useListPublicCategoriesQuery,
 } from '@/features/catalog/catalogApi';
 import { parseApiError } from '@/lib/apiError';
+import { CourseSaveButton } from '@/features/wishlist/CourseSaveButton';
+import { useCourseSaveStatuses } from '@/features/wishlist/wishlistApi';
 
 type PricingFilter = 'all' | 'free' | 'paid';
 
@@ -53,6 +55,7 @@ export function CatalogPage() {
   });
 
   const courses = catalogRes?.data?.courses ?? [];
+  const wishlist = useCourseSaveStatuses(courses);
   const pagination = catalogRes?.data?.pagination;
 
   const updateFilters = (updates: {
@@ -261,6 +264,7 @@ export function CatalogPage() {
                 {courses.map((course) => (
                   <CourseCard
                     key={course.id}
+                    saveAction={<CourseSaveButton courseId={course.id} title={course.title} saved={wishlist.saved.has(course.id)} loading={wishlist.loading} />}
                     slug={course.slug}
                     title={course.title}
                     instructorName={course.instructor?.name ?? 'Pathly Instructor'}

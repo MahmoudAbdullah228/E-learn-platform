@@ -7,6 +7,9 @@ const checkoutRequest = new mongoose.Schema({
   courseTitle: { type: String, required: true },
   amountMinor: { type: Number, required: true, min: 1, validate: Number.isSafeInteger },
   customerEmail: { type: String, required: true },
+  customerName: String,
+  phoneNumber: String,
+  notificationUrl: String,
   idempotencyKey: { type: String, required: true },
   expiresAtSeconds: { type: Number, required: true, validate: Number.isSafeInteger },
   successUrl: { type: String, required: true }, cancelUrl: { type: String, required: true },
@@ -17,10 +20,13 @@ checkoutRequest.eachPath((path, schemaType) => {
 });
 const schema = new mongoose.Schema({
   orderId: { type: mongoose.Schema.Types.ObjectId, ref: 'Order', required: true, immutable: true },
-  provider: { type: String, enum: ['stripe'], default: 'stripe', required: true, immutable: true },
+  provider: { type: String, enum: ['stripe', 'paymob'], default: 'stripe', required: true, immutable: true },
   idempotencyKey: { type: String, required: true, immutable: true, select: false },
   checkoutSessionId: { type: String, default: null, select: false },
   paymentIntentId: { type: String, default: null, select: false },
+  paymobTransactionId: { type: String, default: null, select: false },
+  paymobCheckoutUrl: { type: String, default: null, select: false },
+  paymobCreateAttemptedAt: { type: Date, default: null, select: false },
   amountMinor: { type: Number, required: true, min: 1, validate: Number.isSafeInteger,
     immutable: true },
   currency: { type: String, enum: ['EGP'], required: true, immutable: true },
@@ -48,7 +54,7 @@ schema.pre('validate', function validateCheckoutSnapshot() {
 });
 schema.index({ orderId: 1 }, { unique: true });
 schema.index({ provider: 1, idempotencyKey: 1 }, { unique: true });
-for (const field of ['checkoutSessionId', 'paymentIntentId']) {
+for (const field of ['checkoutSessionId', 'paymentIntentId', 'paymobTransactionId']) {
   schema.index({ provider: 1, [field]: 1 }, { unique: true,
     partialFilterExpression: { [field]: { $type: 'string' } } });
 }

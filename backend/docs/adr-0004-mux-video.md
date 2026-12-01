@@ -13,9 +13,9 @@ receives or buffers video bytes.
 
 New assets use `video_quality=basic`. No playback policy is created in this story, so an
 uploaded course video does not receive a public playback ID accidentally. Secure playback
-tokens belong to the enrollment/playback story. Development defaults to Mux test assets,
-which are watermarked, limited to ten seconds, and removed after 24 hours. Production must
-set `MUX_TEST_MODE=false`; startup rejects test mode in that environment.
+tokens belong to the enrollment/playback story. Uploads default to regular Mux assets.
+Development can opt into Mux test assets, which are watermarked, limited to ten seconds,
+and removed after 24 hours. Production startup rejects test mode.
 
 Each upload attempt gets an application UUID stored on the lesson and sent as Mux
 `passthrough`. Webhooks update only the matching current attempt. This prevents delayed
@@ -45,7 +45,7 @@ Shutdown aborts an in-flight Mux cleanup request and prevents newly claimed jobs
 - `MUX_UPLOAD_CORS_ORIGIN`: exact frontend origin accepted by Direct Upload URLs.
 - `MUX_UPLOAD_TIMEOUT_SECONDS`: URL lifetime, 60 seconds to seven days; default 3600.
 - `MUX_VIDEO_QUALITY`: `basic`, `plus`, or `premium`; default `basic`.
-- `MUX_TEST_MODE`: `true` for the local spike, `false` for production assets.
+- `MUX_TEST_MODE` defaults to `false`. Set it to `true` only for disposable test uploads.
 
 Production config requires all three secrets and an HTTPS upload origin. Secrets are never
 returned, stored in MongoDB, or included in logs.

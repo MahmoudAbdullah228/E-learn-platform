@@ -10,6 +10,7 @@ import {
   usePublicToast,
 } from '@/components/public';
 import {
+  type LoginResponseData,
   useLoginMutation,
   useResendVerificationMutation,
 } from '@/features/auth/authApi';
@@ -17,6 +18,7 @@ import { parseApiError } from '@/lib/apiError';
 import { applyValidationDetails, sanitizeRedirectPath } from '@/lib/formErrors';
 import { useCooldown } from '@/lib/useCooldown';
 import { loginSchema } from '@/lib/validation';
+import { LoginCodeForm } from './LoginCodeForm';
 
 type LoginFormValues = z.infer<typeof loginSchema>;
 
@@ -35,16 +37,40 @@ export function LoginPage() {
 
   const [formError, setFormError] = useState<string | null>(null);
   const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
+  const [usePassword, setUsePassword] = useState(false);
 
   const {
     register,
     handleSubmit,
     setError,
+    reset,
     formState: { errors },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: '', password: '' },
   });
+
+  function finishLogin(user: LoginResponseData['user']) {
+    const roles = user.roles ?? [];
+    const defaultHome = roles.includes('admin')
+      ? '/admin/dashboard'
+      : roles.includes('instructor')
+        ? '/instructor/dashboard'
+        : '/app/dashboard';
+    navigate(sanitizeRedirectPath(searchParams.get('redirect'), defaultHome), { replace: true });
+  }
+
+  function switchToPassword(email: string) {
+    reset({ email, password: '' });
+    setUsePassword(true);
+  }
+
+  function switchToCode() {
+    reset();
+    setFormError(null);
+    setUnverifiedEmail(null);
+    setUsePassword(false);
+  }
 
   const handleResend = async (email: string) => {
     try {
@@ -69,15 +95,7 @@ export function LoginPage() {
         password: values.password,
       }).unwrap();
 
-      const roles = envelope.data.user.roles ?? [];
-      const defaultHome = roles.includes('admin')
-        ? '/admin/dashboard'
-        : roles.includes('instructor')
-          ? '/instructor/dashboard'
-          : '/app/dashboard';
-
-      const target = sanitizeRedirectPath(searchParams.get('redirect'), defaultHome);
-      navigate(target, { replace: true });
+      finishLogin(envelope.data.user);
     } catch (err) {
       const parsed = parseApiError(err);
 
@@ -154,7 +172,7 @@ export function LoginPage() {
           </div>
         )}
 
-        {formError && (
+        {usePassword && formError && (
           <div
             role="alert"
             className="rounded-md bg-error-bg border border-error/30 p-sm text-[13px] text-error space-y-xs"
@@ -174,45 +192,53 @@ export function LoginPage() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-md" noValidate>
-          <PublicInput
-            label="Email Address"
-            type="email"
-            placeholder="you@example.com"
-            autoComplete="email"
-            error={errors.email?.message}
-            {...register('email')}
-          />
-
-          <div className="space-y-xs">
+        <div hidden={usePassword}>
+          <LoginCodeForm active={!usePassword} onSignedIn={finishLogin} onUsePassword={switchToPassword} />
+        </div>
+        {usePassword && (
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-md" noValidate>
             <PublicInput
-              label="Password"
-              type="password"
-              placeholder="Enter your password"
-              autoComplete="current-password"
-              error={errors.password?.message}
-              {...register('password')}
+              label="Email Address"
+              type="email"
+              placeholder="you@example.com"
+              autoComplete="email"
+              error={errors.email?.message}
+              {...register('email')}
             />
-            <div className="flex justify-end">
-              <Link
-                to="/forgot-password"
-                className="text-[13px] font-semibold text-primary hover:text-primary-light"
-              >
-                Forgot password?
-              </Link>
-            </div>
-          </div>
 
-          <PublicButton
-            type="submit"
-            variant="primary-lg"
-            fullWidth
-            loading={isLoading}
-            disabled={isCoolingDown}
-          >
-            {isCoolingDown ? `Please wait ${secondsLeft}s` : 'Log In'}
-          </PublicButton>
-        </form>
+            <div className="space-y-xs">
+              <PublicInput
+                label="Password"
+                type="password"
+                placeholder="Enter your password"
+                autoComplete="current-password"
+                error={errors.password?.message}
+                {...register('password')}
+              />
+              <div className="flex justify-end">
+                <Link
+                  to="/forgot-password"
+                  className="text-[13px] font-semibold text-primary hover:text-primary-light"
+                >
+                  Forgot password?
+                </Link>
+              </div>
+            </div>
+
+            <PublicButton
+              type="submit"
+              variant="primary-lg"
+              fullWidth
+              loading={isLoading}
+              disabled={isCoolingDown}
+            >
+              {isCoolingDown ? `Please wait ${secondsLeft}s` : 'Log In'}
+            </PublicButton>
+            <PublicButton variant="link-action" disabled={isLoading} onClick={switchToCode}>
+              Use an email code instead
+            </PublicButton>
+          </form>
+        )}
       </div>
     </AuthShell>
   );

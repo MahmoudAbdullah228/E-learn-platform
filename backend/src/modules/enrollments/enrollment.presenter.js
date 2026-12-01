@@ -10,10 +10,11 @@ export function toEnrollment(enrollment, { lastLessonId = enrollment.lastLessonI
     lastLessonId: lastLessonId?.toString() ?? null };
 }
 
-export function toLibraryCourse(course, coverUrl = null) {
+export function toLibraryCourse(course, coverUrl = null, instructorName) {
   // Keep a historical enrollment visible without leaking a reopened draft's content.
   if (!isLearningCourse(course)) return null;
   return { id: course._id.toString(), slug: course.slug, title: course.title,
     shortDescription: course.shortDescription ?? '', level: course.level ?? null,
-    language: course.language ?? null, coverUrl, status: course.status, archivedAt: course.archivedAt ?? null };
+    language: course.language ?? null, coverUrl, status: course.status, archivedAt: course.archivedAt ?? null,
+    ...(instructorName !== undefined ? { instructorName } : {}) };
 }

@@ -3,6 +3,7 @@ import { Card } from 'antd';
 import { DashboardButton } from '@/components/dashboard/DashboardButton';
 import { ProgressBar } from '@/components/dashboard/ProgressBar';
 import { cn } from '@/lib/cn';
+import type { ReactNode } from 'react';
 
 interface LearningCourseRowProps {
   title: string;
@@ -11,6 +12,7 @@ interface LearningCourseRowProps {
   progressPercent: number;
   completedLessons: number;
   totalLessons: number;
+  progressDetail?: ReactNode;
   onContinue: () => void;
   ctaLabel?: string;
   className?: string;
@@ -23,6 +25,7 @@ export function LearningCourseRow({
   progressPercent,
   completedLessons,
   totalLessons,
+  progressDetail,
   onContinue,
   ctaLabel = 'Continue Learning',
   className,
@@ -53,6 +56,7 @@ export function LearningCourseRow({
             completedCount={completedLessons}
             totalCount={totalLessons}
           />
+          {progressDetail}
         </div>
 
         <div className="shrink-0">

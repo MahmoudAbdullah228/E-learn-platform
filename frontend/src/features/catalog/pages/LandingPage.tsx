@@ -14,6 +14,8 @@ import {
   useListPublicCategoriesQuery,
 } from '@/features/catalog/catalogApi';
 import { parseApiError } from '@/lib/apiError';
+import { CourseSaveButton } from '@/features/wishlist/CourseSaveButton';
+import { useCourseSaveStatuses } from '@/features/wishlist/wishlistApi';
 
 const CATEGORY_ICONS = [Code2, Palette, LineChart, Globe, Layers, BookOpen];
 
@@ -38,6 +40,7 @@ export function LandingPage() {
 
   const categories = categoriesRes?.data?.categories ?? [];
   const courses = coursesRes?.data?.courses ?? [];
+  const wishlist = useCourseSaveStatuses(courses);
 
   return (
     <div>
@@ -202,6 +205,7 @@ export function LandingPage() {
               {courses.map((course) => (
                 <CourseCard
                   key={course.id}
+                  saveAction={<CourseSaveButton courseId={course.id} title={course.title} saved={wishlist.saved.has(course.id)} loading={wishlist.loading} />}
                   slug={course.slug}
                   title={course.title}
                   instructorName={course.instructor?.name ?? 'Pathly Instructor'}

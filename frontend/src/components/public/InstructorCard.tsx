@@ -1,4 +1,5 @@
 import { ArrowRight, User } from 'lucide-react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { cn } from '@/lib/cn';
 
@@ -21,6 +22,7 @@ export function InstructorCard({
   showProfileLink = true,
   className,
 }: InstructorCardProps) {
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
   return (
     <div
       className={cn(
@@ -29,8 +31,9 @@ export function InstructorCard({
       )}
     >
       <div className="h-16 w-16 rounded-full ring-2 ring-primary-light overflow-hidden bg-primary-tint flex items-center justify-center shrink-0">
-        {avatarUrl ? (
-          <img src={avatarUrl} alt={name} className="h-full w-full object-cover" />
+        {avatarUrl && avatarUrl !== failedAvatarUrl ? (
+          <img src={avatarUrl} alt={name} width={64} height={64} loading="lazy" decoding="async"
+            onError={() => setFailedAvatarUrl(avatarUrl)} className="h-full w-full object-cover" />
         ) : (
           <User className="h-7 w-7 text-primary" aria-hidden="true" />
         )}

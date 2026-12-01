@@ -6,7 +6,7 @@ import { noStore } from '../../middlewares/noStore.js';
 import { createAuthenticatedRateLimiter } from '../../middlewares/rateLimiter.js';
 import { validateBody, validateParams, validateQuery } from '../../middlewares/validate.js';
 import { createAdminUsersController } from './adminUsers.controller.js';
-import { adminUserParamsSchema, adminUsersQuerySchema, userStatusInputSchema } from './adminUsers.schemas.js';
+import { adminAccessInputSchema, adminUserParamsSchema, adminUsersQuerySchema, userStatusInputSchema } from './adminUsers.schemas.js';
 
 export function createAdminUsersRouter({ service, rateLimitStoreFactory }) {
   const router = Router();
@@ -23,5 +23,7 @@ export function createAdminUsersRouter({ service, rateLimitStoreFactory }) {
     validateQuery(adminUsersQuerySchema.pick({})), controller.get);
   router.patch('/:userId/status', writeLimit, validateParams(adminUserParamsSchema),
     validateQuery(adminUsersQuerySchema.pick({})), validateBody(userStatusInputSchema), controller.changeStatus);
+  router.patch('/:userId/admin-access', writeLimit, validateParams(adminUserParamsSchema),
+    validateQuery(adminUsersQuerySchema.pick({})), validateBody(adminAccessInputSchema), controller.changeAdminAccess);
   return router;
 }

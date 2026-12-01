@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>دليل مجلد src في الباك-إند خطوة بخطوة — E-Learning Platform</title>
+  <style>
+    :root, [data-theme="dark"] {
+      --bg: #0b1020;
+      --card: #12192e;
+      --surface: #0e1426;
+      --border: #233054;
+      --text: #eef2ff;
+      --muted: #94a3b8;
+      --code: #c7d2fe;
+      --primary: #6366f1;
+      --primary-fg: #ffffff;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --error: #ef4444;
+      --c2: #38bdf8;
+      --c3: #a855f7;
+      --c4: #f97316;
+      --c5: #ec4899;
+      --c6: #14b8a6;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+    [data-theme="light"] {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --surface: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --code: #3730a3;
+      --primary: #4f46e5;
+      --primary-fg: #ffffff;
+      --success: #16a34a;
+      --warning: #d97706;
+      --error: #dc2626;
+      --c2: #0284c7;
+      --c3: #9333ea;
+      --c4: #ea580c;
+      --c5: #db2777;
+      --c6: #0d9488;
+      --shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      min-height: 100vh;
+      overflow-x: hidden;
+      font-size: 14px;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 14px 12px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    @media (min-width: 640px) {
+      .container { padding: 24px 20px 60px; gap: 22px; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+    @media (min-width: 640px) { .card { padding: 22px; } }
+
+    .surface {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .ltr { direction: ltr; unicode-bidi: embed; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .muted { color: var(--muted); }
+    .bold { font-weight: 700; }
+    .hidden { display: none !important; }
+    .code-pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      color: var(--code);
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 6px;
+      display: inline-block;
+      word-break: break-all;
+    }
+
+    h1 { font-size: 20px; line-height: 1.35; margin-bottom: 6px; }
+    @media (min-width: 640px) { h1 { font-size: 26px; } }
+    h2 { font-size: 17px; margin-bottom: 10px; }
+    h3 { font-size: 15px; margin-bottom: 8px; }
+
+    /* Header */
+    .header-top {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    @media (min-width: 720px) {
+      .header-top { flex-direction: row; align-items: flex-start; justify-content: space-between; }
+    }
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .pill {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .pill-primary { background: rgba(99, 102, 241, 0.16); color: var(--primary); border: 1px solid rgba(99, 102, 241, 0.38); }
+    .pill-success { background: rgba(34, 197, 94, 0.14); color: var(--success); border: 1px solid rgba(34, 197, 94, 0.35); }
+    .pill-info { background: rgba(56, 189, 248, 0.14); color: var(--c2); border: 1px solid rgba(56, 189, 248, 0.35); }
+    .pill-warning { background: rgba(245, 158, 11, 0.14); color: var(--warning); border: 1px solid rgba(245, 158, 11, 0.35); }
+    .pill-purple { background: rgba(168, 85, 247, 0.15); color: var(--c3); border: 1px solid rgba(168, 85, 247, 0.35); }
+
+    .theme-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      font-family: inherit;
+    }
+    .theme-btn:hover { border-color: var(--primary); }
+
+    /* KPIs */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 16px;
+    }
+    @media (min-width: 640px) { .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (min-width: 960px) { .kpi-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+    .kpi-num { font-size: 22px; font-weight: 800; line-height: 1.2; }
+    .kpi-lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+    @media (min-width: 820px) { .tabs { flex-wrap: wrap; } }
+
+    .tab-btn {
+      white-space: nowrap;
+      flex-shrink: 0;
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all .15s;
+    }
+    .tab-btn:hover { color: var(--text); border-color: var(--primary); }
+    .tab-btn[data-active="true"] {
+      background: var(--primary);
+      color: var(--primary-fg);
+      border-color: var(--primary);
+    }
+
+    /* Grids & Stacks */
+    .stack { display: flex; flex-direction: column; gap: 16px; }
+    .stack-sm { display: flex; flex-direction: column; gap: 10px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 720px) { .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .grid-3 { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 640px) { .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (min-width: 960px) { .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+    /* Stepper */
+    .step-row {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px 14px;
+    }
+    .step-num {
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      background: var(--primary);
+      color: var(--primary-fg);
+      font-weight: 800;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .step-body { min-width: 0; flex: 1; }
+    .step-title { font-weight: 700; font-size: 14px; margin-bottom: 3px; }
+    .step-desc { font-size: 12.5px; color: var(--muted); }
+
+    /* File Rows */
+    .file-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .file-name {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--code);
+      word-break: break-all;
+    }
+    .file-desc { font-size: 12.5px; color: var(--muted); }
+
+    /* Filters */
+    .filters { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+    @media (min-width: 640px) { .filters { flex-direction: row; } }
+    .input, .select {
+      width: 100%;
+      max-width: 100%;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+    }
+    .input:focus, .select:focus { border-color: var(--primary); }
+    @media (min-width: 640px) {
+      .input { flex: 1; min-width: 0; }
+      .select { width: auto; max-width: 260px; }
+    }
+
+    /* Anatomy boxes */
+    .anatomy {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    @media (min-width: 640px) { .anatomy { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (min-width: 960px) { .anatomy { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+    .mod-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .mod-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .mod-name {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--code);
+    }
+    .mod-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 2px; }
+    .mini-tag {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .tree-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 1.75;
+      color: var(--code);
+      overflow-x: auto;
+      white-space: pre;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- HEADER -->
+    <header class="card">
+      <div class="header-top">
+        <div style="min-width:0;">
+          <div class="badges">
+            <span class="pill pill-primary ltr">backend/src/</span>
+            <span class="pill pill-success">249 ملف منظم</span>
+            <span class="pill pill-info">دليل تفاعلي خطوة بخطوة</span>
+          </div>
+          <h1>شرح كل مجلد وملف جوه <span class="ltr mono">backend/src</span></h1>
+          <p class="muted" style="font-size:13px; max-width:680px;">
+            هنا هتفهم الباك-إند من جوه بالكامل: إزاي أي Request بيمشي خطوة بخطوة، إيه دور كل مجلد من الـ 6 مجلدات جوه <span class="ltr mono">src/</span>، وإيه وظيفة كل ملف وموديول بالترتيب.
+          </p>
+        </div>
+        <button type="button" id="theme-toggle" class="theme-btn">☀️ الوضع الفاتح</button>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="surface"><div class="kpi-num" style="color:var(--primary);">7</div><div class="kpi-lbl ltr">config/</div></div>
+        <div class="surface"><div class="kpi-num" style="color:var(--c2);">6</div><div class="kpi-lbl ltr">middlewares/</div></div>
+        <div class="surface"><div class="kpi-num" style="color:var(--c3);">35</div><div class="kpi-lbl ltr">models/</div></div>
+        <div class="surface"><div class="kpi-num" style="color:var(--c4);">30</div><div class="kpi-lbl ltr">modules/ (160 ملف)</div></div>
+        <div class="surface"><div class="kpi-num" style="color:var(--success);">25</div><div class="kpi-lbl ltr">services/</div></div>
+        <div class="surface"><div class="kpi-num" style="color:var(--c5);">14</div><div class="kpi-lbl ltr">utils/</div></div>
+      </div>
+    </header>
+
+    <!-- TABS -->
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn" data-tab="flow" data-active="true">خطوة 1: رحلة الـ Request</button>
+      <button class="tab-btn" data-tab="core" data-active="false">خطوة 2: app و config و middlewares و utils</button>
+      <button class="tab-btn" data-tab="models" data-active="false">خطوة 3: models (35 ملف)</button>
+      <button class="tab-btn" data-tab="services" data-active="false">خطوة 4: services و Workers (25 ملف)</button>
+      <button class="tab-btn" data-tab="modules" data-active="false">خطوة 5: الـ 30 موديول (160 ملف)</button>
+    </nav>
+
+    <!-- TAB 1: STEP-BY-STEP FLOW -->
+    <section id="tab-flow" class="tab-panel stack">
+      <div class="card">
+        <h2>الشكل العام لمجلد <span class="ltr mono">backend/src/</span></h2>
+        <div class="tree-box ltr">backend/src/
+├── app.js          → نقطة التجميع الرئيسية لتطبيق Express وتركيب كل الروابط والـ Workers
+├── config/         → (7 ملفات)  إعدادات البيئة env، MongoDB، CORS، JWT، اللوجز، والـ Transactions
+├── middlewares/    → (6 ملفات)  بوابات الحماية: JWT Auth، Zod Validation، Rate Limit، CSRF، الأخطاء
+├── models/         → (35 ملف)   31 جدول MongoDB (Mongoose) + 4 ملفات حماية للبيانات المالية
+├── services/       → (25 ملف)   الربط مع Stripe/Mux/Cloudinary/SMTP + الـ 6 Background Workers
+├── utils/          → (14 ملف)   دوال مساعدة خفيفة (حساب الأموال BigInt، Pagination، Slug، توكنات)
+└── modules/        → (30 مجلد)  160 ملف: منطق البيزنس مقسّم ميزة ميزة (routes/controller/service/schemas)</div>
+      </div>
+
+      <div class="card stack-sm">
+        <h2>إزاي أي Request بيمشي جوه <span class="ltr mono">src/</span>؟ (7 خطوات بالترتيب)</h2>
+        <p class="muted" style="font-size:12.5px;">لو فهمت الـ 7 خطوات دول، تقدر تقرأ وتعدّل أي ميزة في الباك-إند في دقائق:</p>
+
+        <div class="step-row">
+          <div class="step-num">1</div>
+          <div class="step-body">
+            <div class="step-title">دخول الطلب إلى <span class="code-pill ltr">src/app.js</span></div>
+            <div class="step-desc">الطلب يدخل Express، يعدّي على <span class="ltr mono">helmet</span> (حماية headers)، <span class="ltr mono">cors</span> (التحقق من الدومين)، <span class="ltr mono">pinoHttp</span> (تسجيل الطلب مع إخفاء الأسرار)، و<span class="ltr mono">noStore</span> للمسارات الحساسة.</div>
+          </div>
+        </div>
+
+        <div class="step-row">
+          <div class="step-num">2</div>
+          <div class="step-body">
+            <div class="step-title">توجيه الطلب للموديول في <span class="code-pill ltr">modules/&lt;feature&gt;/*.routes.js</span></div>
+            <div class="step-desc">ملف الـ Routes يحدد المسار ويركّب عليه بوابات الحماية من <span class="ltr mono">middlewares/</span>: التحقق من التوكن (<span class="ltr mono">authenticate</span>)، حدود الطلبات (<span class="ltr mono">rateLimiter</span>)، والأصل الموثوق (<span class="ltr mono">trustedOrigin</span>).</div>
+          </div>
+        </div>
+
+        <div class="step-row">
+          <div class="step-num">3</div>
+          <div class="step-body">
+            <div class="step-title">فحص المدخلات عبر <span class="code-pill ltr">middlewares/validate.js</span> + <span class="code-pill ltr">*.schemas.js</span></div>
+            <div class="step-desc">قبل ما أي كود بيزنس يشتغل، Zod بيفحص <span class="ltr mono">body / params / query</span> بصرامة ويرفض أي حقول زيادة أو أنواع غلط بـ <span class="ltr mono">400 VALIDATION_ERROR</span>.</div>
+          </div>
+        </div>
+
+        <div class="step-row">
+          <div class="step-num">4</div>
+          <div class="step-body">
+            <div class="step-title">الكنترولر الخفيف <span class="code-pill ltr">*.controller.js</span></div>
+            <div class="step-desc">مفيهوش منطق بيزنس نهائياً؛ بياخد البيانات المفحوصة و<span class="ltr mono">req.user</span> ويبعتهم للـ Service، ولما النتيجة ترجع يرد بشكل موحد <span class="ltr mono">{ data, message }</span>.</div>
+          </div>
+        </div>
+
+        <div class="step-row">
+          <div class="step-num">5</div>
+          <div class="step-body">
+            <div class="step-title">منطق البيزنس في <span class="code-pill ltr">*.service.js</span> + قواعد <span class="code-pill ltr">*.policy.js</span></div>
+            <div class="step-desc">هنا الشغل الحقيقي: فحص الصلاحيات والملكية، فتح <span class="ltr mono">MongoDB Transaction</span> من <span class="ltr mono">config/transactions.js</span>، قراءة/كتابة <span class="ltr mono">models/</span>، واستخدام دوال <span class="ltr mono">utils/</span> (زي <span class="ltr mono">money.js</span>).</div>
+          </div>
+        </div>
+
+        <div class="step-row">
+          <div class="step-num">6</div>
+          <div class="step-body">
+            <div class="step-title">الخدمات الخارجية أو المهام الخلفية في <span class="code-pill ltr">services/</span></div>
+            <div class="step-desc">لو العملية محتاجة Stripe أو Mux أو Cloudinary أو إيميل، الـ Service ينادي الـ Provider المناسب أو يسجّل Job في قاعدة البيانات عشان واحد من الـ 6 Workers ينفّذها بأمان في الخلفية.</div>
+          </div>
+        </div>
+
+        <div class="step-row">
+          <div class="step-num">7</div>
+          <div class="step-body">
+            <div class="step-title">تنظيف الرد في <span class="code-pill ltr">*.presenter.js</span> أو معالجة الخطأ في <span class="code-pill ltr">errorHandler.js</span></div>
+            <div class="step-desc">الـ Presenter يرجّع الحقول المسموحة فقط (بدون أسرار أو حقول داخلية). ولو حصل أي <span class="ltr mono">ApiError</span>، <span class="ltr mono">errorHandler.js</span> يرجّع <span class="ltr mono">{ error: { code, message, details } }</span> بدون Stack Trace.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Concrete Example -->
+      <div class="card">
+        <h3>مثال عملي سريع: طالب بيضغط "شراء الكورس"</h3>
+        <div class="surface muted" style="font-size:12.5px; line-height:1.9;">
+          1. الطلب <span class="code-pill ltr">POST /api/v1/courses/:courseId/checkout</span> يدخل <span class="code-pill ltr">app.js</span>.<br/>
+          2. <span class="code-pill ltr">authenticate.js</span> يتأكد إنه طالب مسجّل ومفعّل الإيميل + <span class="code-pill ltr">rateLimiter.js</span> يسمح بـ 5 محاولات/دقيقة.<br/>
+          3. <span class="code-pill ltr">checkout.routes.js</span> → <span class="code-pill ltr">checkout.schemas.js</span> → <span class="code-pill ltr">checkout.controller.js</span>.<br/>
+          4. <span class="code-pill ltr">checkout.service.js</span> يحسب العمولة (20% منصة / 80% مدرّس) عبر <span class="code-pill ltr">utils/money.js</span> ويحجز <span class="code-pill ltr">Order</span> + <span class="code-pill ltr">Payment</span> في Transaction.<br/>
+          5. ينادي <span class="code-pill ltr">services/stripePayment.service.js</span> لإنشاء جلسة الدفع ويرجّع <span class="ltr mono">checkoutUrl</span> عبر <span class="code-pill ltr">checkout.presenter.js</span>.<br/>
+          6. بعد ما الطالب يدفع، Stripe يبعت Webhook لـ <span class="code-pill ltr">payment.routes.js</span> → يتحفظ في <span class="code-pill ltr">WebhookEvent</span> → <span class="code-pill ltr">paymentWebhookWorker</span> يفعّل الـ <span class="code-pill ltr">Enrollment</span> ويسجّل الـ <span class="code-pill ltr">EarningEntry</span>.
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: CORE FOLDERS -->
+    <section id="tab-core" class="tab-panel hidden stack">
+      <div class="card">
+        <h2>1. مجلد <span class="ltr mono">src/config/</span> (7 ملفات — إعدادات التشغيل)</h2>
+        <div class="grid-2" id="config-list"></div>
+      </div>
+
+      <div class="card">
+        <h2>2. مجلد <span class="ltr mono">src/middlewares/</span> (6 ملفات — بوابات الحماية)</h2>
+        <div class="grid-2" id="middleware-list"></div>
+      </div>
+
+      <div class="card">
+        <h2>3. مجلد <span class="ltr mono">src/utils/</span> (14 ملف — دوال مساعدة مشتركة)</h2>
+        <div class="grid-2" id="utils-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: MODELS -->
+    <section id="tab-models" class="tab-panel hidden stack">
+      <div class="card">
+        <h2>مجلد <span class="ltr mono">src/models/</span> (35 ملف = 31 Model + 4 ملفات حماية)</h2>
+        <p class="muted" style="font-size:12.5px; margin-bottom:14px;">كل ملف هنا يمثّل Collection في MongoDB (مع الفهارس Indexes والـ Unique Constraints)، متقسّمين لـ 7 مجموعات واضحة:</p>
+        <div id="models-container" class="stack"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: SERVICES & WORKERS -->
+    <section id="tab-services" class="tab-panel hidden stack">
+      <div class="card">
+        <h2>1. التكامل مع الخدمات الخارجية (External Providers)</h2>
+        <div class="grid-2" id="providers-list"></div>
+      </div>
+
+      <div class="card">
+        <h2>2. الـ 6 عمليات خلفية (Background Workers + Queues)</h2>
+        <p class="muted" style="font-size:12.5px; margin-bottom:12px;">كل Worker بيشتغل بنظام <strong>Lease</strong> (يحجز المهمة لفترة محددة عشان لو السيرفر اتعمله Restart مهمة تانية ما تتكررش أو تضيع).</p>
+        <div class="grid-2" id="workers-list"></div>
+      </div>
+
+      <div class="card">
+        <h2>3. التشغيل، الإغلاق، الـ Seeding، والترحيلات (Lifecycle &amp; Ops)</h2>
+        <div class="grid-2" id="ops-services-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: 30 MODULES -->
+    <section id="tab-modules" class="tab-panel hidden stack">
+      <div class="card">
+        <h2>إزاي كل موديول جوه <span class="ltr mono">src/modules/</span> متقسّم من جوه؟</h2>
+        <p class="muted" style="font-size:12.5px; margin-bottom:12px;">الـ 30 موديول كلهم ماشيين على نفس النمط الثابت ده عشان تلاقي أي كود في ثواني:</p>
+        <div class="anatomy">
+          <div class="file-item"><div class="file-name ltr">*.routes.js</div><div class="file-desc">يعرّف الـ HTTP routes ويربطها بالـ Middlewares والكنترولر.</div></div>
+          <div class="file-item"><div class="file-name ltr">*.schemas.js</div><div class="file-desc">قواعد Zod الصارمة لفحص الـ body والـ query والـ params.</div></div>
+          <div class="file-item"><div class="file-name ltr">*.controller.js</div><div class="file-desc">طبقة HTTP رفيعة تنادي الـ Service وتبعت الرد JSON.</div></div>
+          <div class="file-item"><div class="file-name ltr">*.service.js</div><div class="file-desc">منطق البيزنس الأساسي والـ Transactions واستعلامات MongoDB.</div></div>
+          <div class="file-item"><div class="file-name ltr">*.presenter.js</div><div class="file-desc">يجهّز الـ DTO الآمن للعميل ويمنع تسريب الحقول الداخلية.</div></div>
+          <div class="file-item"><div class="file-name ltr">*.policy.js</div><div class="file-desc">قواعد الصلاحيات والأهلية (زي صلاحية المشاهدة أو الاسترداد أو تعليق الأدمن).</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">
+          <h2 style="margin:0;">مستكشف الـ 30 موديول (<span class="ltr mono">src/modules/</span>)</h2>
+          <div id="mod-count" class="bold" style="font-size:12.5px; color:var(--primary);">عرض 30 من 30</div>
+        </div>
+
+        <div class="filters">
+          <input id="mod-search" class="input" type="text" placeholder="ابحث باسم الموديول أو وظيفته (مثال: auth, refund, video, revision)..." />
+          <select id="mod-cat" class="select">
+            <option value="ALL">كل التصنيفات</option>
+            <option value="أساسيات وهوية">أساسيات وهوية</option>
+            <option value="الكورسات والمحتوى">الكورسات والمحتوى</option>
+            <option value="التعلم والكتالوج">التعلم والكتالوج</option>
+            <option value="الماليات والمدفوعات">الماليات والمدفوعات</option>
+            <option value="الإدارة والتشغيل">الإدارة والتشغيل</option>
+          </select>
+        </div>
+
+        <div id="modules-grid" class="grid-2"></div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    // Theme toggle
+    const themeBtn = document.getElementById('theme-toggle');
+    themeBtn.addEventListener('click', () => {
+      const root = document.documentElement;
+      const isDark = root.getAttribute('data-theme') !== 'light';
+      root.setAttribute('data-theme', isDark ? 'light' : 'dark');
+      themeBtn.textContent = isDark ? '🌙 الوضع الداكن' : '☀️ الوضع الفاتح';
+    });
+
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => b.dataset.active = (b === btn) ? 'true' : 'false');
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== 'tab-' + target));
+      });
+    });
+
+    function renderFileList(elId, items) {
+      document.getElementById(elId).innerHTML = items.map(([name, desc]) => `
+        <div class="file-item">
+          <div class="file-name ltr">${name}</div>
+          <div class="file-desc">${desc}</div>
+        </div>
+      `).join('');
+    }
+
+    // --- TAB 2 DATA ---
+    renderFileList('config-list', [
+      ['env.js', 'يقرأ متغيرات البيئة .env ويتحقق منها بـ Zod قبل تشغيل السيرفر، ويمنع تشغيل الإنتاج بإعدادات ناقصة أو غير آمنة.'],
+      ['db.js', 'يدير الاتصال بـ MongoDB ويتحقق من وجود Replica Set لدعم الـ Transactions.'],
+      ['auth.js', 'إعدادات JWT (السر، الـ issuer/audience، مدة 15 دقيقة) وخصائص كوكي الـ Refresh Token.'],
+      ['sessionPolicy.js', 'سياسة أمان الجلسات: حد أقصى 4096 تدوير للـ Refresh Token لكل جهاز لمنع تضخم البيانات مع حفظ كشف إعادة الاستخدام.'],
+      ['cors.js', 'قائمة النطاقات المسموحة (CORS_ORIGINS) لإرسال طلبات مع كوكيز (credentials).'],
+      ['logger.js', 'إعدادات Pino للتسجيل المنظّم مع إخفاء تلقائي للتوكنات والكوكيز والباسوردات والروابط الموقّعة.'],
+      ['transactions.js', 'دالة تشغيل معاملات MongoDB Transactions بشكل موحد مع إعادة محاولة آمنة عند تعارض الكتابة المؤقت.']
+    ]);
+
+    renderFileList('middleware-list', [
+      ['authenticate.js', 'يفك الـ Bearer JWT، يتحقق من وجود المستخدم ونشاطه ونسخة الجلسة (sessionVersion) والجلسة الحية والأدوار المطلوبة.'],
+      ['validate.js', 'يمرّر body و params و query على Zod schema ويحفظ النتيجة النظيفة في req أو يرد بخطأ 400 موحد.'],
+      ['rateLimiter.js', 'ينشئ محددات سرعة لكل IP أو لكل مستخدم (Auth، قراءات خاصة، Checkout، تقدم الدروس، عمليات الأدمن).'],
+      ['trustedOrigin.js', 'يحمي مسارات الكوكيز (login/refresh/logout) من هجمات CSRF بالتحقق من Origin أو Referer المسموح.'],
+      ['noStore.js', 'يضيف هيدر Cache-Control: no-store للمسارات المالية والخاصة عشان المتصفح أو البروكسي ما يخزّنهاش.'],
+      ['errorHandler.js', 'يمسك الأخطاء غير المتوقعة والـ ApiError والـ 404 ويرجّع صيغة JSON موحدة آمنة بدون تسريب تفاصيل داخلية.']
+    ]);
+
+    renderFileList('utils-list', [
+      ['money.js', 'حساب الأموال بالقروش (minor units) باستخدام BigInt لتوزيع 20% للمنصة و80% للمدرّس بدون أخطاء تقريب.'],
+      ['ApiError.js', 'كلاس الخطأ القياسي (statusCode, code, message, details) المستخدم في كل السيرفر.'],
+      ['pagination.js', 'تحويل وتقييد معاملات الترقيم (page / limit) بشكل آمن.'],
+      ['keysetCursor.js', 'تشفير وفك الـ Cursor للترقيم السريع الثابت في القوائم الكبيرة (زي المستخدمين والماليات).'],
+      ['slug.js', 'توليد slug نظيف وفريد للكورسات والتصنيفات.'],
+      ['searchText.js', 'تطبيع وتوحيد نصوص البحث (normalized search key) للبحث السريع الدقيق.'],
+      ['oneTimeToken.js', 'توليد وتهشير توكنات الاستخدام مرة واحدة (تأكيد الإيميل وإعادة تعيين الباسورد).'],
+      ['sessionToken.js', 'توليد وتهشير الـ Refresh Token باستخدام مفتاح سري (Pepper).'],
+      ['textValidation.js', 'قواعد تنظيف وفحص النصوص ومنع محارف التحكم الخفية (Unicode control chars).'],
+      ['userValidation.js', 'قواعد التحقق المشتركة لبيانات المستخدم (الاسم، الإيميل، كلمة المرور 12–72 بايت).'],
+      ['actorSchemas.js', 'Schemas مشتركة لتمثيل الفاعل (Admin/System) في السجلات والتدقيق.'],
+      ['instructorLinks.js', 'فحص وتطبيع روابط المدرّس (حد أقصى 5 روابط HTTPS صالحة).'],
+      ['cloudinaryPublicId.js', 'بناء والتحقق من معرفات ملفات Cloudinary (صور وملفات PDF بامتداد .pdf).'],
+      ['auditTypes.js', 'قائمة الثوابت لأنواع أحداث التدقيق الإداري (AdminAuditEvent).']
+    ]);
+
+    // --- TAB 3 DATA: MODELS ---
+    const MODEL_GROUPS = [
+      {
+        title: '1. المستخدمون، الجلسات، وطلبات المدرّسين (6 موديلات)',
+        items: [
+          ['User.js', 'بيانات الحساب، الأدوار (student/instructor/admin)، الحالة، البروفايل، ونسخة الجلسة والـ passwordReset.'],
+          ['RefreshSession.js', 'جلسة كل جهاز وتاريخ كل هاشات الـ Refresh Tokens لاكتشاف إعادة الاستخدام (Replay Detection).'],
+          ['OneTimeToken.js', 'توكنات تأكيد البريد الإلكتروني المهشّرة وتاريخ انتهائها.'],
+          ['AuthEmailRequest.js', 'طابور إيميلات التفعيل وإعادة تعيين الباسورد اللي بيسحبه authEmailWorker.'],
+          ['InstructorApplication.js', 'طلبات الانضمام كمدرّس مع Index يمنع وجود أكثر من طلب Pending واحد لنفس الطالب.'],
+          ['AdminSecurityState.js', 'قفل ذري يمنع تعليق آخر أدمن نشط في المنصة حتى مع الطلبات المتزامنة.']
+        ]
+      },
+      {
+        title: '2. الكورسات، المناهج، وتعديلات المنشور (7 موديلات)',
+        items: [
+          ['Category.js', 'تصنيفات الكورسات (بـ slug فريد وحالة isActive للأرشفة بدون كسر المراجع).'],
+          ['Course.js', 'الكورس بكل حالاته (draft, pending_review, rejected, published, unavailable, archived) وسياسة الوصول.'],
+          ['Section.js', 'سكاشن الكورس بترتيب محمي داخل Transactions (بحد أقصى 200 سيكشن).'],
+          ['Lesson.js', 'دروس كل سيكشن (العنوان، الوصف، الفيديو، المرفق PDF، والترتيب).'],
+          ['CourseReviewEvent.js', 'سجل Append-Only لكل قرارات تقديم ومراجعة وقبول ورفض الكورس.'],
+          ['CourseRevision.js', 'النسخة المعزولة لتعديل كورس منشور (بيانات ومنهج ومراجعة) بدون لمس النسخة الحية.'],
+          ['RevisionBeforeImage.js', 'نسخة احتياطية لما قبل النشر لتأمين النشر الذري للتعديلات وتتبع التغييرات.']
+        ]
+      },
+      {
+        title: '3. التعلم والتقدم (2 موديل)',
+        items: [
+          ['Enrollment.js', 'اشتراك الطالب في الكورس (مجاني أو مدفوع)، حالته (نشط / مسترد / محجوب)، وآخر درس توقف عنده.'],
+          ['LessonProgress.js', 'تسجيل إكمال كل درس للطالب لحساب نسبة التقدم ديناميكياً.']
+        ]
+      },
+      {
+        title: '4. الوسائط والفيديو (5 موديلات)',
+        items: [
+          ['MediaAsset.js', 'تتبع الصور (أفاتار، غلاف كورس) وملفات PDF الخاصة على Cloudinary وحالتها (pending/ready).'],
+          ['MediaCleanupJob.js', 'طابور حذف الملفات الملغية أو المفصولة من Cloudinary بعد انتهاء صلاحية التوقيع.'],
+          ['VideoAssetState.js', 'حالة فيديوهات Mux، معرفات الرفع والأصل، وربطها بالدرس أو التعديل.'],
+          ['VideoPlaybackLease.js', 'تنظيم وتقييد إصدار توكنات التشغيل الموقّعة لفيديوهات Mux.'],
+          ['VideoCleanupJob.js', 'طابور حذف فيديوهات Mux المحذوفة أو المستبدلة في الخلفية.']
+        ]
+      },
+      {
+        title: '5. الماليات، المدفوعات، الاسترداد، والتسويات (10 موديلات)',
+        items: [
+          ['Order.js', 'الطلب المالي ولقطة ثابتة (Snapshot) للسعر والعنوان والعملة والعمولة لحظة الشراء.'],
+          ['Payment.js', 'محاولة الدفع على Stripe، الـ Lease المؤقت، ومفتاح الـ Idempotency ومراجع البوابة.'],
+          ['WebhookEvent.js', 'صندوق الوارد الدائم (Inbox) لأحداث Stripe الموقّعة لمنع التكرار وفقدان الأحداث.'],
+          ['Refund.js', 'سجل طلبات الاسترداد الكامل، حالتها مع Stripe، والسبب الإداري الموثّق.'],
+          ['EarningEntry.js', 'دفتر أستاذ أرباح المدرّس (مبيعات، عكس استرداد، تسويات) وحالة الأهلية للصرف.'],
+          ['Payout.js', 'دفعة تسوية المدرّس بدورة حياتها الكاملة (draft → submitted → paid / cancelled).'],
+          ['PayoutItem.js', 'البنود الثابتة التفصيلية الداخلة في كل دفعة تسوية (بما فيها خصم الدين المرحّل).'],
+          ['FinancialHold.js', 'حجوزات مالية تمنع صرف الأرباح عند وجود نزاع (Dispute) أو استرداد مفتوح.'],
+          ['FinancialPolicyVersion.js', 'إصدارات السياسة المالية (العمولة، نافذة الـ 14 يوم) تُجمّد مع كل عملية بيع.'],
+          ['InstructorFinanceState.js', 'قفل معاملات على مستوى المدرّس لمنع تضارب التسويات والاستردادات المتزامنة.']
+        ]
+      },
+      {
+        title: '6. التدقيق الإداري وملفات الحماية (5 ملفات)',
+        items: [
+          ['AdminAuditEvent.js', 'سجل Append-Only لكل قرار إداري حساس (تعليق حساب، أرشفة، حظر، استرداد، تسوية).'],
+          ['protectFinancialHistory.js', 'Hooks على Mongoose تمنع تعديل أو مسح القيود المالية التاريخية.'],
+          ['protectSnapshot.js', 'Hooks تمنع تعديل لقطات الطلبات الثابتة بعد إنشائها.'],
+          ['financialFields.js', 'تعريفات حقول الأموال والعملات المشتركة بين الموديلات المالية.'],
+          ['instructorLinks.schema.js', 'Sub-schema موحّد لروابط المدرّس بين الطلب والبروفايل.']
+        ]
+      }
+    ];
+
+    document.getElementById('models-container').innerHTML = MODEL_GROUPS.map(g => `
+      <div>
+        <h3>${g.title}</h3>
+        <div class="grid-2">
+          ${g.items.map(([n, d]) => `<div class="file-item"><div class="file-name ltr">${n}</div><div class="file-desc">${d}</div></div>`).join('')}
+        </div>
+      </div>
+    `).join('');
+
+    // --- TAB 4 DATA: SERVICES ---
+    renderFileList('providers-list', [
+      ['stripePayment.service.js', 'التواصل مع Stripe Checkout: إنشاء الجلسات بـ Idempotency، الاستعلام، والتحقق من توقيع الـ Webhook.'],
+      ['stripeRefund.adapter.js', 'إصدار الاستردادات وقراءة حالتها من Stripe بمهلات زمنية آمنة.'],
+      ['stripeRefundEvidence.adapter.js', 'استخراج وتوحيد أدلة وأوقات تأكيد الدفع والاسترداد من أحداث Stripe الموقّعة.'],
+      ['muxVideo.service.js', 'إنشاء روابط Mux Direct Upload، حذف الأصول، والتحقق من توقيع Mux Webhooks.'],
+      ['videoPlayback.service.js', 'إصدار توكنات Mux Signed Playback JWT القصيرة (15 دقيقة) للعرض المحمي.'],
+      ['cloudinaryMedia.service.js', 'توليد توقيعات الرفع المباشر، جلب الميتاداتا للتأكيد، حذف الملفات، وإصدار روابط PDF مؤقتة (60 ثانية).'],
+      ['email.service.js', 'إرسال إيميلات التحقق وإعادة تعيين الباسورد عبر Nodemailer / SMTP.']
+    ]);
+
+    renderFileList('workers-list', [
+      ['authEmailWorker.service.js', 'يسحب طلبات الإيميلات من AuthEmailRequest ويبعتها بالخلفية بـ 3 محاولات بدون تعطيل الـ API.'],
+      ['paymentWebhookWorker.service.js', 'يعالج أحداث Stripe من WebhookEvent ويفعّل الاشتراك ويسجّل الأرباح ذرياً بدون تكرار.'],
+      ['refundRecoveryWorker.service.js', 'يستعيد ويقفل الاستردادات المعلّقة أو غير المحسومة مع Stripe ويعكس الأرباح والوصول.'],
+      ['earningsEligibilityWorker.service.js', 'يحوّل أرباح المدرّس لمؤهلة للصرف تلقائياً بعد انتهاء نافذة الـ 14 يوم بدون Holds.'],
+      ['videoCleanupWorker.service.js + videoCleanupQueue.service.js', 'طابور + Worker لحذف فيديوهات Mux المحذوفة أو المستبدلة بـ retries محكومة.'],
+      ['mediaCleanupWorker.service.js + mediaCleanupQueue.service.js + mediaCleanup.policy.js', 'طابور + سياسة تأخير + Worker لحذف ملفات Cloudinary الملغية بعد انتهاء صلاحية توقيع الرفع.']
+    ]);
+
+    renderFileList('ops-services-list', [
+      ['startup.service.js', 'ترتيب تشغيل السيرفر: فحص DB Replica Set، بناء الفهارس، تشغيل الـ Workers، ثم فتح بورت HTTP.'],
+      ['shutdown.service.js', 'الإغلاق الآمن (Graceful Shutdown): يوقف قبول طلبات جديدة، يصرف الـ Workers، ثم يغلق DB.'],
+      ['seed.service.js', 'إنشاء أول أدمن والتصنيفات الافتراضية بشكل Idempotent بدون الكتابة فوق تعديلات الأدمن.'],
+      ['stagingOperations.service.js', 'تجميع لقطة حالة التشغيل على Staging للقراءة فقط.'],
+      ['sprint2ContentMigration.service.js', 'ترحيل آمن لبيانات الكورسات القديمة (dry-run افتراضياً).'],
+      ['signedPlaybackMigration.service.js', 'ترحيل فيديوهات Mux القديمة من تشغيل عام إلى Signed Playback.'],
+      ['adminAuthorization.service.js', 'فحوصات مشتركة لصلاحية وحالة حساب الأدمن.'],
+      ['oneTimeTokenIssuance.service.js', 'إصدار وحفظ توكنات الاستخدام مرة واحدة بأمان مع منع السباقات (Race Conditions).'],
+      ['revisionReferences.service.js', 'فحص مراجع الملفات والفيديوهات المشتركة بين النسخة الحية ونسخ التعديل لمنع الحذف بالخطأ.']
+    ]);
+
+    // --- TAB 5 DATA: 30 MODULES ---
+    const MODULES = [
+      ['health', 'أساسيات وهوية', 'فحص صحة السيرفر ووقت التشغيل (/api/v1/health).', ['routes']],
+      ['docs', 'أساسيات وهوية', 'تقديم واجهة Swagger UI وتحميل openapi.yaml و openapi.json.', ['routes']],
+      ['auth', 'أساسيات وهوية', 'التسجيل، تفعيل الإيميل، الدخول، تدوير الجلسات، الخروج، ونسيان/تغيير الباسورد.', ['routes', 'controller', 'auth.service', 'session.service', 'passwordReset.service', 'schemas']],
+      ['users', 'أساسيات وهوية', 'قراءة وتعديل الملف الشخصي للمستخدم وحل رابط صورته الشخصية (avatarUrl).', ['routes', 'controller', 'service', 'schemas']],
+      ['instructorApplications', 'أساسيات وهوية', 'تقديم الطالب ليصبح مدرّساً ومراجعة الأدمن (قبول/رفض) داخل Transaction.', ['routes', 'controller', 'service', 'schemas']],
+      ['instructors', 'أساسيات وهوية', 'الملف العام للمدرّس المعتمد وتعديل السيرة والخبرة والروابط.', ['routes', 'controller', 'service', 'schemas']],
+      ['categories', 'الكورسات والمحتوى', 'قائمة التصنيفات النشطة للجمهور وإدارتها وأرشفتها للأدمن.', ['routes', 'controller', 'service', 'schemas']],
+      ['courses', 'الكورسات والمحتوى', 'إنشاء وقراءة وتعديل مسودات الكورسات المملوكة للمدرّس بـ slug فريد.', ['routes', 'controller', 'service', 'schemas']],
+      ['curriculum', 'الكورسات والمحتوى', 'إدارة السكاشن والدروس وإعادة ترتيبها وحذفها ذرياً (بحد أقصى 200 عنصر).', ['routes', 'controller', 'service', 'schemas']],
+      ['media', 'الكورسات والمحتوى', 'رفع وتأكيد وحذف الصور وملفات PDF الخاصة عبر Cloudinary + حل روابط الأغلفة والأفاتار.', ['routes', 'controller', 'service', 'mediaIntent', 'avatarImage', 'courseCoverUrl']],
+      ['video', 'الكورسات والمحتوى', 'إصدار روابط Mux Direct Upload واستقبال Mux Webhooks لتحديث جاهزية الفيديو.', ['routes', 'controller', 'service', 'schemas']],
+      ['courseReview', 'الكورسات والمحتوى', 'فحص جاهزية الكورس، تقديمه للمراجعة، إعادة فتحه، وموافقة/رفض الأدمن.', ['routes', 'controller', 'service', 'courseReadiness', 'schemas']],
+      ['courseRevisions', 'الكورسات والمحتوى', 'أكبر موديول (28 Endpoint): تعديل الكورس المنشور في نسخة معزولة ومراجعتها ونشرها ذرياً.', ['routes', 'controller', 'service', 'revisionCurriculum', 'revisionMedia', 'revisionMediaCleanup']],
+      ['catalog', 'التعلم والكتالوج', 'تصفح وبحث الكورسات المنشورة وتفاصيلها مع ملخص المنهج والمدة الإجمالية في لقطة واحدة.', ['routes', 'controller', 'service', 'curriculumSummary', 'schemas']],
+      ['enrollments', 'التعلم والكتالوج', 'التسجيل المجاني، مكتبة كورسات الطالب، وقراءة منهج الكورس المسجّل فيه.', ['routes', 'controller', 'service', 'schemas']],
+      ['learningAccess', 'التعلم والكتالوج', 'التحقق من أحقية الوصول وإصدار توكن تشغيل فيديو Mux الموقّع ورابط تحميل الـ PDF المؤقت.', ['routes', 'controller', 'service', 'policy', 'schemas']],
+      ['progress', 'التعلم والكتالوج', 'تسجيل إكمال الدروس وحفظ آخر درس توقف عنده الطالب وحساب التقدم.', ['routes', 'controller', 'service', 'read.service', 'presenter', 'schemas']],
+      ['checkout', 'الماليات والمدفوعات', 'حجز الطلب والدفع وإنشاء/استئناف جلسة Stripe Checkout بـ Idempotency.', ['routes', 'controller', 'service', 'presenter', 'schemas']],
+      ['payments', 'الماليات والمدفوعات', 'استقبال Webhooks من Stripe في الـ Inbox وتنفيذ تفعيل الاشتراك وتسجيل الأرباح.', ['routes', 'controller', 'paymentInbox', 'paymentFulfillment', 'paymentOperations']],
+      ['orders', 'الماليات والمدفوعات', 'قراءة سجل الطلبات للطالب وللأدمن (مع مراجع الدفع الآمنة للأدمن فقط).', ['routes', 'controller', 'service', 'presenter', 'schemas']],
+      ['refunds', 'الماليات والمدفوعات', 'حجز وإصدار الاسترداد الكامل، معالجة أحداثه، عكس الأرباح، وإلغاء وصول الطالب ذرياً.', ['routes', 'controller', 'service', 'policy', 'presenter', 'reservation', 'issuance', 'fulfillment', 'ledger', 'inbox', 'operations']],
+      ['earnings', 'الماليات والمدفوعات', 'إدارة دفتر أرباح المدرّس وأهلية الصرف وحساب الرصيد الصافي وترحيل الديون.', ['service', 'schemas']],
+      ['payouts', 'الماليات والمدفوعات', 'دورة حياة تسويات المدرّس كاملة: معاينة، حجز مسودة، ختم، تأكيد دفع، إلغاء، ومطابقة.', ['routes', 'controller', 'service', 'payoutLedger', 'payoutLifecycle', 'presenter', 'schemas']],
+      ['finance', 'الماليات والمدفوعات', 'قواعد وسياسات مالية مشتركة وأدوات القفل المعاملاتي (Transaction Guards).', ['service', 'schemas']],
+      ['instructorFinance', 'الماليات والمدفوعات', 'لوحة تقارير المدرّس الخاصة: الملخص، المبيعات، حركات الأرباح، وتاريخ التسويات.', ['routes', 'controller', 'service', 'schemas']],
+      ['adminFinance', 'الماليات والمدفوعات', 'لوحة مؤشرات الأدمن والملخص المالي للمنصة كاملة أو لمدرّس معيّن.', ['routes', 'controller', 'service', 'schemas']],
+      ['adminUsers', 'الإدارة والتشغيل', 'بحث وعرض المستخدمين للأدمن، تعليق/إعادة تفعيل الحسابات، وإلغاء الجلسات وحماية آخر أدمن.', ['routes', 'controller', 'service', 'policy', 'presenter', 'cursor', 'schemas']],
+      ['courseAdministration', 'الإدارة والتشغيل', 'أرشفة الكورس، سياسة الحظر القانوني/الأمني المستقلة، والتصحيح النصي المباشر للأدمن.', ['routes', 'controller', 'service', 'presenter', 'schemas']],
+      ['audit', 'الإدارة والتشغيل', 'كتابة سجلات التدقيق الإداري الموحدة (AdminAuditEvent) داخل المعاملات.', ['service', 'schemas']],
+      ['operations', 'الإدارة والتشغيل', 'فحص الجاهزية المالية (Preflight)، ترحيل المبيعات، ومطابقة الاستعادة (Restore Reconciliation).', ['financialPreflight', 'saleMigration', 'restoreReconciliation', 'schemas']]
+    ];
+
+    const modSearch = document.getElementById('mod-search');
+    const modCat = document.getElementById('mod-cat');
+    const modGrid = document.getElementById('modules-grid');
+    const modCount = document.getElementById('mod-count');
+
+    function renderModules() {
+      const q = modSearch.value.trim().toLowerCase();
+      const cat = modCat.value;
+      const filtered = MODULES.filter(([name, category, desc, files]) => {
+        if (cat !== 'ALL' && category !== cat) return false;
+        if (!q) return true;
+        return name.toLowerCase().includes(q) || desc.toLowerCase().includes(q) || files.some(f => f.toLowerCase().includes(q));
+      });
+      modCount.textContent = `عرض ${filtered.length} من ${MODULES.length}`;
+      modGrid.innerHTML = filtered.length
+        ? filtered.map(([name, category, desc, files]) => `
+            <div class="mod-card">
+              <div class="mod-head">
+                <span class="mod-name ltr">modules/${name}/</span>
+                <span class="pill pill-purple" style="font-size:11px; padding:1px 8px;">${category}</span>
+              </div>
+              <div class="file-desc">${desc}</div>
+              <div class="mod-tags ltr">${files.map(f => `<span class="mini-tag">${f}</span>`).join('')}</div>
+            </div>
+          `).join('')
+        : '<div class="muted" style="grid-column:1/-1; text-align:center; padding:24px;">مفيش موديول مطابق للبحث.</div>';
+    }
+
+    modSearch.addEventListener('input', renderModules);
+    modCat.addEventListener('change', renderModules);
+    renderModules();
+  </script>
+</body>
+</html>

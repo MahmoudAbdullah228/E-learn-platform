@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHmac } from 'node:crypto';
 import { after, before, beforeEach, test } from 'node:test';
 
 import bcrypt from 'bcrypt';
@@ -10,14 +11,18 @@ import { connectDatabase, disconnectDatabase } from '../src/config/db.js';
 import { Category } from '../src/models/Category.js';
 import { Course } from '../src/models/Course.js';
 import { Enrollment } from '../src/models/Enrollment.js';
+import { EarningEntry } from '../src/models/EarningEntry.js';
+import { InstructorCoupon } from '../src/models/InstructorCoupon.js';
 import { Order } from '../src/models/Order.js';
 import { Payment } from '../src/models/Payment.js';
 import { RefreshSession } from '../src/models/RefreshSession.js';
 import { User } from '../src/models/User.js';
+import { WebhookEvent } from '../src/models/WebhookEvent.js';
 import { createSessionService } from '../src/modules/auth/session.service.js';
 import { createCheckoutService } from '../src/modules/checkout/checkout.service.js';
 import { env } from '../src/config/env.js';
 import { createStripePaymentProvider } from '../src/services/stripePayment.service.js';
+import { createPaymobPaymentProvider } from '../src/services/paymobPayment.service.js';
 
 const password = 'checkout integration test password';
 const sessions = new Map();
@@ -61,7 +66,7 @@ const provider = createStripePaymentProvider({ secretKey: 'sk_test_checkout',
   webhookSecret: 'whsec_checkout', successUrl: 'https://example.test/success',
   cancelUrl: 'https://example.test/cancel', stripeClient });
 const app = createApp({ paymentProvider: provider });
-const models = [Payment, Order, Enrollment, Course, Category, RefreshSession, User];
+const models = [Payment, Order, InstructorCoupon, Enrollment, EarningEntry, WebhookEvent, Course, Category, RefreshSession, User];
 let ready = false;
 before(async () => {
   await connectDatabase({ maxRetries: 1 });
@@ -101,6 +106,172 @@ async function fixture() {
 }
 const checkout = (courseId, token, application = app) => request(application)
   .post(`/api/v1/courses/${courseId}/checkout`).auth(token, { type: 'bearer' });
+
+const couponPath = course => `/api/v1/instructor/courses/${course.id}/coupons`;
+const quote = (course, student, code = 'AHMED5') => request(app)
+  .post(`/api/v1/courses/${course.id}/checkout/coupon`).auth(student.token, { type: 'bearer' }).send({ code });
+const couponInput = (maxUses = 1) => ({ code: ' ahmed5 ', expiresAt: new Date(Date.now() + 86_400_000).toISOString(), maxUses });
+const couponCheckout = (course, student, expectedAmountMinor = 11728) => checkout(course.id, student.token)
+  .send({ couponCode: 'AHMED5', expectedAmountMinor });
+
+test('unconfigured Paymob never starts an order or falls back to Stripe', async () => {
+  const { student, course } = await fixture();
+  const { body } = await request(app).get('/api/v1/courses/checkout/payment-methods').expect(200);
+  assert.deepEqual(body.data.methods, [{ market: 'egypt', provider: 'paymob', available: false },
+    { market: 'international', provider: 'stripe', available: true }]);
+  const rejected = await checkout(course.id, student.token).send({ paymentMarket: 'egypt' }).expect(503);
+  assert.equal(rejected.body.error.code, 'PAYMENT_METHOD_UNAVAILABLE');
+  assert.equal(await Order.countDocuments(), 0);
+  assert.equal(requests.length, 0);
+});
+
+test('Paymob replaces an existing Stripe checkout only after Stripe confirms unpaid expiration', async () => {
+  const { student, course } = await fixture();
+  const first = await checkout(course.id, student.token).send({ paymentMarket: 'international' }).expect(201);
+  const stripeSession = [...sessions.values()][0];
+  let allocations = 0;
+  const application = createApp({ paymentProvider: provider, paymobProvider: {
+    available: true,
+    checkoutSettings: () => ({ ...provider.checkoutSettings(), notificationUrl: 'https://example.test/webhook' }),
+    createCheckoutSession: async () => {
+      allocations += 1;
+      return { id: '135790', url: 'https://accept.paymob.com/unifiedcheckout/' };
+    },
+  } });
+  const startPaymob = () => checkout(course.id, student.token, application)
+    .send({ paymentMarket: 'egypt', phoneNumber: '01001234567' });
+  assert.equal((await startPaymob().expect(409)).body.error.code, 'CHECKOUT_PROVIDER_MISMATCH');
+  assert.equal(allocations, 0);
+  stripeSession.status = 'expired';
+  const second = await startPaymob().expect(201);
+  assert.equal(allocations, 1);
+  assert.equal(requests.length, 1);
+  assert.equal((await Order.findById(first.body.data.order.id)).status, 'cancelled');
+  assert.equal((await Payment.findOne({ orderId: second.body.data.order.id })).provider, 'paymob');
+  assert.equal(await Order.countDocuments({ purchaseSlotActive: true }), 1);
+});
+
+test('Paymob offers cards and wallets, resumes one intention and opens access after verified wallet evidence', async () => {
+  const { student, course } = await fixture();
+  const hmacKey = 'fixture-paymob-hmac';
+  let allocations = 0;
+  const paymob = createPaymobPaymentProvider({ configuration: { NODE_ENV: 'test',
+    PAYMOB_TEST_SECRET_KEY: 'egy_sk_test_fixture', PAYMOB_TEST_PUBLIC_KEY: 'egy_pk_test_fixture',
+    PAYMOB_TEST_HMAC_SECRET: hmacKey, PAYMOB_TEST_CARD_INTEGRATION_ID: 765432,
+    PAYMOB_TEST_WALLET_INTEGRATION_ID: 765433,
+    PAYMOB_TEST_WEBHOOK_URL: 'https://example.test/api/v1/webhooks/paymob', PAYMOB_TEST_RETURN_URL: 'http://localhost:5173/app/checkout/success' },
+  fetchImpl: async (url, options) => {
+    assert.equal(url, 'https://accept.paymob.com/v1/intention/');
+    assert.equal(options.headers.Authorization, 'Token egy_sk_test_fixture');
+    const body = JSON.parse(options.body);
+    assert.equal(body.amount, course.priceMinor);
+    assert.equal(body.currency, 'EGP');
+    assert.deepEqual(body.payment_methods, [765432, 765433]);
+    assert.equal(body.billing_data.phone_number, '+201001234567');
+    assert.equal(new URL(body.redirection_url).searchParams.get('orderId'), body.special_reference);
+    allocations += 1;
+    return Response.json({ intention_order_id: 231234, client_secret: 'test-hosted-token', special_reference: body.special_reference });
+  } });
+  const application = createApp({ paymentProvider: provider, paymobProvider: paymob });
+  const submit = () => checkout(course.id, student.token, application).send({ paymentMarket: 'egypt', phoneNumber: '01001234567' });
+  const started = await submit().expect(201);
+  assert.equal(new URL(started.body.data.checkoutUrl).origin, 'https://accept.paymob.com');
+  await submit().expect(200);
+  assert.equal(allocations, 1);
+  const conflict = await checkout(course.id, student.token, application).send({ paymentMarket: 'international' }).expect(409);
+  assert.equal(conflict.body.error.code, 'CHECKOUT_PROVIDER_MISMATCH');
+  assert.equal(requests.length, 0);
+  assert.equal(await Enrollment.countDocuments(), 0);
+
+  const tx = { amount_cents: course.priceMinor, created_at: '2026-01-01T10:00:00.000000', currency: 'EGP',
+    error_occured: false, has_parent_transaction: false, id: 444555, integration_id: 765433, is_3d_secure: false,
+    is_auth: false, is_capture: false, is_refunded: false, is_standalone_payment: true, is_voided: false,
+    order: { id: 231234 }, owner: 6500, pending: false, source_data: { pan: null, sub_type: null, type: 'wallet' },
+    is_live: false, success: true };
+  const signed = `${course.priceMinor}2026-01-01T10:00:00.000000EGPfalsefalse444555765433falsefalsefalsefalsetruefalse2312346500falsewallettrue`;
+  const signature = createHmac('sha512', hmacKey).update(signed).digest('hex');
+  const callback = obj => request(application).post(`/api/v1/webhooks/paymob?hmac=${signature}`).send({ type: 'TRANSACTION', obj });
+  await callback({ ...tx, amount_cents: course.priceMinor + 1 }).expect(400);
+  const wrongIntegrationSignature = createHmac('sha512', hmacKey).update(signed.replace('765433', '765434')).digest('hex');
+  await request(application).post(`/api/v1/webhooks/paymob?hmac=${wrongIntegrationSignature}`)
+    .send({ type: 'TRANSACTION', obj: { ...tx, integration_id: 765434 } }).expect(400);
+  await callback({ ...tx, is_live: true }).expect(400);
+  await callback(tx).expect(200);
+  await callback(tx).expect(200);
+  assert.equal(await WebhookEvent.countDocuments({ provider: 'paymob' }), 1);
+  assert.equal(await Enrollment.countDocuments(), 0);
+  assert.equal(await application.locals.paymentWebhookWorker.processNext(), true);
+  const event = await WebhookEvent.findOne({ provider: 'paymob' });
+  assert.equal(event.status, 'processed', event.lastError ?? undefined);
+  assert.equal((await Order.findById(started.body.data.order.id)).status, 'paid');
+  assert.equal(await Enrollment.countDocuments({ courseId: course.id, studentId: student.user.id, status: 'active' }), 1);
+  assert.equal(await EarningEntry.countDocuments({ orderId: started.body.data.order.id, status: 'pending', eligibleAt: null }), 1);
+});
+
+test('course owner manages coupons and checkout freezes the quoted 5% price and 85% split', async () => {
+  const { student, instructor, course } = await fixture();
+  const outsider = await actor('coupon-outsider@example.test', ['instructor']);
+  const path = couponPath(course);
+  await request(app).post(path).auth(outsider.token, { type: 'bearer' }).send(couponInput()).expect(404);
+  await request(app).post(path).auth(student.token, { type: 'bearer' }).send(couponInput()).expect(403);
+  const created = await request(app).post(path).auth(instructor.token, { type: 'bearer' }).send(couponInput()).expect(201);
+  assert.equal(created.body.data.coupon.code, 'AHMED5');
+  await request(app).post(path).auth(instructor.token, { type: 'bearer' }).send(couponInput()).expect(409);
+  const result = await quote(course, student, 'ahmed5').expect(200);
+  assert.deepEqual(result.body.data.quote, { code: 'AHMED5', originalAmountMinor: 12345, discountMinor: 617, amountMinor: 11728 });
+  assert.equal(await Order.countDocuments(), 0);
+  const stale = await couponCheckout(course, student, 12000).expect(409);
+  assert.equal(stale.body.error.code, 'COUPON_PRICE_CHANGED');
+  assert.equal(requests.length, 0);
+  const paid = await couponCheckout(course, student).expect(201);
+  const order = await Order.findById(paid.body.data.order.id);
+  assert.equal(order.amountMinor, 11728);
+  assert.equal(order.commissionBps, 1500);
+  assert.equal(order.platformAmountMinor, 1759);
+  assert.equal(order.instructorAmountMinor, 9969);
+  assert.deepEqual(paid.body.data.order.coupon, result.body.data.quote);
+  assert.equal(requests[0].body.line_items[0].price_data.unit_amount, 11728);
+  const otherCourse = await Course.create({ instructorId: instructor.user.id, categoryId: course.categoryId,
+    title: 'Another Paid Course', slug: 'another-paid-course', description: 'Another paid course for the same buyer.',
+    priceMinor: 20000, status: 'published', publishedAt: new Date() });
+  const blocking = await checkout(otherCourse.id, student.token).expect(409);
+  assert.equal(blocking.body.error.code, 'COUPON_CHECKOUT_PENDING');
+  await request(app).patch(`${path}/${created.body.data.coupon.id}`).auth(instructor.token, { type: 'bearer' }).send({}).expect(200);
+  const listed = await request(app).get(path).auth(instructor.token, { type: 'bearer' }).expect(200);
+  assert.ok(listed.body.data.coupons[0].disabledAt);
+  const resumed = await couponCheckout(course, student).expect(200);
+  assert.equal(resumed.body.data.order.id, order.id);
+  await checkout(course.id, student.token).expect(409);
+});
+
+test('concurrent students cannot overbook a coupon and confirmed expiry releases its slot', async () => {
+  const { student, instructor, course } = await fixture();
+  const other = await actor('coupon-other-student@example.test');
+  await request(app).post(couponPath(course)).auth(instructor.token, { type: 'bearer' }).send(couponInput()).expect(201);
+  const responses = await Promise.all([couponCheckout(course, student), couponCheckout(course, other)]);
+  assert.deepEqual(responses.map(response => response.status).sort(), [201, 409]);
+  const deniedIndex = responses.findIndex(response => response.status === 409);
+  assert.equal(responses[deniedIndex].body.error.code, 'COUPON_LIMIT_REACHED');
+  const buyer = [student, other][1 - deniedIndex];
+  const laterBuyer = [student, other][deniedIndex];
+  const session = [...sessions.values()][0];
+  session.status = 'expired';
+  // Resuming without the code lets checkout reconcile the expired reservation before creating a regular one.
+  await checkout(course.id, buyer.token).expect(201);
+  await couponCheckout(course, laterBuyer).expect(201);
+  assert.equal(await Order.countDocuments({ 'coupon.code': 'AHMED5', status: 'pending' }), 1);
+});
+
+test('prior paid or refunded orders make a student ineligible', async () => {
+  const { student, instructor, course } = await fixture();
+  await request(app).post(couponPath(course)).auth(instructor.token, { type: 'bearer' }).send(couponInput()).expect(201);
+  const checkoutResponse = await checkout(course.id, student.token).expect(201);
+  for (const status of ['paid', 'refunded']) {
+    await Order.updateOne({ _id: checkoutResponse.body.data.order.id }, { $set: { status, purchaseSlotActive: false } });
+    const result = await quote(course, student).expect(409);
+    assert.equal(result.body.error.code, 'COUPON_FIRST_PURCHASE_REQUIRED');
+  }
+});
 
 test('checkout snapshots server-owned money, returns safe DTO, and resumes the same session', async () => {
   const { student, course } = await fixture();
@@ -167,6 +338,8 @@ test('lost create response retries the exact persisted request across applicatio
   }) });
   await checkout(course.id, student.token, restarted).expect(200);
   assert.deepEqual(requests[0], requests[1]);
+  assert.equal(new URL(requests[0].body.success_url).searchParams.get('orderId'), order.id);
+  assert.equal(new URL(requests[0].body.cancel_url).searchParams.get('orderId'), order.id);
   assert.equal(sessions.size, 1);
   assert.equal(await Order.countDocuments(), 1);
 });
@@ -396,7 +569,7 @@ test('money and provider input snapshots cannot be rewritten and private fields 
   assert.equal(unchangedOrder.courseTitleSnapshot, 'Secure Checkout Course');
   assert.equal(unchangedPayment.amountMinor, 12345);
   assert.equal(unchangedPayment.checkoutRequest.customerEmail, student.user.email);
-  assert.equal(unchangedPayment.checkoutRequest.successUrl, 'https://example.test/success');
+  assert.equal(unchangedPayment.checkoutRequest.successUrl, `https://example.test/success?orderId=${order.id}`);
   assert.equal(unchangedPayment.idempotencyKey, requests[0].options.idempotencyKey);
 });
 

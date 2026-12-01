@@ -13,5 +13,10 @@ export function createEnrollmentController({ enrollmentService }) {
       res.json({ data: await enrollmentService.getLearningCourse({ studentId: req.auth.userId,
         courseId: req.validatedParams.courseId }) });
     },
+    async getStatus(req, res) {
+      const enrolled = await enrollmentService.hasActiveEnrollment({ studentId: req.auth.userId,
+        courseId: req.validatedParams.courseId });
+      res.json({ data: { enrolled } });
+    },
   });
 }

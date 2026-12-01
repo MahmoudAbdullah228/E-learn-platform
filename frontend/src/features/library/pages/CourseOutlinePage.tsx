@@ -10,11 +10,14 @@ import {
   ProgressBar,
 } from '@/components/dashboard';
 import { useGetMyLearningCourseQuery } from '@/features/library/libraryApi';
+import { EstimatedFinish } from '@/features/learningStreak/EstimatedFinish';
+import { useLearningStreak } from '@/features/learningStreak/learningStreakApi';
 import { parseApiError } from '@/lib/apiError';
 
 export default function CourseOutlinePage() {
   const { courseId = '' } = useParams();
   const navigate = useNavigate();
+  const { data: streakData } = useLearningStreak();
 
   const { data, isLoading, isError, error, refetch } = useGetMyLearningCourseQuery(
     courseId,
@@ -82,6 +85,7 @@ export default function CourseOutlinePage() {
                 totalCount={progress.totalLessons}
               />
             </div>
+            <EstimatedFinish streak={streakData?.data?.streak} remainingSeconds={progress.remainingDurationSeconds} />
           </div>
 
           {resumeLessonId && (

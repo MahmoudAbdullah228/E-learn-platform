@@ -1,6 +1,8 @@
 import { baseApi } from '@/app/baseApi';
+import { browserTimezone } from '@/lib/browserTimezone';
 import type { EnrollmentDto } from '@/features/checkout/checkoutApi';
 import type { ProgressSummaryDto } from '@/features/library/libraryApi';
+import type { LearningStreakDto } from '@/features/learningStreak/learningStreakApi';
 import type { ApiSuccessEnvelope } from '@/types/api';
 
 export interface LessonProgressDto {
@@ -19,6 +21,7 @@ export const playerApi = baseApi.injectEndpoints({
     setLessonCompletion: builder.mutation<
       ApiSuccessEnvelope<{
         lessonProgress: LessonProgressDto;
+        streak: LearningStreakDto;
         enrollment: EnrollmentDto;
         progress: ProgressSummaryDto;
       }>,
@@ -27,11 +30,12 @@ export const playerApi = baseApi.injectEndpoints({
       query: ({ courseId, lessonId, completed }) => ({
         url: `/users/me/courses/${encodeURIComponent(courseId)}/lessons/${encodeURIComponent(lessonId)}/progress`,
         method: 'PUT',
-        body: { completed },
+        body: { completed, timezone: browserTimezone() },
       }),
-      invalidatesTags: (_res, _err, { courseId }) => [
+      invalidatesTags: (result, _err, { courseId }) => [
         'Enrollment',
         { type: 'Enrollment', id: courseId },
+        ...(result ? ['LearningStreak' as const] : []),
       ],
     }),
     setLastLesson: builder.mutation<

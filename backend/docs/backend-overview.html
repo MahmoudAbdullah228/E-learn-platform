@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>دليل الباك-إند الشامل — E-Learning Platform</title>
+  <style>
+    :root, [data-theme="dark"] {
+      --bg: #0b1020;
+      --card: #12192e;
+      --surface: #0e1426;
+      --border: #233054;
+      --text: #eef2ff;
+      --muted: #94a3b8;
+      --code: #c7d2fe;
+      --primary: #6366f1;
+      --primary-fg: #ffffff;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --error: #ef4444;
+      --c2: #38bdf8;
+      --c3: #a855f7;
+      --c4: #f97316;
+      --c5: #ec4899;
+      --c6: #14b8a6;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+    [data-theme="light"] {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --surface: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --code: #3730a3;
+      --primary: #4f46e5;
+      --primary-fg: #ffffff;
+      --success: #16a34a;
+      --warning: #d97706;
+      --error: #dc2626;
+      --c2: #0284c7;
+      --c3: #9333ea;
+      --c4: #ea580c;
+      --c5: #db2777;
+      --c6: #0d9488;
+      --shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+      overflow-x: hidden;
+      font-size: 14px;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 14px 12px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    @media (min-width: 640px) {
+      .container { padding: 24px 20px 56px; gap: 22px; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+    @media (min-width: 640px) {
+      .card { padding: 22px; }
+    }
+
+    .surface {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .ltr { direction: ltr; unicode-bidi: embed; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .muted { color: var(--muted); }
+    .bold { font-weight: 700; }
+    .hidden { display: none !important; }
+
+    /* Header */
+    .header-top {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    @media (min-width: 720px) {
+      .header-top {
+        flex-direction: row;
+        align-items: flex-start;
+        justify-content: space-between;
+      }
+    }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .pill {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .pill-success { background: rgba(34, 197, 94, 0.14); color: var(--success); border: 1px solid rgba(34, 197, 94, 0.35); }
+    .pill-primary { background: rgba(99, 102, 241, 0.16); color: var(--primary); border: 1px solid rgba(99, 102, 241, 0.38); }
+    .pill-warning { background: rgba(245, 158, 11, 0.15); color: var(--warning); border: 1px solid rgba(245, 158, 11, 0.35); }
+    .pill-neutral { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+
+    h1 { font-size: 21px; line-height: 1.35; margin-bottom: 6px; }
+    @media (min-width: 640px) { h1 { font-size: 27px; } }
+    h2 { font-size: 17px; margin-bottom: 10px; }
+    h3 { font-size: 15px; margin-bottom: 10px; }
+
+    .header-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+    }
+    @media (min-width: 720px) {
+      .header-actions { width: auto; min-width: 225px; flex-shrink: 0; }
+    }
+
+    .theme-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: border-color .15s, background .15s;
+    }
+    .theme-btn:hover { border-color: var(--primary); }
+
+    /* KPIs */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 16px;
+    }
+    @media (min-width: 640px) { .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (min-width: 960px) { .kpi-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+    .kpi-num { font-size: 24px; font-weight: 800; line-height: 1.2; }
+    .kpi-lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+    @media (min-width: 768px) { .tabs { flex-wrap: wrap; } }
+
+    .tab-btn {
+      white-space: nowrap;
+      flex-shrink: 0;
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .15s;
+    }
+    .tab-btn:hover { color: var(--text); border-color: var(--primary); }
+    .tab-btn[data-active="true"] {
+      background: var(--primary);
+      color: var(--primary-fg);
+      border-color: var(--primary);
+    }
+
+    /* Grids */
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 768px) { .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+    .grid-3 { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 640px) { .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (min-width: 960px) { .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+    .grid-4 { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 640px) { .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (min-width: 960px) { .grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+    .stack { display: flex; flex-direction: column; gap: 14px; }
+    .stack-sm { display: flex; flex-direction: column; gap: 10px; }
+
+    ul.clean-list { padding-right: 18px; color: var(--muted); font-size: 12.5px; display: flex; flex-direction: column; gap: 4px; }
+
+    .row-between {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    /* API Explorer */
+    .filters {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    @media (min-width: 640px) { .filters { flex-direction: row; } }
+
+    .input, .select {
+      width: 100%;
+      max-width: 100%;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+    }
+    .input:focus, .select:focus { border-color: var(--primary); }
+    @media (min-width: 640px) {
+      .input { flex: 1; min-width: 0; }
+      .select { width: auto; max-width: 260px; }
+    }
+
+    .endpoints-wrap {
+      display: block;
+    }
+
+    .ep-group {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    .ep-group:last-child { margin-bottom: 0; }
+    .ep-group-head {
+      background: var(--surface);
+      padding: 9px 14px;
+      font-size: 12.5px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+    }
+    .ep-row {
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12px;
+      border-bottom: 1px solid var(--border);
+      transition: background .12s;
+    }
+    .ep-row:last-child { border-bottom: none; }
+    .ep-row:hover { background: var(--surface); }
+    @media (min-width: 720px) {
+      .ep-row {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+    }
+    .ep-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      min-width: 0;
+    }
+    .ep-path {
+      color: var(--code);
+      word-break: break-all;
+      font-size: 12px;
+    }
+    .ep-desc {
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    @media (min-width: 720px) {
+      .ep-desc { text-align: left; }
+    }
+
+    .method-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      font-weight: 700;
+      min-width: 56px;
+      text-align: center;
+      padding: 2px 6px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+    .m-GET { background: rgba(34, 197, 94, 0.15); color: var(--success); border: 1px solid rgba(34, 197, 94, 0.35); }
+    .m-POST { background: rgba(99, 102, 241, 0.16); color: var(--primary); border: 1px solid rgba(99, 102, 241, 0.38); }
+    .m-PATCH { background: rgba(245, 158, 11, 0.15); color: var(--warning); border: 1px solid rgba(245, 158, 11, 0.35); }
+    .m-PUT { background: rgba(56, 189, 248, 0.15); color: var(--c2); border: 1px solid rgba(56, 189, 248, 0.35); }
+    .m-DELETE { background: rgba(239, 68, 68, 0.15); color: var(--error); border: 1px solid rgba(239, 68, 68, 0.35); }
+
+    /* Accordion */
+    .acc-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .acc-btn {
+      width: 100%;
+      background: transparent;
+      color: var(--text);
+      border: none;
+      text-align: right;
+      padding: 14px 16px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .acc-btn:hover { background: var(--card); }
+    .acc-body {
+      border-top: 1px solid var(--border);
+      padding: 14px;
+      background: var(--card);
+    }
+
+    /* Model tags */
+    .tag-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .tag {
+      font-size: 11.5px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--code);
+    }
+
+    .check-item {
+      display: flex;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    .check-item strong { color: var(--text); }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- HEADER -->
+    <header class="card">
+      <div class="header-top">
+        <div style="min-width:0;">
+          <div class="badges">
+            <span class="pill pill-success">✓ كود الباك-إند مكتمل 100%</span>
+            <span class="pill pill-primary ltr">OpenAPI v1.11.0</span>
+            <span class="pill pill-neutral">Sprint 1 + 2 + 3</span>
+          </div>
+          <h1>شرح شامل للباك-إند — منصة التعليم الإلكتروني</h1>
+          <p class="muted" style="font-size:13px; max-width:680px;">
+            ملخص مبسّط وتفاعلي لكل اللي اتنفذ في الباك-إند (<span class="ltr mono">E-Learning Marketplace API</span>)، المعمارية، الـ 112 Endpoint، قواعد البيانات، الـ Workers، وإيه بالظبط اللي خلصان وإيه اللي فاضل قبل الإطلاق النهائي.
+          </p>
+        </div>
+
+        <div class="header-actions">
+          <button type="button" id="theme-toggle" class="theme-btn">☀️ التبديل للوضع الفاتح</button>
+          <div class="surface" style="font-size:12px;">
+            <div class="muted">آخر حالة مسجلة للتحقق</div>
+            <div class="bold" style="font-size:15px; color:var(--success); margin:2px 0;">668 اختبار ناجح (0 فشل)</div>
+            <div class="muted">Lint + OpenAPI + Integration</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="surface"><div class="kpi-num" style="color:var(--primary);">112</div><div class="kpi-lbl">API Endpoint</div></div>
+        <div class="surface"><div class="kpi-num" style="color:var(--c2);">30</div><div class="kpi-lbl">Feature Module</div></div>
+        <div class="surface"><div class="kpi-num" style="color:var(--c3);">31</div><div class="kpi-lbl">MongoDB Model</div></div>
+        <div class="surface"><div class="kpi-num" style="color:var(--c4);">6</div><div class="kpi-lbl">Background Workers</div></div>
+        <div class="surface"><div class="kpi-num" style="color:var(--success);">668</div><div class="kpi-lbl">Automated Tests</div></div>
+        <div class="surface"><div class="kpi-num" style="color:var(--c5);">3</div><div class="kpi-lbl">أدوار (طالب/مدرّس/أدمن)</div></div>
+      </div>
+    </header>
+
+    <!-- TABS -->
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn" data-tab="overview" data-active="true">1. الملخص والمعمارية</button>
+      <button class="tab-btn" data-tab="sprints" data-active="false">2. رحلة التنفيذ (Sprints)</button>
+      <button class="tab-btn" data-tab="endpoints" data-active="false">3. مستكشف الـ APIs (112)</button>
+      <button class="tab-btn" data-tab="data" data-active="false">4. قواعد البيانات والـ Workers والأمان</button>
+      <button class="tab-btn" data-tab="status" data-active="false">5. وصلنا لفين؟ وماذا بعد؟</button>
+    </nav>
+
+    <!-- TAB 1: OVERVIEW -->
+    <section id="tab-overview" class="tab-panel stack">
+      <div class="card">
+        <h2>ببساطة.. المشروع ده عبارة عن إيه؟</h2>
+        <p class="muted" style="font-size:13.5px;">
+          الباك-إند اللي اتبنى هنا مش مجرد CRUD بسيط؛ ده <strong style="color:var(--text);">نظام Marketplace تعليمي متكامل بمستوى إنتاجي (Production-Grade)</strong> بيدعم 3 أدوار أساسية:
+          <strong style="color:var(--text);">الطالب (Student)</strong>، <strong style="color:var(--text);">المدرّس (Instructor)</strong>، و<strong style="color:var(--text);">الأدمن (Admin)</strong>.
+          بيغطي دورة الحياة الكاملة: من تسجيل الحساب وتأكيد الإيميل، لتقديم طلب مدرّس، إنشاء الكورسات ورفع الفيديوهات والملفات، مراجعة الأدمن ونشر الكورس، الشراء بـ Stripe أو التسجيل المجاني، مشاهدة الفيديوهات المحمية بتوكنات مؤقتة وتتبع التقدم، لحد الاسترداد المالي (Refunds)، حساب أرباح المدرّسين، التسويات (Payouts)، وتعديل الكورسات المنشورة بدون ما يبوظ النسخة الحية للطلبة!
+        </p>
+      </div>
+
+      <div class="card">
+        <h2>كيف يعمل الباك-إند من الداخل؟ (Architecture)</h2>
+        <div class="grid-4">
+          <div class="surface stack-sm">
+            <div class="bold" style="font-size:12px; color:var(--primary);">1. طبقة الحماية والدخول</div>
+            <div class="bold">Express 5 + Middlewares</div>
+            <ul class="clean-list">
+              <li>Helmet + CORS + Trusted Origin</li>
+              <li>Rate Limiter لكل نوع طلب</li>
+              <li>التحقق من JWT + الجلسة الحية</li>
+              <li>التحقق من البيانات بـ Zod v4</li>
+              <li>حماية Raw Body للـ Webhooks</li>
+            </ul>
+          </div>
+          <div class="surface stack-sm">
+            <div class="bold" style="font-size:12px; color:var(--c2);">2. طبقة الموديولات (30)</div>
+            <div class="bold">Modular Architecture</div>
+            <ul class="clean-list">
+              <li>كل ميزة مستقلة في مجلدها</li>
+              <li><span class="ltr mono">routes → controller → service</span></li>
+              <li><span class="ltr mono">schemas</span> + <span class="ltr mono">presenter</span> (DTOs آمنة)</li>
+              <li>فصل كامل بين المنطق والـ HTTP</li>
+              <li>توحيد شكل الردود والأخطاء</li>
+            </ul>
+          </div>
+          <div class="surface stack-sm">
+            <div class="bold" style="font-size:12px; color:var(--c3);">3. قاعدة البيانات والمعاملات</div>
+            <div class="bold">MongoDB Replica Set</div>
+            <ul class="clean-list">
+              <li>31 Model بـ Mongoose 9</li>
+              <li>Transactions ذرية لكل عملية حرجة</li>
+              <li>حساب الأموال بـ BigInt (بدون كسور)</li>
+              <li>لقطات ثابتة (Immutable Snapshots)</li>
+              <li>سجل تدقيق (Audit Log) لكل إجراء إداري</li>
+            </ul>
+          </div>
+          <div class="surface stack-sm">
+            <div class="bold" style="font-size:12px; color:var(--c4);">4. الخدمات الخارجية والـ Workers</div>
+            <div class="bold">Providers + 6 Workers</div>
+            <ul class="clean-list">
+              <li>Stripe (دفع، ويب هوك، استرداد)</li>
+              <li>Mux (رفع مباشر، تشغيل موقّع JWT)</li>
+              <li>Cloudinary (صور، PDF محمي)</li>
+              <li>SMTP (إيميلات التفعيل والريسيت)</li>
+              <li>6 Workers للعمليات الخلفية الآمنة</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>التقنيات الأساسية (Core Stack)</h3>
+          <div class="grid-2" style="gap:10px; font-size:12.5px;">
+            <div class="surface"><div class="bold ltr">Node.js 22 LTS + ESM</div><div class="muted">بيئة التشغيل الحديثة</div></div>
+            <div class="surface"><div class="bold ltr">Express 5.2 + Zod 4.6</div><div class="muted">سيرفر HTTP + Validation</div></div>
+            <div class="surface"><div class="bold ltr">MongoDB + Mongoose 9</div><div class="muted">Replica Set + Transactions</div></div>
+            <div class="surface"><div class="bold ltr">Jose (JWT) + Bcrypt</div><div class="muted">تشفير وتوثيق الجلسات</div></div>
+            <div class="surface"><div class="bold ltr">Pino + Pino-HTTP</div><div class="muted">Logging منظم وإخفاء الأسرار</div></div>
+            <div class="surface"><div class="bold ltr">Swagger UI + OpenAPI 1.11</div><div class="muted">توثيق تفاعلي جاهز للفرونت</div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>التكاملات الخارجية (External Providers)</h3>
+          <div class="stack-sm" style="font-size:12.5px;">
+            <div class="surface row-between">
+              <div style="min-width:0;"><div class="bold">Stripe (Test Mode)</div><div class="muted">صفحة دفع مستضافة (Checkout) بالجنيه المصري EGP + Webhooks موقّعة + Refunds</div></div>
+              <span class="pill pill-success" style="flex-shrink:0;">متكامل</span>
+            </div>
+            <div class="surface row-between">
+              <div style="min-width:0;"><div class="bold">Mux Video</div><div class="muted">رفع مباشر من المتصفح (بدون مرور الفيديو بالسيرفر) + تشغيل محمي بـ Signed JWT</div></div>
+              <span class="pill pill-success" style="flex-shrink:0;">متكامل</span>
+            </div>
+            <div class="surface row-between">
+              <div style="min-width:0;"><div class="bold">Cloudinary</div><div class="muted">رفع موقّع للصور الشخصية وأغلفة الكورسات + ملفات PDF خاصة بروابط تحميل مؤقتة</div></div>
+              <span class="pill pill-success" style="flex-shrink:0;">متكامل</span>
+            </div>
+            <div class="surface row-between">
+              <div style="min-width:0;"><div class="bold">SMTP / Nodemailer</div><div class="muted">طابور إيميلات دائم (AuthEmailWorker) لتأكيد البريد وإعادة تعيين كلمة المرور</div></div>
+              <span class="pill pill-success" style="flex-shrink:0;">متكامل</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: SPRINTS -->
+    <section id="tab-sprints" class="tab-panel hidden">
+      <div class="card stack">
+        <div class="row-between" style="flex-wrap:wrap;">
+          <h2 style="margin:0;">رحلة البناء — كل اللي اتنفذ في الـ 3 Sprints</h2>
+          <span class="muted" style="font-size:12px;">اضغط على أي Sprint لعرض التفاصيل</span>
+        </div>
+        <div id="sprints-container" class="stack-sm"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: API EXPLORER -->
+    <section id="tab-endpoints" class="tab-panel hidden">
+      <div class="card">
+        <div class="row-between" style="flex-wrap:wrap; margin-bottom:12px;">
+          <div>
+            <h2 style="margin-bottom:2px;">مستكشف الـ APIs (112 Endpoint)</h2>
+            <div class="muted" style="font-size:12px;">كل المسارات تبدأ بـ <span class="ltr mono">/api/v1</span> وموثّقة بالكامل في <span class="ltr mono">docs/openapi.yaml</span></div>
+          </div>
+          <div id="endpoint-count" class="bold" style="font-size:12.5px; color:var(--primary);">عرض 112 من 112</div>
+        </div>
+
+        <div class="filters">
+          <input id="api-search" class="input" type="text" placeholder="ابحث بالمسار أو الاسم (مثال: refund, payout, login)..." />
+          <select id="api-method-filter" class="select">
+            <option value="ALL">كل الطرق (Methods)</option>
+            <option value="GET">GET</option>
+            <option value="POST">POST</option>
+            <option value="PATCH">PATCH</option>
+            <option value="PUT">PUT</option>
+            <option value="DELETE">DELETE</option>
+          </select>
+          <select id="api-group-filter" class="select">
+            <option value="ALL">كل الأقسام (12 مجموعة)</option>
+          </select>
+        </div>
+
+        <div id="endpoints-list" class="endpoints-wrap"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: DATA, WORKERS & SECURITY -->
+    <section id="tab-data" class="tab-panel hidden stack">
+      <div class="card">
+        <h2>الـ 6 عمليات خلفية (Background Workers)</h2>
+        <p class="muted" style="font-size:12.5px; margin-bottom:12px;">بتشتغل تلقائياً مع السيرفر بنظام Leases (حجز مؤقت) وإعادة محاولة محكومة وإغلاق آمن (Graceful Shutdown).</p>
+        <div class="grid-3" style="font-size:12.5px;">
+          <div class="surface"><div class="bold ltr" style="color:var(--primary); margin-bottom:4px;">authEmailWorker</div><div class="muted">بيسحب طلبات إيميلات تفعيل الحساب وإعادة تعيين الباسورد ويبعتها عبر SMTP بدون تعطيل رد الـ API، مع حماية ضد كشف وجود الحسابات.</div></div>
+          <div class="surface"><div class="bold ltr" style="color:var(--c2); margin-bottom:4px;">paymentWebhookWorker</div><div class="muted">بيعالج أحداث Stripe المحفوظة في الـ Inbox، يفعّل اشتراك الطالب (Enrollment) ويسجل الأرباح في Transaction واحدة بدون تكرار.</div></div>
+          <div class="surface"><div class="bold ltr" style="color:var(--c3); margin-bottom:4px;">refundRecoveryWorker</div><div class="muted">بيتابع طلبات الاسترداد (Refunds) اللي حالتها معلّقة أو غير محسومة مع Stripe ويقفلها بأمان ويعكس الأرباح وصلاحية الطالب.</div></div>
+          <div class="surface"><div class="bold ltr" style="color:var(--c4); margin-bottom:4px;">earningsEligibilityWorker</div><div class="muted">بيحول أرباح المدرّس من "معلّقة" إلى "مؤهلة للصرف" تلقائياً بعد انتهاء نافذة الـ 14 يوم استرداد بشرط عدم وجود Holds.</div></div>
+          <div class="surface"><div class="bold ltr" style="color:var(--c5); margin-bottom:4px;">videoCleanupWorker</div><div class="muted">بيمسح فيديوهات Mux اليتيمة أو المحذوفة (عند حذف درس أو سيكشن أو تعديل كورس) بـ retries محكومة.</div></div>
+          <div class="surface"><div class="bold ltr" style="color:var(--c6); margin-bottom:4px;">mediaCleanupWorker</div><div class="muted">بيمسح الصور والـ PDF الملغية أو المنتهية من Cloudinary بعد انتهاء صلاحية التوقيع (cleanupNotBefore) لمنع أي تسريب أو تراكم.</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>قواعد البيانات (31 Mongoose Model)</h2>
+        <div class="grid-3" style="font-size:12.5px;">
+          <div class="surface">
+            <div class="bold">المستخدمين والجلسات (6)</div>
+            <div class="tag-wrap ltr mono">
+              <span class="tag">User</span><span class="tag">RefreshSession</span><span class="tag">OneTimeToken</span>
+              <span class="tag">AuthEmailRequest</span><span class="tag">InstructorApplication</span><span class="tag">AdminSecurityState</span>
+            </div>
+          </div>
+          <div class="surface">
+            <div class="bold">الكورسات والمناهج والتعديلات (7)</div>
+            <div class="tag-wrap ltr mono">
+              <span class="tag">Category</span><span class="tag">Course</span><span class="tag">Section</span><span class="tag">Lesson</span>
+              <span class="tag">CourseReviewEvent</span><span class="tag">CourseRevision</span><span class="tag">RevisionBeforeImage</span>
+            </div>
+          </div>
+          <div class="surface">
+            <div class="bold">التعلم والتقدم (2)</div>
+            <div class="tag-wrap ltr mono"><span class="tag">Enrollment</span><span class="tag">LessonProgress</span></div>
+            <div class="muted" style="margin-top:8px;">يحفظ الاشتراك وحالته (نشط / مسترد / محجوب) وتقدم كل درس وآخر درس توقف عنده الطالب.</div>
+          </div>
+          <div class="surface">
+            <div class="bold">الفيديو والوسائط (5)</div>
+            <div class="tag-wrap ltr mono">
+              <span class="tag">MediaAsset</span><span class="tag">MediaCleanupJob</span><span class="tag">VideoAssetState</span>
+              <span class="tag">VideoPlaybackLease</span><span class="tag">VideoCleanupJob</span>
+            </div>
+          </div>
+          <div class="surface">
+            <div class="bold">الماليات والمدفوعات والتسويات (10)</div>
+            <div class="tag-wrap ltr mono">
+              <span class="tag">Order</span><span class="tag">Payment</span><span class="tag">WebhookEvent</span><span class="tag">Refund</span>
+              <span class="tag">EarningEntry</span><span class="tag">Payout</span><span class="tag">PayoutItem</span><span class="tag">FinancialHold</span>
+              <span class="tag">FinancialPolicyVersion</span><span class="tag">InstructorFinanceState</span>
+            </div>
+          </div>
+          <div class="surface">
+            <div class="bold">التدقيق الإداري (1)</div>
+            <div class="tag-wrap ltr mono"><span class="tag">AdminAuditEvent</span></div>
+            <div class="muted" style="margin-top:8px;">سجل Append-Only يوثّق كل قرار حساس (تعليق حساب، أرشفة كورس، استرداد، تسوية، تصحيح نص) بالسبب ومن نفّذه.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>ضوابط الأمان وسلامة الأموال (Highlights)</h2>
+        <div class="grid-2" style="font-size:12.5px;">
+          <div class="surface"><div class="bold" style="margin-bottom:4px;">تدوير الجلسات (Refresh Token Rotation)</div><div class="muted">الـ Access Token مدته 15 دقيقة، والـ Refresh Token مخفي في HttpOnly Cookie ومهشّر بـ Pepper. أي محاولة إعادة استخدام توكن قديم تلغي الجلسة فوراً (Replay Detection).</div></div>
+          <div class="surface"><div class="bold" style="margin-bottom:4px;">حساب أموال دقيق 100% (BigInt Minor Units)</div><div class="muted">كل الأسعار بالقروش (Integers) وحساب عمولة المنصة (20%) ونصيب المدرّس (80%) يتم بـ BigInt بدون أي أخطاء تقريب، وتُجمّد الأسعار والسياسة لحظة الشراء.</div></div>
+          <div class="surface"><div class="bold" style="margin-bottom:4px;">حماية آخر أدمن وتعليق الحسابات</div><div class="muted">النظام يمنع تعليق آخر أدمن نشط في المنصة حتى مع الطلبات المتزامنة، وتعليق أي مستخدم يبطل كل جلساته فوراً في نفس الـ Transaction.</div></div>
+          <div class="surface"><div class="bold" style="margin-bottom:4px;">تعديل المنشور بدون كسر الكورس الحي</div><div class="muted">المدرّس بيعدّل في نسخة معزولة (CourseRevision) والطلبة بيكملوا مشاهدة النسخة الحالية عادي. لما الأدمن يوافق، التغييرات بتتنقل ذرياً مع الحفاظ على تقدم الطلبة.</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: STATUS -->
+    <section id="tab-status" class="tab-panel hidden stack">
+      <div class="grid-2">
+        <div class="card stack-sm">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span class="pill pill-success">✓ منتهي 100%</span>
+            <h2 style="margin:0;">اللي خلص بالكامل في الباك-إند</h2>
+          </div>
+          <div class="check-item"><span style="color:var(--success); font-weight:800;">✓</span><span><strong>كل متطلبات الـ MVP البرمجية:</strong> Sprint 1 + Sprint 2 + Sprint 3 (من S3-01 لحد S3-20) منفّذين بالكامل محلياً.</span></div>
+          <div class="check-item"><span style="color:var(--success); font-weight:800;">✓</span><span><strong>112 Endpoint شغالين وموثقين:</strong> عقد OpenAPI v1.11.0 جاهز مع Swagger UI على <span class="ltr mono">/api/v1/docs/</span>.</span></div>
+          <div class="check-item"><span style="color:var(--success); font-weight:800;">✓</span><span><strong>668 اختبار آلي ناجح:</strong> Unit + Integration + Concurrency + Rollback + Security + OpenAPI check + ESLint.</span></div>
+          <div class="check-item"><span style="color:var(--success); font-weight:800;">✓</span><span><strong>أدوات التشغيل والترحيل:</strong> سكريبتات Seed للأدمن والتصنيفات، Migrations، Restore Drill، Staging Smoke/Status.</span></div>
+          <div class="check-item"><span style="color:var(--success); font-weight:800;">✓</span><span><strong>حزمة التسليم للفرونت:</strong> <span class="ltr mono">docs/frontend-handoff.md</span> و<span class="ltr mono">docs/sprint_3_demo.md</span> جاهزين.</span></div>
+        </div>
+
+        <div class="card stack-sm">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span class="pill pill-warning">⏳ بوابات الإطلاق</span>
+            <h2 style="margin:0;">اللي فاضل (بره كتابة كود الباك)</h2>
+          </div>
+          <p class="muted" style="font-size:12.5px;">مفيش ميزات ناقصة في كود الباك نفسه، لكن عشان نقفل المشروع رسمياً للإطلاق محتاجين 3 خطوات تشغيلية/تكاملية:</p>
+          <div class="check-item"><span style="color:var(--warning); font-weight:800;">1.</span><span><strong>ربط الفرونت-إند (Frontend):</strong> الفرونت حالياً فيه الـ scaffold وصفحة Home بس؛ محتاج يتربط بالـ 112 Endpoint باستخدام ملف <span class="ltr mono">openapi.yaml</span> و<span class="ltr mono">frontend-handoff.md</span>.</span></div>
+          <div class="check-item"><span style="color:var(--warning); font-weight:800;">2.</span><span><strong>تجربة الـ Staging الحقيقية (A01–A19 &amp; B01–B20):</strong> الـ 668 اختبار بيستخدموا Mock/Fake providers. لازم نرفع على Staging ونختبر فعلياً مع حسابات Stripe Test وMux وCloudinary وSMTP الحقيقية.</span></div>
+          <div class="check-item"><span style="color:var(--warning); font-weight:800;">3.</span><span><strong>تفعيل سياسة الاسترداد والاعتماد النهائي:</strong> متغير <span class="ltr mono">REFUND_PROCESSING_ENABLED</span> مقفول افتراضياً (<span class="ltr mono">false</span>) للأمان لحين مراجعة السياسة وتجربة الـ Staging واعتماد المنتج (Sign-off).</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>أهم أوامر التشغيل والتحقق (داخل مجلد <span class="ltr mono">backend</span>)</h3>
+        <div class="grid-3" style="font-size:12.5px;">
+          <div class="surface"><div class="mono ltr bold" style="color:var(--primary);">npm run mongo:local</div><div class="muted">تشغيل MongoDB Replica Set محلي على بورت 27018</div></div>
+          <div class="surface"><div class="mono ltr bold" style="color:var(--primary);">npm run dev</div><div class="muted">تشغيل السيرفر + Swagger على localhost:5000</div></div>
+          <div class="surface"><div class="mono ltr bold" style="color:var(--success);">npm run verify</div><div class="muted">فحص Lint + OpenAPI + تشغيل كل الـ 668 اختبار</div></div>
+          <div class="surface"><div class="mono ltr bold" style="color:var(--c2);">npm run seed:admin</div><div class="muted">إنشاء أول حساب أدمن أو تحديث بياناته</div></div>
+          <div class="surface"><div class="mono ltr bold" style="color:var(--c2);">npm run seed:categories</div><div class="muted">إضافة التصنيفات الافتراضية بأمان</div></div>
+          <div class="surface"><div class="mono ltr bold" style="color:var(--c3);">npm run ops:readiness</div><div class="muted">فحص جاهزية الفهارس والعمليات المالية</div></div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    // --- THEME TOGGLE ---
+    const themeBtn = document.getElementById('theme-toggle');
+    themeBtn.addEventListener('click', () => {
+      const root = document.documentElement;
+      const isDark = root.getAttribute('data-theme') !== 'light';
+      root.setAttribute('data-theme', isDark ? 'light' : 'dark');
+      themeBtn.textContent = isDark ? '🌙 التبديل للوضع الداكن' : '☀️ التبديل للوضع الفاتح';
+    });
+
+    // --- TABS ---
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => b.dataset.active = (b === btn) ? 'true' : 'false');
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== 'tab-' + target));
+      });
+    });
+
+    // --- DATA: SPRINTS ---
+    const SPRINTS = [
+      {
+        id: 's1',
+        title: 'Sprint 1 — الأساسيات، التوثيق، المدرّسين، وبناء الكورس (Stories 1.1 – 2.4)',
+        badge: 'مكتمل 100%',
+        summary: 'تأسيس السيرفر، نظام الحسابات الآمن، تقديم طلبات المدرّسين، إنشاء المسودات، المناهج المرتبة، ورفع الفيديوهات.',
+        items: [
+          ['1.1 الأساسيات والصحة', 'إعداد Express 5، التحقق الصارم من متغيرات البيئة (env)، Logging بـ Pino، معالجة الأخطاء الموحدة، وEndpoint فحص الصحة.'],
+          ['1.2 – 1.4 التوثيق والجلسات', 'تسجيل الطالب، تأكيد البريد بتوكن مرة واحدة، تسجيل الدخول، Refresh Token Rotation في HttpOnly Cookie، Logout وLogout-All، ونسيان/إعادة تعيين الباسورد مع Worker للإيميلات.'],
+          ['1.5 الملف الشخصي', 'قراءة وتعديل بيانات المستخدم الأساسية مع حماية الحقول الحساسة.'],
+          ['2.1 طلبات المدرّسين', 'تقديم الطالب ليصبح مدرّساً (بحد أقصى طلب واحد معلّق)، ومراجعة الأدمن (قبول يضيف دور instructor أو رفض بسبب) داخل Transaction.'],
+          ['2.2 – 2.3 الكورسات والمناهج', 'إنشاء وتعديل مسودات الكورسات بـ Slug فريد وسعر بالقروش، وإضافة/تعديل/حذف/إعادة ترتيب السكاشن والدروس ذرياً.'],
+          ['2.4 فيديو Mux المباشر', 'إنشاء روابط رفع مباشر لـ Mux، استقبال Webhooks موقّعة لتحديث حالة الفيديو، وWorker لتنظيف الفيديوهات المحذوفة.']
+        ]
+      },
+      {
+        id: 's2',
+        title: 'Sprint 2 — الوسائط، النشر، الكتالوج، الدفع، والتعلّم (S2-01 – S2-11)',
+        badge: 'مكتمل 100%',
+        summary: 'تحويل المنصة لمتجر تعليمي فعلي: صور وملفات PDF، مراجعة ونشر الكورسات، تصفح وشراء عبر Stripe، ومشاهدة محمية وتتبع التقدم.',
+        items: [
+          ['S2-01 – S2-02 العقود وملف المدرّس', 'تثبيت عقود Stripe/Mux/Cloudinary، إكمال بيانات الكورس (المستوى، اللغة، الوصف)، وملف المدرّس العام مع روابطه.'],
+          ['S2-03 وسائط Cloudinary', 'رفع مباشر موقّع للصور الشخصية وأغلفة الكورسات وملفات PDF الخاصة لكل درس + التأكيد والحذف بـ MediaCleanupWorker.'],
+          ['S2-04 التصنيفات', 'قائمة التصنيفات النشطة للجمهور + إدارة كاملة للأدمن (إنشاء/تعديل/أرشفة بدون كسر الكورسات المرتبطة).'],
+          ['S2-05 مراجعة ونشر الكورس', 'تقديم المسودة للمراجعة بعد التحقق من جاهزية كل الدروس والغلاف، قبول الأدمن ونشر الكورس أو رفضه، وحماية ضد التعديل أثناء المراجعة.'],
+          ['S2-06 الكتالوج العام', 'تصفح الكورسات المنشورة مع بحث وفلترة (تصنيف/مجاني/مدفوع) وتفاصيل الكورس وعدد الدروس والمدة الإجمالية في لقطة واحدة متسقة.'],
+          ['S2-07 – S2-08 الدفع بـ Stripe والـ Webhooks', 'إنشاء جلسة Stripe Checkout بـ Idempotency وسعر مجمّد، وتفعيل الاشتراك وتسجيل الأرباح حصرياً عبر Webhook موقّع وInbox Worker.'],
+          ['S2-09 المكتبة والطلبات', 'التسجيل المجاني الفوري، مكتبة كورسات الطالب، وسجل الطلبات للطالب وللأدمن.'],
+          ['S2-10 – S2-11 المشاهدة المحمية والتقدم', 'إصدار توكنات Mux Playback الموقّعة (15 دقيقة) وروابط PDF مؤقتة (60 ثانية) للمشتركين فقط، وتسجيل إكمال الدروس وآخر درس للتكملة.']
+        ]
+      },
+      {
+        id: 's3',
+        title: 'Sprint 3 — الإغلاق المالي، الإدارة المتقدمة، وتعديل المنشور (S3-01 – S3-20)',
+        badge: 'مكتمل محلياً 100%',
+        summary: 'كل ما يلزم لإغلاق الـ MVP بأعلى معايير الأمان المالي والإداري وتعديلات ما بعد النشر.',
+        items: [
+          ['S3-01 – S3-02 الأساس المالي', 'موديلات السياسات المالية المؤرّخة، سجل التدقيق (Audit)، حساب الأموال بـ BigInt، وقيود المعاملات (Transaction Guards).'],
+          ['S3-03 إدارة المستخدمين للأدمن', 'بحث وعرض المستخدمين، تعليق أو إعادة تفعيل الحساب بسبب موثّق، إلغاء الجلسات فوراً، ومنع تعليق آخر أدمن.'],
+          ['S3-04 أرشفة الكورس وسياسة الوصول', 'أرشفة الكورس (يختفي من الكتالوج لكن المشترين يحتفظون بالوصول)، وسياسة حظر قانوني/أمني مستقلة تمنع أي وصول جديد.'],
+          ['S3-05 – S3-06 الاسترداد (Refunds)', 'طلب استرداد كامل من الأدمن، ربط مع Stripe، عكس الأرباح وإلغاء وصول الطالب ذرياً عند التأكيد، وWorker لاستعادة الحالات المعلّقة.'],
+          ['S3-07 إعادة الشراء الآمنة', 'السماح للطالب بشراء الكورس مجدداً (أو تفعيله لو أصبح مجانياً) بعد استرداد كامل مع الاحتفاظ بتاريخ تقدمه السابق.'],
+          ['S3-08 أهلية الأرباح', 'Worker يحوّل أرباح المدرّس لمؤهلة للصرف بعد 14 يوماً، مع دعم الحجز (Holds) وترحيل الدين السالب لو حصل استرداد بعد صرف سابق.'],
+          ['S3-09 – S3-10 التسويات (Payouts)', 'معاينة تسوية الشهر بتوقيت القاهرة، حجز مسودة تسوية ذرياً، ختمها (Submit)، تأكيد التحويل (Mark Paid)، إلغاء، أو تسوية حالات غير معروفة (Reconcile).'],
+          ['S3-11 – S3-12 لوحات المالية', 'تقارير مبيعات وأرباح وتسويات المدرّس الخاصة به فقط، ولوحة تحكم ومؤشرات الأدمن مع مراجع الدفع الآمنة.'],
+          ['S3-13 – S3-14 تعديل الكورس المنشور', 'إنشاء نسخة تعديل معزولة (Revision) للبيانات والمنهج والوسائط والفيديو + مراجعة الأدمن والنشر الذري بدون إيقاف الكورس الحي + تصحيح نصي مباشر للأدمن.'],
+          ['S3-15 – S3-20 التشغيل والتسليم', 'أدوات الفحص والترحيل وتجربة النسخ الاحتياطي والاستعادة (Restore Drill)، التقوية الأمنية، وتوثيق OpenAPI 1.11.0 ودليل العرض للأدوار الثلاثة.']
+        ]
+      }
+    ];
+
+    const sprintsEl = document.getElementById('sprints-container');
+    SPRINTS.forEach((s, idx) => {
+      const open = idx === 2;
+      const div = document.createElement('div');
+      div.className = 'acc-item';
+      div.innerHTML = `
+        <button type="button" class="acc-btn" data-toggle="${s.id}">
+          <div style="min-width:0;">
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:4px;">
+              <span class="bold" style="font-size:14px;">${s.title}</span>
+              <span class="pill pill-success">${s.badge}</span>
+            </div>
+            <div class="muted" style="font-size:12px;">${s.summary}</div>
+          </div>
+          <span class="muted" style="font-size:12px; flex-shrink:0;" data-arrow="${s.id}">${open ? '▲ إخفاء' : '▼ تفاصيل'}</span>
+        </button>
+        <div id="body-${s.id}" class="acc-body grid-2 ${open ? '' : 'hidden'}" style="font-size:12.5px;">
+          ${s.items.map(([k, v]) => `
+            <div class="surface">
+              <div class="bold" style="margin-bottom:4px;">${k}</div>
+              <div class="muted">${v}</div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+      sprintsEl.appendChild(div);
+    });
+    sprintsEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-toggle]');
+      if (!btn) return;
+      const id = btn.dataset.toggle;
+      const body = document.getElementById('body-' + id);
+      const arrow = document.querySelector(`[data-arrow="${id}"]`);
+      const hidden = body.classList.toggle('hidden');
+      arrow.textContent = hidden ? '▼ تفاصيل' : '▲ إخفاء';
+    });
+
+    // --- DATA: ALL 112 ENDPOINTS ---
+    const ENDPOINT_GROUPS = [
+      { group: 'الصحة والتوثيق (Health)', endpoints: [['GET', '/health', 'فحص حالة السيرفر ووقت التشغيل']] },
+      {
+        group: 'التوثيق والجلسات (Auth)',
+        endpoints: [
+          ['POST', '/auth/register', 'تسجيل حساب طالب جديد وإرسال إيميل التفعيل'],
+          ['POST', '/auth/verify-email', 'تفعيل الإيميل بتوكن لمرة واحدة'],
+          ['POST', '/auth/resend-verification', 'إعادة إرسال رابط التفعيل عبر الطابور'],
+          ['POST', '/auth/login', 'تسجيل الدخول وإصدار Access JWT + Refresh Cookie'],
+          ['POST', '/auth/refresh', 'تدوير التوكن وإصدار Access Token جديد'],
+          ['POST', '/auth/logout', 'تسجيل الخروج من الجهاز الحالي'],
+          ['POST', '/auth/logout-all', 'تسجيل الخروج من كل الأجهزة وإبطال كل التوكنات'],
+          ['POST', '/auth/forgot-password', 'طلب رابط إعادة تعيين الباسورد بأمان'],
+          ['POST', '/auth/reset-password', 'تغيير الباسورد وإبطال كل الجلسات القديمة']
+        ]
+      },
+      {
+        group: 'المستخدمين والمدرّسين (Users & Instructors)',
+        endpoints: [
+          ['GET', '/users/me', 'عرض بيانات حسابي الشخصي وصورتي'],
+          ['PATCH', '/users/me', 'تعديل الاسم الظاهر فقط'],
+          ['GET', '/instructors/{instructorId}', 'عرض الملف العام لمدرّس معتمد'],
+          ['PATCH', '/instructor/profile', 'تعديل السيرة والخبرة والروابط للمدرّس'],
+          ['POST', '/instructor-applications', 'تقديم طلب للانضمام كمدرّس'],
+          ['GET', '/instructor-applications/me', 'متابعة حالة آخر طلب انضمام'],
+          ['GET', '/admin/instructor-applications', 'عرض طلبات المدرّسين للأدمن'],
+          ['PATCH', '/admin/instructor-applications/{applicationId}', 'قبول أو رفض طلب مدرّس']
+        ]
+      },
+      {
+        group: 'التصنيفات والكتالوج العام (Categories & Catalog)',
+        endpoints: [
+          ['GET', '/categories', 'عرض التصنيفات النشطة للجمهور'],
+          ['GET', '/admin/categories', 'عرض كل التصنيفات (بما فيها المؤرشفة) للأدمن'],
+          ['POST', '/admin/categories', 'إنشاء تصنيف جديد بـ slug فريد'],
+          ['PATCH', '/admin/categories/{categoryId}', 'تعديل أو أرشفة أو إعادة تفعيل تصنيف'],
+          ['GET', '/courses', 'تصفح وبحث وفلترة الكورسات المنشورة'],
+          ['GET', '/courses/{slug}', 'تفاصيل الكورس المنشور والمنهج العام والمدة الإجمالية']
+        ]
+      },
+      {
+        group: 'إدارة الكورس والمنهج للمدرّس (Courses & Curriculum)',
+        endpoints: [
+          ['GET', '/instructor/courses', 'قائمة كورسات المدرّس حسب الحالة'],
+          ['POST', '/instructor/courses', 'إنشاء مسودة كورس جديدة'],
+          ['GET', '/instructor/courses/{courseId}', 'عرض تفاصيل كورس يملكه المدرّس'],
+          ['PATCH', '/instructor/courses/{courseId}', 'تعديل بيانات مسودة الكورس'],
+          ['GET', '/instructor/courses/{courseId}/sections', 'عرض السكاشن والدروس مرتبة'],
+          ['POST', '/instructor/courses/{courseId}/sections', 'إضافة سيكشن جديد للمسودة'],
+          ['PUT', '/instructor/courses/{courseId}/sections/order', 'إعادة ترتيب السكاشن ذرياً'],
+          ['PATCH', '/instructor/courses/{courseId}/sections/{sectionId}', 'تعديل عنوان سيكشن'],
+          ['DELETE', '/instructor/courses/{courseId}/sections/{sectionId}', 'حذف سيكشن وكل دروسه ذرياً'],
+          ['POST', '/instructor/sections/{sectionId}/lessons', 'إضافة درس جديد لسيكشن'],
+          ['PUT', '/instructor/sections/{sectionId}/lessons/order', 'إعادة ترتيب الدروس ذرياً'],
+          ['PATCH', '/instructor/lessons/{lessonId}', 'تعديل بيانات الدرس'],
+          ['DELETE', '/instructor/lessons/{lessonId}', 'حذف درس وترتيب الباقي وجدولة تنظيف ملفاته']
+        ]
+      },
+      {
+        group: 'الوسائط والفيديو (Media & Video)',
+        endpoints: [
+          ['POST', '/media/upload-intents', 'طلب توقيع رفع مباشر لـ Cloudinary (صورة/غلاف/PDF)'],
+          ['POST', '/media/{assetId}/confirm', 'تأكيد الملف المرفوع وربطه بالكورس أو الدرس'],
+          ['DELETE', '/media/{assetId}', 'فصل وحذف ملف وجدولة مسحه من Cloudinary'],
+          ['POST', '/instructor/lessons/{lessonId}/video-upload', 'إنشاء رابط رفع مباشر لـ Mux لدرس مسودة'],
+          ['POST', '/webhooks/video', 'استقبال أحداث Mux الموقّعة (جاهزية/حذف الفيديو)']
+        ]
+      },
+      {
+        group: 'مراجعة ونشر الكورس (Course Review)',
+        endpoints: [
+          ['POST', '/instructor/courses/{courseId}/submit-review', 'تقديم المسودة الجاهزة لمراجعة الأدمن'],
+          ['POST', '/instructor/courses/{courseId}/reopen', 'إعادة فتح كورس مرفوض أو غير متاح كمسودة'],
+          ['GET', '/admin/courses', 'قائمة الكورسات في المراجعة للأدمن'],
+          ['GET', '/admin/courses/{courseId}', 'عرض كامل تفاصيل الكورس وسجل مراجعاته'],
+          ['PATCH', '/admin/courses/{courseId}/review', 'قبول ونشر الكورس أو رفضه بسبب']
+        ]
+      },
+      {
+        group: 'الشراء، المكتبة، المشاهدة، والتقدم (Commerce & Learning)',
+        endpoints: [
+          ['POST', '/courses/{courseId}/checkout', 'إنشاء أو استئناف جلسة دفع Stripe لكورس مدفوع'],
+          ['POST', '/webhooks/stripe', 'استقبال أحداث Stripe الموقّعة (دفع/استرداد/نزاع)'],
+          ['POST', '/courses/{courseId}/enroll', 'التسجيل المجاني في كورس مجاني منشور'],
+          ['GET', '/users/me/courses', 'مكتبة كورسات الطالب مع نسبة التقدم'],
+          ['GET', '/users/me/courses/{courseId}', 'محتوى ومنهج الكورس المسجّل فيه الطالب'],
+          ['GET', '/lessons/{lessonId}/playback', 'إصدار توكن تشغيل Mux موقّع (15 دقيقة)'],
+          ['GET', '/lessons/{lessonId}/attachments/{assetId}/download', 'إصدار رابط تحميل PDF مؤقت (60 ثانية)'],
+          ['PUT', '/users/me/courses/{courseId}/lessons/{lessonId}/progress', 'تحديد درس كمكتمل أو غير مكتمل'],
+          ['PUT', '/users/me/courses/{courseId}/last-lesson', 'حفظ آخر درس توقف عنده الطالب'],
+          ['GET', '/users/me/orders', 'سجل طلبات الشراء للطالب'],
+          ['GET', '/users/me/orders/{orderId}', 'متابعة حالة طلب واحد وملخص الاسترداد'],
+          ['GET', '/admin/orders', 'قائمة كل الطلبات للأدمن'],
+          ['GET', '/admin/orders/{orderId}', 'تفاصيل طلب واحد ومراجع الدفع الآمنة للأدمن']
+        ]
+      },
+      {
+        group: 'إدارة المستخدمين والكورسات للأدمن (Admin Governance)',
+        endpoints: [
+          ['GET', '/admin/users', 'بحث وعرض المستخدمين بـ Cursor Pagination'],
+          ['GET', '/admin/users/{userId}', 'عرض تفاصيل حساب مستخدم للأدمن'],
+          ['PATCH', '/admin/users/{userId}/status', 'تعليق أو إعادة تفعيل حساب مع سبب موثّق'],
+          ['PATCH', '/admin/courses/{courseId}/corrections', 'تصحيح مباشر لعنوان/وصف كورس منشور'],
+          ['POST', '/admin/courses/{courseId}/archive', 'أرشفة كورس مع إبقاء وصول المشترين'],
+          ['PATCH', '/admin/courses/{courseId}/access-policy', 'حظر أو فك حظر وصول كورس لسبب قانوني/أمني']
+        ]
+      },
+      {
+        group: 'الاسترداد والتسويات (Refunds & Payouts)',
+        endpoints: [
+          ['POST', '/admin/orders/{orderId}/refunds', 'حجز وإصدار استرداد كامل لطلب مدفوع'],
+          ['GET', '/admin/refunds', 'قائمة عمليات الاسترداد للأدمن'],
+          ['GET', '/admin/refunds/{refundId}', 'عرض حالة عملية استرداد واحدة'],
+          ['GET', '/admin/instructors/{instructorId}/settlement-preview', 'معاينة الرصيد المؤهل للتسوية بتوقيت القاهرة'],
+          ['POST', '/admin/payouts', 'إنشاء مسودة تسوية وحجز الرصيد ذرياً'],
+          ['GET', '/admin/payouts', 'قائمة التسويات وحالات الحجز للمدرّسين'],
+          ['GET', '/admin/payouts/{payoutId}', 'تفاصيل تسوية وبنودها الموقّعة'],
+          ['POST', '/admin/payouts/{payoutId}/submit', 'ختم التسوية وتجهيزها للتحويل الخارجي'],
+          ['POST', '/admin/payouts/{payoutId}/mark-paid', 'تأكيد إتمام التحويل البنكي/الخارجي'],
+          ['POST', '/admin/payouts/{payoutId}/cancel', 'إلغاء مسودة أو تأكيد عدم إرسال التحويل'],
+          ['POST', '/admin/payouts/{payoutId}/reconcile', 'تسوية نتيجة فحص تحويل غير محسوم']
+        ]
+      },
+      {
+        group: 'التقارير المالية (Instructor & Admin Finance)',
+        endpoints: [
+          ['GET', '/instructor/finance/summary', 'ملخص مبيعات وأرصدة المدرّس الحالية'],
+          ['GET', '/instructor/sales', 'قائمة مبيعات كورسات المدرّس'],
+          ['GET', '/instructor/earnings', 'سجل حركات الأرباح (مبيعات/استرداد/تسويات)'],
+          ['GET', '/instructor/payouts', 'سجل تسويات المدرّس'],
+          ['GET', '/instructor/payouts/{payoutId}', 'كشف تفصيلي لتسوية واحدة للمدرّس'],
+          ['GET', '/admin/dashboard', 'لوحة مؤشرات المنصة (مستخدمين/كورسات/مبيعات)'],
+          ['GET', '/admin/finance/summary', 'ملخص مالي للمنصة كاملة أو لمدرّس محدد']
+        ]
+      },
+      {
+        group: 'تعديلات الكورسات المنشورة (Course Revisions — 28)',
+        endpoints: [
+          ['POST', '/instructor/courses/{courseId}/revisions', 'إنشاء نسخة تعديل معزولة لكورس منشور'],
+          ['GET', '/instructor/courses/{courseId}/revisions/{revisionId}', 'عرض تفاصيل نسخة التعديل'],
+          ['PATCH', '/instructor/courses/{courseId}/revisions/{revisionId}', 'تعديل بيانات الكورس في النسخة المعزولة'],
+          ['POST', '/instructor/courses/{courseId}/revisions/{revisionId}/submit', 'إرسال نسخة التعديل لمراجعة الأدمن'],
+          ['POST', '/instructor/courses/{courseId}/revisions/{revisionId}/reopen', 'إعادة فتح نسخة تعديل مرفوضة'],
+          ['POST', '/instructor/courses/{courseId}/revisions/{revisionId}/discard', 'إلغاء وحذف نسخة التعديل'],
+          ['GET', '/admin/course-revisions', 'قائمة نسخ التعديل للمراجعة للأدمن'],
+          ['GET', '/admin/course-revisions/{revisionId}', 'مراجعة تفاصيل ومقارنة نسخة تعديل'],
+          ['POST', '/admin/course-revisions/{revisionId}/approve', 'الموافقة ونشر التعديلات ذرياً على الكورس الحي'],
+          ['POST', '/admin/course-revisions/{revisionId}/reject', 'رفض نسخة التعديل بسبب'],
+          ['GET', '/instructor/courses/{courseId}/revisions/{revisionId}/sections', 'عرض سكاشن نسخة التعديل'],
+          ['POST', '/instructor/courses/{courseId}/revisions/{revisionId}/sections', 'إضافة سيكشن في نسخة التعديل'],
+          ['PUT', '/instructor/courses/{courseId}/revisions/{revisionId}/sections/order', 'إعادة ترتيب سكاشن نسخة التعديل'],
+          ['PATCH', '/instructor/courses/{courseId}/revisions/{revisionId}/sections/{sectionId}', 'تعديل سيكشن في نسخة التعديل'],
+          ['DELETE', '/instructor/courses/{courseId}/revisions/{revisionId}/sections/{sectionId}', 'حذف سيكشن من نسخة التعديل'],
+          ['GET', '/instructor/courses/{courseId}/revisions/{revisionId}/sections/{sectionId}/lessons', 'عرض دروس سيكشن في نسخة التعديل'],
+          ['POST', '/instructor/courses/{courseId}/revisions/{revisionId}/sections/{sectionId}/lessons', 'إضافة درس في نسخة التعديل'],
+          ['PUT', '/instructor/courses/{courseId}/revisions/{revisionId}/sections/{sectionId}/lessons/order', 'إعادة ترتيب دروس نسخة التعديل'],
+          ['PATCH', '/instructor/courses/{courseId}/revisions/{revisionId}/lessons/{lessonId}', 'تعديل درس في نسخة التعديل'],
+          ['DELETE', '/instructor/courses/{courseId}/revisions/{revisionId}/lessons/{lessonId}', 'حذف درس من نسخة التعديل'],
+          ['POST', '/instructor/courses/{courseId}/revisions/{revisionId}/media/upload-intents', 'طلب رفع غلاف أو PDF جديد في نسخة التعديل'],
+          ['POST', '/instructor/courses/{courseId}/revisions/{revisionId}/media/{assetId}/confirm', 'تأكيد وسائط نسخة التعديل'],
+          ['DELETE', '/instructor/courses/{courseId}/revisions/{revisionId}/media/{assetId}', 'حذف وسائط من نسخة التعديل'],
+          ['POST', '/instructor/courses/{courseId}/revisions/{revisionId}/lessons/{lessonId}/video-upload', 'رفع فيديو Mux جديد لدرس في نسخة التعديل'],
+          ['GET', '/instructor/courses/{courseId}/revisions/{revisionId}/lessons/{lessonId}/playback', 'معاينة فيديو درس في نسخة التعديل للمدرّس'],
+          ['GET', '/instructor/courses/{courseId}/revisions/{revisionId}/lessons/{lessonId}/attachments/{assetId}/download', 'تحميل PDF درس في نسخة التعديل للمدرّس'],
+          ['GET', '/admin/course-revisions/{revisionId}/lessons/{lessonId}/playback', 'معاينة فيديو درس في نسخة التعديل للأدمن'],
+          ['GET', '/admin/course-revisions/{revisionId}/lessons/{lessonId}/attachments/{assetId}/download', 'تحميل PDF درس في نسخة التعديل للأدمن']
+        ]
+      }
+    ];
+
+    const groupSelect = document.getElementById('api-group-filter');
+    ENDPOINT_GROUPS.forEach(g => {
+      const opt = document.createElement('option');
+      opt.value = g.group;
+      opt.textContent = `${g.group} (${g.endpoints.length})`;
+      groupSelect.appendChild(opt);
+    });
+
+    const searchInput = document.getElementById('api-search');
+    const methodSelect = document.getElementById('api-method-filter');
+    const listEl = document.getElementById('endpoints-list');
+    const countEl = document.getElementById('endpoint-count');
+    const totalAll = ENDPOINT_GROUPS.reduce((a, g) => a + g.endpoints.length, 0);
+
+    function renderEndpoints() {
+      const q = searchInput.value.trim().toLowerCase();
+      const method = methodSelect.value;
+      const selectedGroup = groupSelect.value;
+      let shown = 0;
+      const out = [];
+
+      ENDPOINT_GROUPS.forEach(g => {
+        if (selectedGroup !== 'ALL' && g.group !== selectedGroup) return;
+        const matched = g.endpoints.filter(([m, p, d]) => {
+          if (method !== 'ALL' && m !== method) return false;
+          if (!q) return true;
+          return p.toLowerCase().includes(q) || d.toLowerCase().includes(q) || g.group.toLowerCase().includes(q);
+        });
+        if (!matched.length) return;
+        shown += matched.length;
+        out.push(`
+          <div class="ep-group">
+            <div class="ep-group-head">
+              <span>${g.group}</span>
+              <span class="muted">${matched.length}</span>
+            </div>
+            ${matched.map(([m, p, d]) => `
+              <div class="ep-row">
+                <div class="ep-left">
+                  <span class="method-badge m-${m}">${m}</span>
+                  <code class="ltr mono ep-path">/api/v1${p}</code>
+                </div>
+                <div class="ep-desc">${d}</div>
+              </div>
+            `).join('')}
+          </div>
+        `);
+      });
+
+      listEl.innerHTML = out.length ? out.join('') : '<div class="muted" style="text-align:center; padding:32px 0;">مفيش نتائج مطابقة للبحث ده.</div>';
+      countEl.textContent = `عرض ${shown} من ${totalAll}`;
+    }
+
+    searchInput.addEventListener('input', renderEndpoints);
+    methodSelect.addEventListener('change', renderEndpoints);
+    groupSelect.addEventListener('change', renderEndpoints);
+    renderEndpoints();
+  </script>
+</body>
+</html>

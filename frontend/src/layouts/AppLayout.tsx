@@ -1,6 +1,7 @@
 import {
   BellOutlined,
   BookOutlined,
+  HeartOutlined,
   DashboardOutlined,
   HistoryOutlined,
   LogoutOutlined,
@@ -28,6 +29,7 @@ function AppLayoutInner() {
   const menuItems = [
     { key: '/app/dashboard', icon: <DashboardOutlined />, label: 'Dashboard' },
     { key: '/app/my-courses', icon: <BookOutlined />, label: 'My Courses' },
+    ...(user?.roles.includes('student') ? [{ key: '/app/saved-courses', icon: <HeartOutlined />, label: 'Saved Courses' }] : []),
     { key: '/app/orders', icon: <HistoryOutlined />, label: 'Order History' },
     { key: '/app/profile', icon: <UserOutlined />, label: 'Profile' },
   ];
@@ -37,22 +39,30 @@ function AppLayoutInner() {
 
   return (
     <Layout className="min-h-screen bg-canvas">
-      <Header className="flex items-center justify-between px-xl bg-surface border-b border-hairline">
+      <Header className="flex items-center justify-between bg-surface border-b border-hairline" style={{ paddingInline: 'clamp(8px, 2.5vw, 24px)' }}>
         <PathlyLogo to="/" />
-        <div className="flex items-center gap-md">
-          <Link to="/courses" className="text-[14px] font-medium text-ink-nav hover:text-primary">
-            Explore Courses
+        <div className="flex items-center gap-0 sm:gap-md">
+          <Link to="/courses" aria-label="Explore Courses" className="grid size-11 shrink-0 place-items-center text-sm font-medium text-ink-nav hover:text-primary sm:h-auto sm:w-auto">
+            <BookOutlined aria-hidden="true" className="sm:hidden" />
+            <span className="hidden sm:inline">Explore Courses</span>
           </Link>
-          <Button type="text" icon={<BellOutlined />} aria-label="Notifications" />
+          {user?.roles.includes('student') && (
+            <Link to="/app/saved-courses" aria-label="Saved Courses" title="Saved Courses"
+              className="grid size-11 shrink-0 place-items-center rounded-lg text-ink-nav hover:bg-primary-tint focus-visible:outline-2 focus-visible:outline-teal-700 md:hidden">
+              <HeartOutlined />
+            </Link>
+          )}
+          <Button type="text" icon={<BellOutlined />} aria-label="Notifications" className="size-8! sm:size-10!" />
           <Link to="/app/profile" className="flex items-center gap-xs">
             <Avatar
               src={user?.avatarUrl ?? undefined}
               icon={!user?.avatarUrl ? <UserOutlined /> : undefined}
-              className="bg-primary-tint text-primary"
+              className="size-8! bg-primary-tint text-primary sm:size-10!"
             />
           </Link>
           <Button
             type="text"
+            className="size-8! sm:size-10!"
             icon={<LogoutOutlined />}
             loading={isLoggingOut}
             onClick={handleLogout}

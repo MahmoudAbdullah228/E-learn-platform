@@ -51,6 +51,7 @@ export default function CheckoutReturnPage({ mode }: CheckoutReturnPageProps) {
   const isFinal =
     order?.status === 'paid' ||
     order?.status === 'failed' ||
+    order?.status === 'cancelled' ||
     order?.status === 'expired' ||
     order?.status === 'refunded';
 
@@ -185,7 +186,7 @@ export default function CheckoutReturnPage({ mode }: CheckoutReturnPageProps) {
                 <span>
                   {pollingStopped
                     ? 'Automatic status checks paused after 2 minutes. Click Refresh Status to check again.'
-                    : 'Waiting for payment confirmation from Stripe. This updates automatically — do not submit a duplicate checkout.'}
+                    : 'Waiting for confirmation from your payment provider. This updates automatically.'}
                 </span>
               </div>
               <Space wrap>

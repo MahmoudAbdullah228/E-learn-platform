@@ -7,6 +7,7 @@ import {
 import { Card, Tabs } from 'antd';
 import { lazy, Suspense, useEffect, useMemo, useRef } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useAppSelector } from '@/app/hooks';
 import {
   CurriculumSection,
   DashboardButton,
@@ -34,6 +35,7 @@ const MuxVideoPlayer = lazy(() =>
 export default function CoursePlayerPage() {
   const { courseId = '', lessonId = '' } = useParams();
   const navigate = useNavigate();
+  const watermark = useAppSelector(state => state.auth.user?.email);
   const { message } = useDashboardNotify();
 
   const { data, isLoading, isError, error, refetch } = useGetMyLearningCourseQuery(
@@ -224,6 +226,7 @@ export default function CoursePlayerPage() {
               }
             >
               <MuxVideoPlayer
+                watermark={watermark}
                 key={activeLesson.id}
                 {...playbackCreds}
                 title={activeLesson.title}

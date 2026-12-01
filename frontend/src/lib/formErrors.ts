@@ -20,7 +20,8 @@ export function applyValidationDetails<T extends FieldValues>(
 }
 
 export function sanitizeRedirectPath(raw: string | null | undefined, fallback = '/app/dashboard'): string {
-  if (!raw) return fallback;
-  if (!raw.startsWith('/') || raw.startsWith('//')) return fallback;
+  if (!raw || !raw.startsWith('/') || raw.startsWith('//') || raw.includes('\\') || /[\r\n\t]/.test(raw)) return fallback;
+  const target = new URL(raw, 'https://pathly.invalid');
+  if (target.origin !== 'https://pathly.invalid' || /^\/(login|register)\/?$/i.test(target.pathname)) return fallback;
   return raw;
 }
