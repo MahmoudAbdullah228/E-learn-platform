@@ -44,7 +44,8 @@ export async function assertCourseReady(course, session, revisionId) {
     notReady('sections', 'Every section must contain at least one lesson');
   }
   const invalidLesson = await lessonModel.exists({ ...membership,
-    $or: [{ videoStatus: { $ne: 'ready' } }, { videoAssetId: { $in: [null, ''] } }] })
+    $or: [{ videoStatus: { $ne: 'ready' } },
+      { videoAssetId: { $in: [null, ''] }, cloudinaryVideoId: { $in: [null, ''] } }] })
     .session(session);
   if (invalidLesson) notReady('lessons', 'Every lesson video must be ready');
   const assetIds = await lessonModel.distinct('videoAssetId', membership)

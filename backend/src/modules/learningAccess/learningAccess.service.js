@@ -37,6 +37,21 @@ export function createLearningAccessService({ videoProvider, mediaProvider, vide
         const access = () => resolveLearningAccess({ ...input, kind: 'playback', clock, signal });
         const initial = await access();
         signal.throwIfAborted();
+        if (initial.lesson.cloudinaryVideoId) {
+          const signed = await mediaProvider.createVideoPlayback({ publicId: initial.lesson.cloudinaryVideoId });
+          signal.throwIfAborted();
+          const current = await access();
+          signal.throwIfAborted();
+          if (current.lesson.cloudinaryVideoId !== initial.lesson.cloudinaryVideoId) {
+            throw new ApiError(409, 'VIDEO_STATE_CHANGED', 'The lesson video changed. Please retry');
+          }
+          if (typeof signed?.url !== 'string' || !URL.canParse(signed.url)
+              || new URL(signed.url).protocol !== 'https:' || !(signed.expiresAt instanceof Date)
+              || signed.expiresAt <= clock() || signed.expiresAt > new Date(clock().getTime() + 901_000)) {
+            throw playbackUnavailable();
+          }
+          return { provider: 'cloudinary', url: signed.url, expiresAt: signed.expiresAt };
+        }
         let playbackId;
         try {
           playbackId = await prepareSignedPlayback({ lessonId: input.lessonId, revisionId: input.revisionId,
@@ -52,7 +67,7 @@ export function createLearningAccessService({ videoProvider, mediaProvider, vide
         signal.throwIfAborted();
         const current = await access();
         signal.throwIfAborted();
-        if (current.lesson.videoAssetId !== initial.lesson.videoAssetId) {
+        if (current.lesson.videoAssetId !== initial.lesson.videoAssetId || current.lesson.cloudinaryVideoId) {
           throw new ApiError(409, 'VIDEO_STATE_CHANGED', 'The lesson video changed. Please retry');
         }
         if (typeof playbackId !== 'string' || !playbackId || typeof signed?.token !== 'string'

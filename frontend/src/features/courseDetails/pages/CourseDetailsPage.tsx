@@ -299,7 +299,7 @@ export function CourseDetailsPage() {
 
           <section className="bg-surface rounded-xxl p-xxl shadow-card border border-hairline space-y-md">
             <h2 className="text-[20px] font-bold text-ink">About This Course</h2>
-            <div className="text-[14px] leading-[1.7] text-ink-secondary whitespace-pre-line">
+            <div className="text-[14px] leading-[1.7] text-ink-secondary whitespace-pre-line wrap-anywhere">
               {course.description}
             </div>
           </section>
@@ -357,7 +357,7 @@ export function CourseDetailsPage() {
         title={previewLesson ? `Preview: ${previewLesson.title}` : 'Course Preview'}
         maxWidthClass="max-w-[760px]"
       >
-        {isPlaybackLoading ? (
+        {isPlaybackLoading && !playbackCreds ? (
           <PublicSkeleton className="aspect-video w-full rounded-lg" />
         ) : playbackError ? (
           <PublicErrorStateCard
@@ -369,12 +369,15 @@ export function CourseDetailsPage() {
         ) : playbackCreds ? (
           <Suspense fallback={<PublicSkeleton className="aspect-video w-full rounded-lg" />}>
             <MuxVideoPlayer
-              playbackId={playbackCreds.playbackId}
-              token={playbackCreds.token}
-              expiresAt={playbackCreds.expiresAt}
+              key={previewLesson?.id}
+              {...playbackCreds}
               title={previewLesson?.title}
               onRenewToken={() => {
-                if (previewLesson) void loadPreviewPlayback(previewLesson);
+                if (previewLesson) {
+                  void triggerPlayback(previewLesson.id).unwrap()
+                    .then(response => setPlaybackCreds(current => current === playbackCreds ? response.data : current))
+                    .catch(() => {});
+                }
               }}
             />
           </Suspense>

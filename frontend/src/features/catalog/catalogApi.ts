@@ -70,11 +70,9 @@ export interface PublicInstructorProfile {
   links: { label: string; url: string }[];
 }
 
-export interface PlaybackCredentials {
-  playbackId: string;
-  token: string;
-  expiresAt: string;
-}
+export type PlaybackCredentials =
+  | { playbackId: string; token: string; expiresAt: string }
+  | { provider: 'cloudinary'; url: string; expiresAt: string };
 
 export interface CatalogListParams {
   q?: string;

@@ -3,8 +3,9 @@ import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
 
 interface MuxVideoPlayerProps {
-  playbackId: string;
-  token: string;
+  playbackId?: string;
+  token?: string;
+  url?: string;
   expiresAt?: string;
   title?: string;
   onRenewToken?: () => void;
@@ -14,6 +15,7 @@ interface MuxVideoPlayerProps {
 export function MuxVideoPlayer({
   playbackId,
   token,
+  url,
   expiresAt,
   title,
   onRenewToken,
@@ -24,7 +26,19 @@ export function MuxVideoPlayer({
 
   useEffect(() => {
     const video = videoRef.current;
-    if (!video || !playbackId || !token) return;
+    if (!video) return;
+    if (url) {
+      const position = video.currentTime;
+      const isPlaying = !video.paused && !video.ended;
+      const restorePlayback = () => {
+        if (position > 0) video.currentTime = position;
+        if (isPlaying) void video.play().catch(() => {});
+      };
+      video.addEventListener('loadedmetadata', restorePlayback, { once: true });
+      video.src = url;
+      return () => video.removeEventListener('loadedmetadata', restorePlayback);
+    }
+    if (!playbackId || !token) return;
 
     const sourceUrl = `https://stream.mux.com/${encodeURIComponent(playbackId)}.m3u8?token=${encodeURIComponent(token)}`;
     let hls: Hls | null = null;
@@ -51,7 +65,7 @@ export function MuxVideoPlayer({
         hls.destroy();
       }
     };
-  }, [playbackId, token]);
+  }, [playbackId, token, url]);
 
   useEffect(() => {
     if (!expiresAt || !onRenewToken) return;

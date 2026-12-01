@@ -65,7 +65,7 @@ export default function CoursePlayerPage() {
 
   const canFetchPlayback = Boolean(activeLesson && activeLesson.videoStatus === 'ready');
   const {
-    data: playbackRes,
+    currentData: playbackRes,
     isFetching: isPlaybackFetching,
     isError: isPlaybackError,
     error: playbackQueryError,
@@ -203,7 +203,7 @@ export default function CoursePlayerPage() {
       {/* Main grid: Video + tabs left, curriculum sidebar right */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-lg items-start">
         <div className="lg:col-span-2 space-y-lg">
-          {isPlaybackFetching ? (
+          {isPlaybackFetching && !playbackCreds ? (
             <div className="aspect-video w-full rounded-lg bg-video-black flex items-center justify-center text-on-primary text-[14px]">
               Loading video…
             </div>
@@ -224,9 +224,8 @@ export default function CoursePlayerPage() {
               }
             >
               <MuxVideoPlayer
-                playbackId={playbackCreds.playbackId}
-                token={playbackCreds.token}
-                expiresAt={playbackCreds.expiresAt}
+                key={activeLesson.id}
+                {...playbackCreds}
                 title={activeLesson.title}
                 onRenewToken={() => void refetchPlayback()}
               />

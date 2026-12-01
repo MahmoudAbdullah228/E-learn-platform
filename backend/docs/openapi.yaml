@@ -4493,13 +4493,21 @@ components:
       required: [data]
       properties:
         data:
-          type: object
-          additionalProperties: false
-          required: [playbackId, token, expiresAt]
-          properties:
-            playbackId: { type: string }
-            token: { type: string }
-            expiresAt: { type: string, format: date-time }
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required: [playbackId, token, expiresAt]
+              properties:
+                playbackId: { type: string }
+                token: { type: string }
+                expiresAt: { type: string, format: date-time }
+            - type: object
+              additionalProperties: false
+              required: [provider, url, expiresAt]
+              properties:
+                provider: { type: string, enum: [cloudinary] }
+                url: { type: string, format: uri }
+                expiresAt: { type: string, format: date-time }
     PrivateDownloadResponse:
       type: object
       additionalProperties: false

@@ -164,6 +164,30 @@ export function createCloudinaryMediaProvider({
       assertHttpsUrl(url);
       return { url, expiresAt: new Date(expiresAtSeconds * 1000) };
     },
+
+    createVideoPlayback({ publicId }) {
+      if (!cloudName || !apiKey || !apiSecret || !isValidImagePublicId(publicId)) throw unavailable();
+      const timestamp = Math.floor(clock().getTime() / 1000);
+      const expiresAt = timestamp + 900;
+      let url;
+      try {
+        url = client.utils.private_download_url(publicId, 'mp4', {
+          cloud_name: cloudName,
+          api_key: apiKey,
+          api_secret: apiSecret,
+          secure: true,
+          timestamp,
+          resource_type: 'video',
+          type: 'authenticated',
+          expires_at: expiresAt,
+          attachment: false,
+        });
+      } catch {
+        throw unavailable();
+      }
+      assertHttpsUrl(url);
+      return { url, expiresAt: new Date(expiresAt * 1000) };
+    },
   });
 }
 

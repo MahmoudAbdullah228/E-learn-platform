@@ -84,6 +84,8 @@ export function reviewDetail({ revisionId }) {
         'currency','priceMinor','position','sectionId','isPreview','attachments','videoStatus','durationSeconds'].includes(key)));
     return { ...present(row), currentContentRevision: course.curriculumRevision ?? 0, history,
       changes: diff.map(({ kind, id, before, fields }) => ({ kind, id, before: safe(before) ?? null,
-        after: safe(fields) ?? null, videoChanged: kind === 'lesson' && before?.videoAssetId !== fields?.videoAssetId })) };
+        after: safe(fields) ?? null, videoChanged: kind === 'lesson'
+          && (before?.videoAssetId !== fields?.videoAssetId
+            || (before?.cloudinaryVideoId ?? null) !== (fields?.cloudinaryVideoId ?? null)) })) };
   });
 }

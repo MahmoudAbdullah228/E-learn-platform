@@ -20,7 +20,7 @@ export async function createCandidateVideo(context, provider) {
     }
     // Snapshot rows inherit the live asset but never inherit its upload attempt.
     if (lesson.videoUploadAttemptId) await enqueueVideoCleanup([lesson], session, new Date(Date.now() + 901_000));
-    lesson.set({ videoAssetId: null, videoUploadId: null, videoUploadAttemptId: attempt,
+    lesson.set({ videoAssetId: null, cloudinaryVideoId: null, videoUploadId: null, videoUploadAttemptId: attempt,
       videoUploadExpiresAt: new Date(Date.now() + 1000 * (env.MUX_UPLOAD_TIMEOUT_SECONDS + 300)),
       videoStatus: 'pending', durationSeconds: 0 });
     await lesson.save({ session });
