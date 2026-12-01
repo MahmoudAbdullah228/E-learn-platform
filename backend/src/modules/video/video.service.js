@@ -158,6 +158,7 @@ export function createVideoService({
         lesson.videoUploadAttemptId = attemptId;
         lesson.videoUploadId = null;
         lesson.videoAssetId = null;
+        lesson.cloudinaryVideoId = null;
         lesson.durationSeconds = 0;
         lesson.videoUploadExpiresAt = new Date(clock().getTime()
           + (env.MUX_UPLOAD_TIMEOUT_SECONDS + reservationGraceSeconds) * 1000);

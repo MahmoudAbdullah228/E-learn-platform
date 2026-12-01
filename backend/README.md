@@ -184,7 +184,7 @@ POST /api/v1/webhooks/video
 
 The authenticated endpoint reserves one attempt for an owned draft lesson and returns a temporary URL. The frontend uploads the file directly to Mux; video bytes never pass through Express. Mux webhooks use a raw JSON body and the `mux-signature` header. Valid duplicate events are idempotent, timestamps outside five minutes are rejected, and events from older attempts cannot overwrite the current lesson. S2-10 creates new assets with signed-only playback and adds protected playback issuance and legacy migration.
 
-Set `MUX_TOKEN_ID`, `MUX_TOKEN_SECRET`, and `MUX_WEBHOOK_SECRET` from the same Mux environment. Set `MUX_UPLOAD_CORS_ORIGIN` to the exact frontend origin. Local configuration defaults to `MUX_TEST_MODE=true`; these test assets are limited to ten seconds and removed after 24 hours. Production startup requires `MUX_TEST_MODE=false`. Deleting a lesson or section records a cleanup job in the same MongoDB transaction; a background worker then removes its Mux upload or asset with bounded retries. See `docs/adr-0004-mux-video.md` for the decision and local webhook forwarding flow.
+Set `MUX_TOKEN_ID`, `MUX_TOKEN_SECRET`, and `MUX_WEBHOOK_SECRET` from the same Mux environment. Set `MUX_UPLOAD_CORS_ORIGIN` to the exact frontend origin. `MUX_TEST_MODE` defaults to `false` so new uploads are retained under your Mux plan. For disposable uploads in development, set it to `true`. Mux limits test videos to ten seconds and removes them after 24 hours. Production startup rejects test mode. Deleting a lesson or section records a cleanup job in the same MongoDB transaction. A background worker then removes its Mux upload or asset with bounded retries. See `docs/adr-0004-mux-video.md` for the decision and local webhook forwarding flow.
 
 Sprint 2 Story S2-01 establishes provider contracts without publishing later-story endpoints. Cloudinary signed uploads fix server-generated IDs and use authenticated delivery for PDF attachments. Mux playback IDs are signed-only and playback JWTs expire after 15 minutes. Stripe is restricted to hosted Checkout in Test Mode, EGP, server-owned amounts, idempotent creation, and raw-body webhook verification. Automated tests use injected provider clients and do not claim a live staging integration. See `docs/adr-0005-sprint-2-providers.md` for configuration, trust boundaries, and the mandatory live-provider release checklist.
 
@@ -383,6 +383,7 @@ See `docs/frontend-handoff.md` for the integration flow and error handling.
 | `RESET_PASSWORD_RATE_LIMIT_MAX` | Password-reset token attempts allowed per window and IP |
 | `ADMIN_NAME` | Admin seed display name |
 | `ADMIN_EMAIL` | Admin seed email address |
+| `ADMIN_MANAGER_EMAILS` | Comma-separated emails of existing active, verified administrators who may grant and revoke admin access. Set this explicitly for each environment. These managers are protected from suspension and role removal in the dashboard. |
 | `ADMIN_PASSWORD` | Admin seed password; must be set explicitly and contain 12-72 UTF-8 bytes |
 
 Never commit `.env` or copy provider credentials into `.env.example`. Logs redact authorization, cookies, password fields, password hashes, signed URLs, and tokens.
@@ -432,3 +433,19 @@ executed and recorded separately before closing Sprint 2; automated tests are no
 ### Financial operations and restore rehearsal
 
 See the [Sprint 3 operations runbook](docs/sprint_3_financial_operations.md) for financial preflight, additive index rollout, cursor-based sales migration, operational readiness and isolated backup recovery.
+
+### Stripe Test Mode on localhost
+
+Run `stripe listen --forward-to http://localhost:5000/api/v1/webhooks/stripe` with the same Stripe test account as the backend. Use the listener's signing secret for `STRIPE_WEBHOOK_SECRET` in the local backend environment and keep the listener running during checkout tests. Point the Stripe success and cancel URLs to the frontend `/app/checkout/success` and `/app/checkout/cancel` routes.
+
+### Paymob Egypt sandbox
+
+Use the **Test** toggle in the Paymob dashboard. Copy the test secret key, public key, HMAC secret, and card integration ID to the matching `PAYMOB_TEST_*` settings in the backend environment. Set `PAYMOB_TEST_WEBHOOK_URL` to a public HTTPS URL for `/api/v1/webhooks/paymob`. Optionally set `PAYMOB_TEST_RETURN_URL` to the frontend `/app/checkout/success` URL. The Stripe success URL is the fallback. Restart the backend after providing the settings.
+
+For local tests over ngrok, start `npm run paymob:relay` in `backend`. Point ngrok at `http://127.0.0.1:4409` with traffic inspection disabled. The relay accepts only Paymob webhook POST requests and forwards them to the local API for signature verification.
+
+Set the optional `PAYMOB_TEST_WALLET_INTEGRATION_ID` from the Paymob dashboard to offer Egyptian mobile wallets alongside cards in new hosted checkouts. Configure the same callbacks on both integrations. Open checkouts retain the methods sent when the intention was created.
+
+The course checkout displays local Paymob and international Stripe availability. Both routes use the server-calculated EGP price. Paymob test checkout collects an Egyptian mobile number and opens the gateway's hosted page. The backend waits for a signed transaction callback and matches the Paymob order and amount before granting course access.
+
+The Paymob path is restricted to Test Mode outside `NODE_ENV=production` and with automatic refund issuance disabled. Paymob test earnings stay pending without settlement eligibility. If an intention expires without payment or creation has an ambiguous outcome, the original purchase slot is retained for reconciliation. Paymob refund issuance and automated expiry reconciliation are outside the sandbox flow.

@@ -14,6 +14,7 @@ import {
 } from '@/components/dashboard';
 import { useGetMeQuery, useUpdateMeMutation } from '@/features/auth/authApi';
 import { useLogoutAction } from '@/features/auth/useLogoutAction';
+import { StreakBadges } from '@/features/learningStreak/StreakBadges';
 import {
   uploadDirectToCloudinary,
   useConfirmMediaUploadMutation,
@@ -226,6 +227,8 @@ export default function ProfilePage() {
           </div>
         )}
       </Card>
+
+      {user.roles.includes('student') && <StreakBadges />}
 
       {/* Profile edit card — PATCH /users/me sends ONLY { name } */}
       <Card className="rounded-lg shadow-card border-hairline">

@@ -14,6 +14,7 @@ import {
   MetricCard,
 } from '@/components/dashboard';
 import { useListInstructorCoursesQuery } from '@/features/instructorCourses/instructorCoursesApi';
+import { InstructorCourseAnalytics } from '@/features/instructorCourses/components/InstructorCourseAnalytics';
 
 export default function InstructorDashboardPage() {
   const navigate = useNavigate();
@@ -21,7 +22,7 @@ export default function InstructorDashboardPage() {
 
   const drafts = useListInstructorCoursesQuery({ status: 'draft', page: 1, limit: 1 });
   const pending = useListInstructorCoursesQuery({ status: 'pending_review', page: 1, limit: 1 });
-  const published = useListInstructorCoursesQuery({ status: 'published', page: 1, limit: 1 });
+  const published = useListInstructorCoursesQuery({ status: 'published', page: 1, limit: 20 });
   const rejected = useListInstructorCoursesQuery({ status: 'rejected', page: 1, limit: 1 });
   const unavailable = useListInstructorCoursesQuery({ status: 'unavailable', page: 1, limit: 1 });
 
@@ -90,6 +91,8 @@ export default function InstructorDashboardPage() {
         />
       </div>
 
+      <InstructorCourseAnalytics />
+
       <div className="grid grid-cols-1 md:grid-cols-2 gap-md">
         <Card className="rounded-lg shadow-card border-hairline" styles={{ body: { padding: 20 } }}>
           <h2 className="text-[18px] font-semibold text-ink mb-xs">Manage Your Courses</h2>
@@ -104,7 +107,7 @@ export default function InstructorDashboardPage() {
         <Card className="rounded-lg shadow-card border-hairline" styles={{ body: { padding: 20 } }}>
           <h2 className="text-[18px] font-semibold text-ink mb-xs">Finance &amp; Settlements</h2>
           <p className="text-[14px] text-ink-secondary mb-md">
-            Track your course sales, 80% instructor earnings ledger, and payout history.
+            Track your course sales, instructor earnings ledger, and payout history.
           </p>
           <Link to="/instructor/finance">
             <DashboardButton variant="outline">Open Instructor Finance</DashboardButton>

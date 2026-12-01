@@ -64,13 +64,86 @@ const put = (path, token, body, application = app) => request(application).put(p
 const complete = (f, value = true, id) => put(progressPath(f, id), f.student.token, { completed: value });
 const outline = f => request(app).get(`/api/v1/users/me/courses/${f.course.id}`).auth(f.student.token, { type: 'bearer' });
 const library = f => request(app).get('/api/v1/users/me/courses').auth(f.student.token, { type: 'bearer' });
+const streakPath = '/api/v1/users/me/streak';
+const getStreak = f => request(app).get(streakPath).auth(f.student.token, { type: 'bearer' });
+
+test('instructor analytics scopes reports to published courses owned by the caller', async () => {
+  const f = await fixture();
+  const path = `/api/v1/instructor/courses/${f.course.id}/analytics`;
+  const outsider = await actor('analytics-outsider@example.test', ['instructor']);
+  const read = (who, url = path) => request(app).get(url).auth(who.token, { type: 'bearer' });
+  await request(app).get(path).expect(401).expect('Cache-Control', 'no-store');
+  await read(f.student).expect(403);
+  await read(outsider).expect(404);
+  await read(f.owner, `${path}?instructorId=${outsider.user.id}`).expect(400);
+  await read(f.owner, '/api/v1/instructor/courses/invalid/analytics').expect(400);
+  const result = await read(f.owner).expect(200).expect('Cache-Control', 'no-store');
+  assert.deepEqual(result.body.data.analytics.summary, { startedLearners: 0, activeLearners: 0, averageProgressPercent: null });
+  assert.equal(result.body.data.analytics.lessons[0].completionPercent, null);
+  assert.equal(result.body.data.analytics.lessons[1].transition.ratePercent, null);
+  await Course.updateOne({ _id: f.course.id }, { $set: { status: 'draft' } });
+  await read(f.owner).expect(404);
+});
+
+test('instructor analytics counts current completions and flags a mature transition with sufficient evidence', async () => {
+  const f = await fixture({ lessonCount: 2 });
+  const secondSection = await Section.create({ courseId: f.course.id, title: 'Second Section', position: 1 });
+  const last = await Lesson.create({ sectionId: secondSection.id, title: 'Final Lesson', position: 0 });
+  const foreignSection = await Section.create({ courseId: new mongoose.Types.ObjectId(), title: 'Other Course', position: 0 });
+  const foreign = await Lesson.create({ sectionId: foreignSection.id, title: 'Foreign Lesson', position: 0 });
+  const learners = await User.insertMany(Array.from({ length: 25 }, (_, index) => ({
+    name: 'Analytics Learner', email: `learner-${index}@example.test`, passwordHash: 'unused-test-hash',
+  })));
+  const enrollments = await Enrollment.insertMany(learners.map((student, index) => ({
+    studentId: student._id, courseId: f.course._id, enrolledAt: new Date(), status: index === 24 ? 'revoked' : 'active',
+  })));
+  const daysAgo = days => new Date(Date.now() - days * 86_400_000);
+  const records = [];
+  const record = (index, lessonId, completedAt, firstCompletedAt) => records.push({
+    enrollmentId: enrollments[index]._id, lessonId, completedAt, firstCompletedAt,
+  });
+  for (let index = 0; index < 20; index += 1) {
+    record(index, f.lessons[0]._id, daysAgo(10));
+    if (index < 10) record(index, f.lessons[1]._id, daysAgo(8));
+  }
+  record(20, f.lessons[0]._id, daysAgo(1));
+  record(21, last._id, daysAgo(1));
+  record(22, last._id, daysAgo(35));
+  record(23, f.lessons[0]._id, null, daysAgo(15));
+  record(23, foreign._id, daysAgo(1));
+  record(23, new mongoose.Types.ObjectId(), daysAgo(1));
+  record(24, f.lessons[0]._id, daysAgo(1));
+  await LessonProgress.insertMany(records);
+
+  const response = await request(app).get(`/api/v1/instructor/courses/${f.course.id}/analytics`)
+    .auth(f.owner.token, { type: 'bearer' }).expect(200);
+  const { summary, lessons } = response.body.data.analytics;
+  assert.deepEqual(summary, { startedLearners: 23, activeLearners: 22, averageProgressPercent: 47.8 });
+  assert.deepEqual(lessons.map(lesson => lesson.lessonId), [...f.lessons.map(lesson => lesson.id), last.id]);
+  assert.deepEqual(lessons.map(lesson => lesson.completedLearners), [21, 10, 2]);
+  assert.deepEqual(lessons.map(lesson => lesson.completionPercent), [91.3, 43.5, 8.7]);
+  assert.equal(lessons[0].transition, null);
+  assert.deepEqual(lessons[1].transition, { eligibleLearners: 20, advancedLearners: 10, ratePercent: 50, reviewSuggested: true });
+  assert.deepEqual(lessons[2].transition, { eligibleLearners: 10, advancedLearners: 0, ratePercent: 0, reviewSuggested: false });
+  assert.equal(response.text.includes(f.student.user.id), false);
+  assert.equal(response.text.includes(learners[0].email), false);
+
+  await Lesson.deleteOne({ _id: f.lessons[0]._id });
+  const updated = await request(app).get(`/api/v1/instructor/courses/${f.course.id}/analytics`)
+    .auth(f.owner.token, { type: 'bearer' }).expect(200);
+  assert.equal(updated.body.data.analytics.summary.startedLearners, 12);
+  assert.equal(updated.body.data.analytics.lessons[0].transition, null);
+});
 
 test('completion creates one enrollment-bound record and returns safe lesson/course progress', async () => {
   const f = await fixture(); const result = await complete(f).expect(200);
   assert.equal(result.headers['cache-control'], 'no-store');
   assert.equal(result.body.data.lessonProgress.lessonId, f.lessons[0].id);
   assert.equal(result.body.data.lessonProgress.completed, true);
-  assert.deepEqual(result.body.data.progress, { totalLessons: 2, completedLessons: 1, percentage: 50, completedAt: null });
+  assert.deepEqual(result.body.data.progress, { totalLessons: 2, completedLessons: 1, percentage: 50,
+    completedAt: null, totalDurationSeconds: 1200, remainingDurationSeconds: 600 });
+  assert.equal(result.body.data.streak.currentStreakDays, 1);
+  assert.equal(result.body.data.streak.todayCompletedLessons, 1);
   assert.equal(result.body.data.enrollment.lastLessonId, null);
   const record = await LessonProgress.findOne();
   assert.equal(String(record.enrollmentId), f.enrollment.id); assert.equal(await LessonProgress.countDocuments(), 1);
@@ -81,6 +154,7 @@ test('completion creates one enrollment-bound record and returns safe lesson/cou
 
 test('completed=true and completed=false are idempotent; re-completion advances only the completion date', async () => {
   const f = await fixture({ lessonCount: 1 }); const initial = new Date();
+  initial.setUTCHours(12, 0, 0, 0);
   let at = initial;
   const service = createProgressService({ clock: () => at });
   const input = { auth: f.student.auth, courseId: f.course.id, lessonId: f.lessons[0].id };
@@ -94,7 +168,67 @@ test('completed=true and completed=false are idempotent; re-completion advances 
   assert.equal(falseRepeat.lessonProgress.completedAt, null); assert.equal(falseRepeat.enrollment.completedAt, null);
   const again = await service.setCompletion({ ...input, completed: true });
   assert.equal(again.lessonProgress.completedAt.getTime(), at.getTime());
+  assert.equal(again.streak.todayCompletedLessons, 1);
+  assert.equal((await LessonProgress.findOne()).firstCompletedAt.getTime(), initial.getTime());
   assert.equal(await LessonProgress.countDocuments(), 1);
+});
+
+test('daily goal is private, strictly validated and survives lesson completion', async () => {
+  const f = await fixture();
+  await request(app).get(streakPath).expect(401).expect('Cache-Control', 'no-store');
+  const instructor = await actor('streak-instructor@example.test', ['instructor']);
+  await request(app).get(streakPath).auth(instructor.token, { type: 'bearer' }).expect(403);
+  const initial = await getStreak(f).expect(200);
+  assert.equal(initial.headers['cache-control'], 'no-store');
+  assert.equal(initial.body.data.streak.dailyGoalMinutes, 30);
+  assert.equal(initial.body.data.streak.currentStreakDays, 0);
+  await request(app).get(`${streakPath}?timezone=Invalid%2FZone`).auth(f.student.token, { type: 'bearer' }).expect(400);
+  const local = await request(app).get(`${streakPath}?timezone=Asia%2FTokyo`).auth(f.student.token, { type: 'bearer' }).expect(200);
+  assert.equal(local.body.data.streak.timezone, 'Asia/Tokyo');
+  const patch = body => request(app).patch(streakPath).auth(f.student.token, { type: 'bearer' }).send(body);
+  await request(app).patch(streakPath).set('Content-Type', 'application/json').send('{')
+    .expect(400).expect('Cache-Control', 'no-store');
+  await patch({ dailyGoalMinutes: 45, currentStreakDays: 100 }).expect(400);
+  await patch({ dailyGoalMinutes: 25 }).expect(400);
+  const [saved, completed] = await Promise.all([
+    patch({ dailyGoalMinutes: 45 }).expect(200), complete(f).expect(200),
+  ]);
+  assert.equal(saved.body.data.streak.dailyGoalMinutes, 45);
+  assert.equal(completed.body.data.streak.currentStreakDays, 1);
+  const read = await getStreak(f).expect(200);
+  assert.equal(read.body.data.streak.dailyGoalMinutes, 45);
+  assert.equal(read.body.data.streak.todayCompletedLessons, 1);
+});
+
+test('old completed lessons are preserved without retroactively adding streak credit', async () => {
+  const f = await fixture();
+  const oldDate = new Date('2025-07-01T13:00:00Z');
+  await LessonProgress.create({ enrollmentId: f.enrollment.id, lessonId: f.lessons[0].id, completedAt: oldDate });
+  await complete(f, false).expect(200);
+  const result = await complete(f).expect(200);
+  assert.equal(result.body.data.streak.currentStreakDays, 0);
+  assert.equal((await LessonProgress.findOne()).firstCompletedAt.getTime(), oldDate.getTime());
+});
+
+test('concurrent completions settle one freeze and award a milestone once', async () => {
+  const f = await fixture();
+  const now = new Date();
+  now.setUTCHours(12, 0, 0, 0);
+  const twoDaysAgo = new Date(now.getTime() - 2 * 86_400_000).toISOString().slice(0, 10);
+  await User.updateOne({ _id: f.student.user.id }, { $set: { learningStreak: {
+    lastStudyDate: twoDaysAgo, currentStreakDays: 6, longestStreakDays: 6, freezesAvailable: 1,
+  } } });
+  const service = createProgressService({ clock: () => now });
+  const results = await Promise.all(f.lessons.map(lesson => service.setCompletion({
+    auth: f.student.auth, courseId: f.course.id, lessonId: lesson.id, completed: true,
+  })));
+  assert.ok(results.every(result => result.streak.currentStreakDays === 7));
+  const persisted = await User.findById(f.student.user.id).select('learningStreak').lean();
+  assert.equal(persisted.learningStreak.todayCompletedLessons, 2);
+  assert.equal(persisted.learningStreak.freezesAvailable, 1);
+  assert.equal(persisted.learningStreak.lastFrozenDate, new Date(now.getTime() - 86_400_000).toISOString().slice(0, 10));
+  assert.deepEqual(persisted.learningStreak.milestoneAwards, [{ days: 3, earnedOn: null },
+    { days: 7, earnedOn: now.toISOString().slice(0, 10) }]);
 });
 
 test('whole-course completion is persisted atomically and uncomplete clears it', async () => {
@@ -123,6 +257,7 @@ test('concurrent same-lesson completion creates exactly one record with a stable
   const results = await Promise.all(Array.from({ length: 5 }, () => complete(f)));
   assert.ok(results.every(res => res.status === 200));
   assert.equal(new Set(results.map(res => res.body.data.lessonProgress.completedAt)).size, 1);
+  assert.ok(results.every(res => res.body.data.streak.todayCompletedLessons === 1));
   assert.equal(await LessonProgress.countDocuments(), 1);
 });
 
@@ -133,6 +268,9 @@ test('concurrent distinct lesson completions do not lose course completion', asy
   assert.equal(await LessonProgress.countDocuments({ completedAt: { $ne: null } }), 3);
   assert.ok((await Enrollment.findById(f.enrollment.id)).completedAt);
   assert.equal((await outline(f)).body.data.progress.percentage, 100);
+  const streak = (await getStreak(f).expect(200)).body.data.streak;
+  assert.equal(streak.currentStreakDays, 1);
+  assert.equal(streak.todayCompletedLessons, 3);
 });
 
 test('concurrent progress and resume updates preserve both states', async () => {
@@ -163,12 +301,26 @@ test('progress is private to each enrollment and never affects another student',
 });
 
 test('library and outline expose dynamic counts and per-lesson completion', async () => {
-  const f = await fixture(); await complete(f).expect(200);
+  const f = await fixture();
+  await Lesson.updateOne({ _id: f.lessons[0].id }, { $set: { durationSeconds: 1200 } });
+  await complete(f).expect(200);
   const detail = await outline(f).expect(200); const list = await library(f).expect(200);
   assert.deepEqual(detail.body.data.progress, list.body.data.courses[0].progress);
+  assert.equal(list.body.data.courses[0].course.instructorName, f.owner.user.name);
+  assert.equal(detail.body.data.progress.totalDurationSeconds, 1800);
+  assert.equal(detail.body.data.progress.remainingDurationSeconds, 600);
   assert.equal(detail.body.data.course.sections[0].lessons[0].completed, true);
   assert.equal(detail.body.data.course.sections[0].lessons[1].completedAt, null);
   assert.equal(detail.body.data.enrollment.completedAt, null);
+});
+
+test('remaining duration stays precise even when the total exceeds the safe JSON integer range', async () => {
+  const f = await fixture();
+  await Lesson.updateOne({ _id: f.lessons[0].id }, { $set: { durationSeconds: Number.MAX_SAFE_INTEGER } });
+  await Lesson.updateOne({ _id: f.lessons[1].id }, { $set: { durationSeconds: 1 } });
+  const result = await complete(f).expect(200);
+  assert.equal(result.body.data.progress.totalDurationSeconds, null);
+  assert.equal(result.body.data.progress.remainingDurationSeconds, 1);
 });
 
 test('deleted lessons/sections and foreign or orphan progress never inflate the percentage', async () => {
@@ -184,7 +336,8 @@ test('deleted lessons/sections and foreign or orphan progress never inflate the 
   assert.equal(detail.body.data.progress.totalLessons, 1); assert.equal(detail.body.data.progress.completedLessons, 1);
   await Section.deleteOne({ _id: f.section.id });
   const zero = await outline(f).expect(200);
-  assert.deepEqual(zero.body.data.progress, { totalLessons: 0, completedLessons: 0, percentage: 0, completedAt: null });
+  assert.deepEqual(zero.body.data.progress, { totalLessons: 0, completedLessons: 0, percentage: 0,
+    completedAt: null, totalDurationSeconds: 0, remainingDurationSeconds: 0 });
   assert.equal(zero.body.data.enrollment.completedAt, null);
 });
 
@@ -302,6 +455,7 @@ test('failure after progress insertion rolls back the record and all enrollment 
   t.mock.method(Enrollment.prototype, 'save', () => { throw new Error('private database credentials'); });
   await complete(f).expect(500);
   assert.equal(await LessonProgress.countDocuments(), 0);
+  assert.equal((await getStreak(f).expect(200)).body.data.streak.currentStreakDays, 0);
   const enrollment = await Enrollment.findById(f.enrollment.id).select('+progressRevision');
   assert.equal(enrollment.completedAt, null); assert.equal(enrollment.progressRevision, 0);
 });

@@ -27,7 +27,8 @@ section.index({ revisionId: 1, logicalId: 1 }, { unique: true });
 section.index({ revisionId: 1, position: 1 }, { unique: true });
 
 const lesson = Lesson.schema.pick(['title', 'description', 'position', 'isPreview', 'videoStatus',
-  'videoAssetId', 'videoUploadId', 'videoUploadAttemptId', 'videoUploadExpiresAt', 'durationSeconds', 'attachments'], { timestamps: true });
+  'videoAssetId', 'cloudinaryVideoId', 'videoUploadId', 'videoUploadAttemptId', 'videoUploadExpiresAt',
+  'durationSeconds', 'attachments'], { timestamps: true });
 lesson.add({ revisionId: id, sectionId: id, logicalId: id });
 lesson.index({ videoUploadAttemptId: 1 }, { unique: true, partialFilterExpression: { videoUploadAttemptId: { $type: 'string' } } });
 lesson.index({ attachments: 1, revisionId: 1 });

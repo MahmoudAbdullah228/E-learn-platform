@@ -1,12 +1,14 @@
-import { BookOpen, CheckCircle2, ChevronRight, Globe, Layers } from 'lucide-react';
-import { lazy, Suspense, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { BookOpen, CheckCircle2, ChevronRight, Globe, Layers, ShieldCheck } from 'lucide-react';
+import { skipToken } from '@reduxjs/toolkit/query';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useAppSelector } from '@/app/hooks';
 import {
   CategoryTag,
   InstructorCard,
   PublicCurriculumOutline,
   PublicErrorStateCard,
+  PublicInput,
   PublicModal,
   PublicSkeleton,
   PurchaseCard,
@@ -18,10 +20,20 @@ import {
   useLazyGetLessonPlaybackQuery,
   type PlaybackCredentials,
 } from '@/features/catalog/catalogApi';
+import { useRefreshSessionMutation } from '@/features/auth/authApi';
 import {
   useEnrollFreeCourseMutation,
+  useListCheckoutPaymentMethodsQuery,
+  useQuoteCourseCouponQuery,
   useStartCourseCheckoutMutation,
+  type PaymentMarket,
 } from '@/features/checkout/checkoutApi';
+import { CourseCouponField } from '@/features/checkout/CourseCouponField';
+import { CheckoutPaymentMethods } from '@/features/checkout/CheckoutPaymentMethods';
+import { useGetMyCourseEnrollmentQuery } from '@/features/library/libraryApi';
+import { REFUND_POLICY_PATH } from '@/features/policies/policyLinks';
+import { CourseSaveButton } from '@/features/wishlist/CourseSaveButton';
+import { useCourseSaveStatuses } from '@/features/wishlist/wishlistApi';
 import { parseApiError } from '@/lib/apiError';
 import { formatDuration } from '@/lib/formatters';
 import { useCooldown } from '@/lib/useCooldown';
@@ -37,11 +49,21 @@ export const PENDING_ORDER_STORAGE_KEY = 'pathly_pending_order_id';
 export function CourseDetailsPage() {
   const { slug = '' } = useParams();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const sharedCode = (searchParams.get('coupon') ?? '').trim().toUpperCase();
   const { showToast } = usePublicToast();
-  const user = useAppSelector((state) => state.auth.user);
+  const { user, status: authStatus } = useAppSelector((state) => state.auth);
   const { secondsLeft, isCoolingDown, startCooldown } = useCooldown();
+  const [refreshSession] = useRefreshSessionMutation();
+  const attemptedSessionRestore = useRef(false);
 
-  const { data, isLoading, isError, error, refetch } = useGetCourseBySlugQuery(slug, {
+  useEffect(() => {
+    if (authStatus !== 'idle' || attemptedSessionRestore.current) return;
+    attemptedSessionRestore.current = true;
+    void refreshSession();
+  }, [authStatus, refreshSession]);
+
+  const { currentData: data, isFetching, isError, error, refetch } = useGetCourseBySlugQuery(slug, {
     skip: !slug,
   });
 
@@ -50,6 +72,8 @@ export function CourseDetailsPage() {
   const [startCheckout, { isLoading: isCheckoutLoading }] =
     useStartCourseCheckoutMutation();
   const [enrollFree, { isLoading: isEnrolling }] = useEnrollFreeCourseMutation();
+  const [couponSelection, setCouponSelection] = useState<{ scope: string; code: string | null }>();
+  const [couponCheckoutError, setCouponCheckoutError] = useState<{ scope: string; message: string }>();
 
   const [previewModalOpen, setPreviewModalOpen] = useState(false);
   const [previewLesson, setPreviewLesson] = useState<PublicOutlineLesson | null>(null);
@@ -57,8 +81,40 @@ export function CourseDetailsPage() {
   const [playbackError, setPlaybackError] = useState<string | null>(null);
 
   const course = data?.data?.course;
+  const courseId = course?.id;
+  const enrollmentQuery = useGetMyCourseEnrollmentQuery(
+    courseId && user?.roles.includes('student') ? { courseId, studentId: user.id } : skipToken,
+    { refetchOnMountOrArgChange: true, refetchOnFocus: true },
+  );
+  const enrollment = enrollmentQuery.currentData?.data.enrolled;
+  const checkingAccess = (!user && authStatus !== 'unauthenticated') || enrollmentQuery.isFetching;
+  const accessUnavailable = !checkingAccess && !enrollmentQuery.isUninitialized
+    && (enrollmentQuery.isError || typeof enrollment !== 'boolean');
+  const isEnrolled = !checkingAccess && !accessUnavailable && enrollment === true;
+  const showCheckout = !checkingAccess && !accessUnavailable && !isEnrolled;
+  const paymentMethods = useListCheckoutPaymentMethodsQuery(undefined, { skip: !showCheckout || !course?.priceMinor }).currentData?.data.methods;
+  const [selectedMarket, setSelectedMarket] = useState<PaymentMarket | undefined>(() => {
+    const market = searchParams.get('payment');
+    return market === 'egypt' || market === 'international' ? market : undefined;
+  });
+  const [phoneNumber, setPhoneNumber] = useState('');
+  const enabledMethods = paymentMethods?.filter(method => method.available) ?? [];
+  const paymentMarket = selectedMarket ?? (enabledMethods.length === 1 ? enabledMethods[0].market : undefined);
+  const marketUnavailable = Boolean(paymentMethods && !paymentMethods.some(method => method.market === paymentMarket && method.available));
+  const wishlist = useCourseSaveStatuses(course ? [course] : []);
+  const couponScope = `${user?.id ?? ''}:${courseId ?? ''}:${sharedCode}`;
+  const canApplyCoupon = Boolean(showCheckout && course?.priceMinor && user?.roles.includes('student'));
+  const selectedCode = couponSelection?.scope === couponScope ? couponSelection.code : sharedCode;
+  const couponQuery = useQuoteCourseCouponQuery(
+    courseId && canApplyCoupon && selectedCode ? { courseId, code: selectedCode } : skipToken,
+    { refetchOnMountOrArgChange: true },
+  );
+  const isQuoting = couponQuery.isFetching;
+  const activeCoupon = !isQuoting && !couponQuery.isError ? couponQuery.currentData?.data.quote : undefined;
+  const couponError = couponQuery.isError ? parseApiError(couponQuery.error, 'Unable to apply this code.').message
+    : couponCheckoutError?.scope === couponScope ? couponCheckoutError.message : undefined;
 
-  if (isLoading) {
+  if (isFetching && !course) {
     return (
       <div className="mx-auto max-w-[1200px] px-md md:px-xxl py-xxl space-y-xl">
         <PublicSkeleton className="h-10 w-64" />
@@ -94,6 +150,18 @@ export function CourseDetailsPage() {
     }
     return null;
   })();
+  const signInToPurchase = (code = sharedCode) => {
+    const params = new URLSearchParams();
+    if (code) params.set('coupon', code);
+    if (selectedMarket) params.set('payment', selectedMarket);
+    const redirect = `/courses/${course.slug}${params.size ? `?${params}` : ''}`;
+    navigate(`/login?redirect=${encodeURIComponent(redirect)}`);
+  };
+  const selectCoupon = (code: string | null) => {
+    setCouponCheckoutError(undefined);
+    if (code && code === selectedCode && canApplyCoupon) void couponQuery.refetch();
+    else setCouponSelection({ scope: couponScope, code });
+  };
 
   const loadPreviewPlayback = async (lesson: PublicOutlineLesson) => {
     if (!lesson.isPreview) {
@@ -124,8 +192,17 @@ export function CourseDetailsPage() {
   };
 
   const handlePrimaryPurchaseCta = async () => {
+    if (checkingAccess) return;
+    if (accessUnavailable) {
+      void enrollmentQuery.refetch();
+      return;
+    }
+    if (isEnrolled) {
+      navigate(`/app/my-courses/${course.id}`);
+      return;
+    }
     if (!user) {
-      navigate(`/login?redirect=${encodeURIComponent(`/courses/${course.slug}`)}`);
+      signInToPurchase();
       return;
     }
 
@@ -144,8 +221,14 @@ export function CourseDetailsPage() {
       return;
     }
 
+    const mobile = phoneNumber.trim();
+    if (paymentMarket === 'egypt' && !/^(?:\+20|0)1[0125]\d{8}$/.test(mobile)) {
+      showToast('Enter a valid Egyptian mobile number for Paymob checkout.', 'error');
+      return;
+    }
     try {
-      const res = await startCheckout(course.id).unwrap();
+      const res = await startCheckout({ courseId: course.id, coupon: activeCoupon, paymentMarket,
+        phoneNumber: paymentMarket === 'egypt' ? mobile : undefined }).unwrap();
       try {
         sessionStorage.setItem(PENDING_ORDER_STORAGE_KEY, res.data.order.id);
       } catch {
@@ -154,14 +237,30 @@ export function CourseDetailsPage() {
       window.location.assign(res.data.checkoutUrl);
     } catch (err) {
       const parsed = parseApiError(err);
+      if (parsed.code === 'COUPON_PRICE_CHANGED') {
+        setCouponSelection({ scope: couponScope, code: null });
+        setCouponCheckoutError({ scope: couponScope, message: parsed.message });
+      }
       if (parsed.status === 429) {
         startCooldown(parsed.retryAfterSeconds ?? 60);
       }
-      if (parsed.code === 'PAYMENT_PENDING') {
+      if (parsed.code === 'COURSE_ALREADY_ENROLLED' && !enrollmentQuery.isUninitialized) {
+        const refreshed = await enrollmentQuery.refetch();
+        if (refreshed.data?.data.enrolled === true) {
+          navigate(`/app/my-courses/${course.id}`);
+        } else {
+          showToast('Check your Order History for access to this purchase.', 'info');
+        }
+      } else if (parsed.code === 'PAYMENT_PENDING') {
         showToast(
           'An existing purchase attempt for this course is in progress. Please wait or check Order History.',
           'info',
         );
+      } else if (parsed.code === 'CHECKOUT_PROVIDER_MISMATCH') {
+        const originalMarket = paymentMarket === 'egypt' ? 'international' : 'egypt';
+        const originalProvider = originalMarket === 'egypt' ? 'Paymob' : 'Stripe';
+        setSelectedMarket(originalMarket);
+        showToast(`Your earlier checkout for this course used ${originalProvider}. If you already paid, check Order History. Otherwise, continue with ${originalProvider} to check that attempt.`, 'info');
       } else if (parsed.code === 'PAYMENT_RECONCILIATION_REQUIRED') {
         showToast(
           'A prior payment attempt requires reconciliation. Please check your Order History before retrying.',
@@ -190,11 +289,14 @@ export function CourseDetailsPage() {
       ? 'Duration unavailable'
       : formatDuration(course.totalDurationSeconds);
 
-  const ctaLabel = isCoolingDown
+  const purchaseLabel = isCoolingDown
     ? `Please wait ${secondsLeft}s`
     : course.priceMinor === 0
       ? 'Enroll for Free'
       : 'Purchase Course';
+  const ctaLabel = checkingAccess ? 'Checking course access…'
+    : accessUnavailable ? 'Retry access check'
+      : isEnrolled ? 'Continue Learning' : purchaseLabel;
 
   return (
     <div className="mx-auto max-w-[1200px] px-md md:px-xxl py-xxl space-y-xl">
@@ -225,15 +327,19 @@ export function CourseDetailsPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-xl items-start">
         {/* Main column */}
         <div className="lg:col-span-2 space-y-xl">
-          <section className="bg-surface rounded-xxl p-xxl shadow-card border border-hairline space-y-md">
-            <div className="flex flex-wrap items-center gap-xs">
-              {course.category && <CategoryTag>{course.category.name}</CategoryTag>}
-              {course.level && (
-                <CategoryTag>{levelLabels[course.level] ?? course.level}</CategoryTag>
-              )}
-              {course.language && (
-                <CategoryTag>{languageLabels[course.language] ?? course.language}</CategoryTag>
-              )}
+          <section className="bg-surface rounded-xxl p-lg sm:p-xxl shadow-card border border-hairline space-y-md">
+            <div className="flex items-start justify-between gap-sm">
+              <div className="flex min-w-0 flex-wrap items-center gap-xs">
+                {course.category && <CategoryTag>{course.category.name}</CategoryTag>}
+                {course.level && (
+                  <CategoryTag>{levelLabels[course.level] ?? course.level}</CategoryTag>
+                )}
+                {course.language && (
+                  <CategoryTag>{languageLabels[course.language] ?? course.language}</CategoryTag>
+                )}
+              </div>
+              <CourseSaveButton courseId={course.id} title={course.title} saved={wishlist.saved.has(course.id)}
+                loading={wishlist.loading} tone="dashboard" />
             </div>
 
             <h1 className="text-[32px] font-bold leading-[1.25] text-ink">
@@ -299,7 +405,7 @@ export function CourseDetailsPage() {
 
           <section className="bg-surface rounded-xxl p-xxl shadow-card border border-hairline space-y-md">
             <h2 className="text-[20px] font-bold text-ink">About This Course</h2>
-            <div className="text-[14px] leading-[1.7] text-ink-secondary whitespace-pre-line">
+            <div className="text-[14px] leading-[1.7] text-ink-secondary whitespace-pre-line wrap-anywhere">
               {course.description}
             </div>
           </section>
@@ -308,7 +414,8 @@ export function CourseDetailsPage() {
             <div className="flex flex-wrap items-center justify-between gap-xs">
               <h2 className="text-[24px] font-bold text-ink">Course Curriculum</h2>
               <span className="text-[13px] text-ink-muted">
-                {course.sectionCount} sections • {course.lessonCount} lessons • {durationText}
+                {course.sectionCount} {course.sectionCount === 1 ? 'section' : 'sections'} •{' '}
+                {course.lessonCount} {course.lessonCount === 1 ? 'lesson' : 'lessons'} • {durationText}
               </span>
             </div>
             <PublicCurriculumOutline
@@ -323,6 +430,7 @@ export function CourseDetailsPage() {
               <InstructorCard
                 instructorId={course.instructor.id}
                 name={course.instructor.name}
+                avatarUrl={course.instructor.avatarUrl}
                 expertise={course.instructor.expertise}
                 bio={course.instructor.bio}
               />
@@ -333,13 +441,37 @@ export function CourseDetailsPage() {
         {/* Sticky Purchase Card */}
         <div className="lg:sticky lg:top-24">
           <PurchaseCard
-            priceMinor={course.priceMinor}
+            priceMinor={showCheckout ? activeCoupon?.amountMinor ?? course.priceMinor : undefined}
+            originalPriceMinor={activeCoupon?.originalAmountMinor}
+            pricingExtra={showCheckout && course.priceMinor > 0 ? (
+              <>
+                {(!user || canApplyCoupon) && <CourseCouponField key={couponScope} initialCode={sharedCode} quote={activeCoupon}
+                  error={couponError} disabled={isQuoting || isCheckoutLoading}
+                  onClear={() => selectCoupon(null)}
+                  onApply={code => user ? selectCoupon(code) : signInToPurchase(code)} />}
+                {paymentMethods && <CheckoutPaymentMethods methods={paymentMethods} value={paymentMarket}
+                  disabled={isCheckoutLoading} onChange={setSelectedMarket} />}
+                {paymentMarket === 'egypt' && !marketUnavailable && user && (
+                  <PublicInput label="Egyptian mobile number" type="tel" autoComplete="tel"
+                    placeholder="01XXXXXXXXX" value={phoneNumber} disabled={isCheckoutLoading}
+                    onChange={event => setPhoneNumber(event.target.value)} />
+                )}
+              </>
+            ) : undefined}
             coverUrl={course.coverUrl}
             courseTitle={course.title}
             ctaLabel={ctaLabel}
-            ctaLoading={isCheckoutLoading || isEnrolling}
-            ctaDisabled={isCoolingDown}
+            ctaLoading={checkingAccess || isCheckoutLoading || isEnrolling}
+            ctaDisabled={showCheckout && (isCoolingDown || isQuoting || Boolean(course.priceMinor && marketUnavailable))}
             onCtaClick={handlePrimaryPurchaseCta}
+            termsText={isEnrolled ? 'You’re enrolled in this course.'
+              : accessUnavailable ? 'We couldn’t check your enrollment.' : undefined}
+            footerExtra={course.priceMinor > 0 ? (
+              <Link to={REFUND_POLICY_PATH} className="flex items-center justify-center gap-xs rounded-md bg-primary-wash px-sm py-xs text-center text-[13px] font-semibold text-primary hover:underline">
+                <ShieldCheck aria-hidden="true" className="h-4 w-4 shrink-0" />
+                14-day refund policy
+              </Link>
+            ) : undefined}
             hasPreview={Boolean(firstPreviewLesson)}
             onPreviewClick={
               firstPreviewLesson
@@ -357,7 +489,7 @@ export function CourseDetailsPage() {
         title={previewLesson ? `Preview: ${previewLesson.title}` : 'Course Preview'}
         maxWidthClass="max-w-[760px]"
       >
-        {isPlaybackLoading ? (
+        {isPlaybackLoading && !playbackCreds ? (
           <PublicSkeleton className="aspect-video w-full rounded-lg" />
         ) : playbackError ? (
           <PublicErrorStateCard
@@ -369,12 +501,15 @@ export function CourseDetailsPage() {
         ) : playbackCreds ? (
           <Suspense fallback={<PublicSkeleton className="aspect-video w-full rounded-lg" />}>
             <MuxVideoPlayer
-              playbackId={playbackCreds.playbackId}
-              token={playbackCreds.token}
-              expiresAt={playbackCreds.expiresAt}
+              key={previewLesson?.id}
+              {...playbackCreds}
               title={previewLesson?.title}
               onRenewToken={() => {
-                if (previewLesson) void loadPreviewPlayback(previewLesson);
+                if (previewLesson) {
+                  void triggerPlayback(previewLesson.id).unwrap()
+                    .then(response => setPlaybackCreds(current => current === playbackCreds ? response.data : current))
+                    .catch(() => {});
+                }
               }}
             />
           </Suspense>

@@ -7,8 +7,8 @@ import { ApiError } from '../../utils/ApiError.js';
 
 const sectionFields = ['title', 'position'];
 const lessonFields = [...sectionFields, 'description', 'sectionId', 'isPreview', 'attachments', 'videoStatus',
-  'durationSeconds', 'videoAssetId'];
-const privateVideo = '+videoAssetId +videoUploadAttemptId +videoUploadId +videoUploadExpiresAt';
+  'durationSeconds', 'videoAssetId', 'cloudinaryVideoId'];
+const privateVideo = '+videoAssetId +cloudinaryVideoId +videoUploadAttemptId +videoUploadId +videoUploadExpiresAt';
 const pick = (row, keys) => Object.fromEntries(keys.map(key => [key, row[key] ?? null]));
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -18,7 +18,8 @@ export async function revisionDiff(row, course, session, validateMedia = false) 
     const fields = after && pick(after, keys);
     if (before && after && same(pick(before, keys), fields)) return;
     if (changes.length >= 250) throw new ApiError(409, 'REVISION_TOO_LARGE', 'Split changes into revisions of at most 250 changed rows');
-    if (kind === 'lesson' && after && (!before || before.videoAssetId !== after.videoAssetId || after.videoUploadAttemptId)) {
+    if (kind === 'lesson' && after && (!before || before.videoAssetId !== after.videoAssetId
+        || before.cloudinaryVideoId !== after.cloudinaryVideoId || after.videoUploadAttemptId)) {
       Object.assign(fields, pick(after, ['videoUploadAttemptId', 'videoUploadId', 'videoUploadExpiresAt']));
     }
     changes.push({ kind, id, before, fields });

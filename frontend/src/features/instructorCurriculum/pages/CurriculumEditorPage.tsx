@@ -488,7 +488,7 @@ export default function CurriculumEditorPage() {
                       Section {secIndex + 1}: {section.title}
                     </h2>
                     <span className="text-[12px] text-ink-muted">
-                      {section.lessons.length} lessons
+                      {section.lessons.length} {section.lessons.length === 1 ? 'lesson' : 'lessons'}
                     </span>
                   </div>
                 )}

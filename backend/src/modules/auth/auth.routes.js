@@ -9,6 +9,8 @@ import {
   registerSchema,
   forgotPasswordSchema,
   loginSchema,
+  loginCodeRequestSchema,
+  loginCodeVerifySchema,
   resetPasswordSchema,
   resendVerificationSchema,
   verifyEmailSchema,
@@ -18,10 +20,11 @@ export function createAuthRouter({
   authService,
   passwordResetService,
   sessionService,
+  loginCodeService,
   rateLimitStoreFactory,
 }) {
   const router = Router();
-  const controller = createAuthController({ authService, passwordResetService, sessionService });
+  const controller = createAuthController({ authService, passwordResetService, sessionService, loginCodeService });
   const rateLimiters = createAuthRateLimiters({ storeFactory: rateLimitStoreFactory });
 
   router.post(
@@ -32,6 +35,10 @@ export function createAuthRouter({
   );
   router.post('/login', requireTrustedOrigin, rateLimiters.login,
     validateBody(loginSchema), controller.login);
+  router.post('/login/code/request', requireTrustedOrigin, rateLimiters.requestLoginCode,
+    validateBody(loginCodeRequestSchema), controller.requestLoginCode);
+  router.post('/login/code/verify', requireTrustedOrigin, rateLimiters.verifyLoginCode,
+    validateBody(loginCodeVerifySchema), controller.loginWithCode);
   router.post('/refresh', requireTrustedOrigin, rateLimiters.refresh, controller.refresh);
   router.post('/logout', requireTrustedOrigin, rateLimiters.logout, controller.logout);
   router.post('/logout-all', rateLimiters.logoutAll, authenticate, controller.logoutAll);

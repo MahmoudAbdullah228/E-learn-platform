@@ -27,7 +27,19 @@ function setRefreshCookie(response, token, expiresAt) {
   response.cookie(REFRESH_COOKIE_NAME, token, createRefreshCookieOptions(expiresAt));
 }
 
-export function createAuthController({ authService, passwordResetService, sessionService }) {
+function sendLoginResponse(response, result) {
+  setRefreshCookie(response, result.refreshToken, result.refreshExpiresAt);
+  response.status(200).json({
+    data: {
+      accessToken: result.accessToken,
+      expiresInSeconds: env.ACCESS_TOKEN_TTL_SECONDS,
+      user: result.user,
+    },
+    message: 'Signed in successfully',
+  });
+}
+
+export function createAuthController({ authService, passwordResetService, sessionService, loginCodeService }) {
   return Object.freeze({
     async register(request, response) {
       const user = await authService.register(request.validatedBody);
@@ -58,16 +70,21 @@ export function createAuthController({ authService, passwordResetService, sessio
 
     async login(request, response) {
       response.set('Cache-Control', 'no-store');
-      const result = await sessionService.login(request.validatedBody);
-      setRefreshCookie(response, result.refreshToken, result.refreshExpiresAt);
-      response.status(200).json({
-        data: {
-          accessToken: result.accessToken,
-          expiresInSeconds: env.ACCESS_TOKEN_TTL_SECONDS,
-          user: result.user,
-        },
-        message: 'Signed in successfully',
+      sendLoginResponse(response, await sessionService.login(request.validatedBody));
+    },
+
+    async requestLoginCode(request, response) {
+      response.set('Cache-Control', 'no-store');
+      const data = await loginCodeService.requestCode(request.validatedBody);
+      response.status(202).json({
+        data,
+        message: 'If the account is eligible, a sign-in code will be sent',
       });
+    },
+
+    async loginWithCode(request, response) {
+      response.set('Cache-Control', 'no-store');
+      sendLoginResponse(response, await sessionService.loginWithCode(request.validatedBody));
     },
 
     async refresh(request, response) {

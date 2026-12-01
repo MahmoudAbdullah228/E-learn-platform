@@ -13,6 +13,14 @@ function escapeHtml(value) {
 
 export function createEmailService({ transport, fromAddress, verificationUrl, passwordResetUrl }) {
   return Object.freeze({
+    async sendLoginCode({ recipientEmail, code }) {
+      await transport.sendMail({
+        from: fromAddress,
+        to: recipientEmail,
+        subject: 'Your Pathly sign-in code',
+        text: `Your Pathly sign-in code is ${code}. It expires in 5 minutes. If you did not request it, ignore this email.`,
+      });
+    },
     async sendEmailVerification({ recipientEmail, recipientName, token }) {
       const url = new URL(verificationUrl);
       url.searchParams.set('token', token);

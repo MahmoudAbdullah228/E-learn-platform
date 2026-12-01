@@ -29,6 +29,9 @@ const environmentSchema = z
     ),
     MONGO_TEST_URI: z.string().trim().optional(),
     CORS_ORIGINS: z.string().default('http://localhost:5173'),
+    ADMIN_MANAGER_EMAILS: z.string().default('').transform(value => value.trim()
+      ? value.split(',').map(email => email.trim().toLowerCase()) : [])
+      .pipe(z.array(z.string().email().max(254)).max(20)),
     BCRYPT_ROUNDS: z.coerce.number().int().min(10).max(14).default(12),
     JWT_ACCESS_SECRET: z.string().min(32, 'JWT_ACCESS_SECRET must contain at least 32 characters'),
     JWT_ISSUER: z.string().trim().min(1).default('e-learning-platform-api'),
@@ -81,7 +84,7 @@ const environmentSchema = z
     MUX_UPLOAD_CORS_ORIGIN: optionalTrimmedString,
     MUX_UPLOAD_TIMEOUT_SECONDS: z.coerce.number().int().min(60).max(604_800).default(3600),
     MUX_VIDEO_QUALITY: z.enum(['basic', 'plus', 'premium']).default('basic'),
-    MUX_TEST_MODE: z.enum(['true', 'false']).default('true')
+    MUX_TEST_MODE: z.enum(['true', 'false']).default('false')
       .transform(value => value === 'true'),
     CLOUDINARY_CLOUD_NAME: optionalTrimmedString,
     CLOUDINARY_API_KEY: optionalTrimmedString,
@@ -97,6 +100,18 @@ const environmentSchema = z
     CLOUDINARY_MAX_ATTACHMENT_BYTES: z.coerce.number().int().min(1).max(100 * 1024 * 1024)
       .default(20 * 1024 * 1024),
     STRIPE_SECRET_KEY: optionalSecret,
+    PAYMOB_TEST_SECRET_KEY: optionalSecret,
+    PAYMOB_TEST_PUBLIC_KEY: optionalSecret,
+    PAYMOB_TEST_HMAC_SECRET: optionalSecret,
+    PAYMOB_TEST_API_KEY: optionalSecret,
+    PAYMOB_TEST_CARD_INTEGRATION_ID: z.preprocess(value => value === '' ? undefined : value,
+      z.coerce.number().int().positive().safe().optional()),
+    PAYMOB_TEST_WALLET_INTEGRATION_ID: z.preprocess(value => value === '' ? undefined : value,
+      z.coerce.number().int().positive().safe().optional()),
+    PAYMOB_TEST_WEBHOOK_URL: z.preprocess(value => value === '' ? undefined : value,
+      z.string().refine(value => URL.canParse(value) && new URL(value).protocol === 'https:',
+        'Paymob webhook URL must use HTTPS').optional()),
+    PAYMOB_TEST_RETURN_URL: optionalTrimmedString,
     STRIPE_WEBHOOK_SECRET: optionalSecret,
     STRIPE_CHECKOUT_SUCCESS_URL: optionalTrimmedString,
     STRIPE_CHECKOUT_CANCEL_URL: optionalTrimmedString,

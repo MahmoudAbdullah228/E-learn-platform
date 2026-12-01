@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 
+import { isValidImagePublicId } from '../utils/cloudinaryPublicId.js';
 import { containsUnsafeCharacter } from '../utils/textValidation.js';
 
 const lessonSchema = new mongoose.Schema({
@@ -22,6 +23,10 @@ const lessonSchema = new mongoose.Schema({
     validate: Number.isSafeInteger,
   },
   videoAssetId: { type: String, default: null, select: false, maxlength: 255 },
+  cloudinaryVideoId: {
+    type: String, default: null, select: false,
+    validate: value => value == null || isValidImagePublicId(value),
+  },
   videoUploadId: { type: String, default: null, select: false, maxlength: 255 },
   videoUploadAttemptId: { type: String, default: null, select: false, maxlength: 64 },
   videoUploadExpiresAt: { type: Date, default: null, select: false },

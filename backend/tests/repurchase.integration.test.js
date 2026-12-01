@@ -17,6 +17,7 @@ import { Enrollment } from '../src/models/Enrollment.js';
 import { FinancialHold } from '../src/models/FinancialHold.js';
 import { FinancialPolicyVersion } from '../src/models/FinancialPolicyVersion.js';
 import { InstructorFinanceState } from '../src/models/InstructorFinanceState.js';
+import { InstructorCoupon } from '../src/models/InstructorCoupon.js';
 import { Lesson } from '../src/models/Lesson.js';
 import { LessonProgress } from '../src/models/LessonProgress.js';
 import { MediaAsset } from '../src/models/MediaAsset.js';
@@ -35,7 +36,7 @@ import { createStripePaymentProvider } from '../src/services/stripePayment.servi
 import { signAccessToken } from '../src/utils/sessionToken.js';
 
 const models = [AdminAuditEvent, Category, Course, EarningEntry, Enrollment, FinancialHold, FinancialPolicyVersion,
-  InstructorFinanceState, Lesson, LessonProgress, MediaAsset, Order, Payment, Refund, RefreshSession,
+  InstructorFinanceState, InstructorCoupon, Lesson, LessonProgress, MediaAsset, Order, Payment, Refund, RefreshSession,
   Section, User, VideoAssetState, VideoPlaybackLease, WebhookEvent];
 const secret = 'whsec_repurchase'; const sdk = new Stripe('sk_test_repurchase');
 const sessions = new Map(); const refunds = new Map(); let app; let ready = false;
@@ -118,7 +119,7 @@ async function refund(orderId, status = 'succeeded', suffix = '') {
   const id = await receive(raw, 'refund.updated'); await app.locals.paymentWebhookWorker.processNext();
   assert.equal((await WebhookEvent.findOne({ eventId: id })).status, 'processed'); return raw;
 }
-async function fixture({ refunded = true } = {}) {
+async function fixture({ refunded = true, coupon = false } = {}) {
   const instructor = await actor(['student', 'instructor']); const student = await actor();
   const category = await Category.create({ name: 'Repurchase', slug: 'repurchase' });
   const course = await Course.create({ instructorId: instructor.user.id, categoryId: category.id, title: 'Repurchase course',
@@ -130,13 +131,35 @@ async function fixture({ refunded = true } = {}) {
     expiresAt: new Date(), providerUploadValidUntil: new Date() });
   await Lesson.updateOne({ _id: lesson.id }, { $set: { attachments: [asset.id] } });
   const f = { instructor, student, course, section, lesson, asset };
-  const created = await buy(f).expect(201); f.orderId = created.body.data.order.id; await pay(f.orderId);
+  const purchase = buy(f);
+  if (coupon) {
+    await InstructorCoupon.create({ courseId: course.id, code: 'AHMED5', maxUses: 2, expiresAt: new Date(Date.now() + 86_400_000) });
+    purchase.send({ couponCode: 'AHMED5', expectedAmountMinor: 950 });
+  }
+  const created = await purchase.expect(201); f.orderId = created.body.data.order.id; await pay(f.orderId);
   await completion(f).expect(200);
   await request(app).put(`/api/v1/users/me/courses/${course.id}/last-lesson`).auth(student.token, { type: 'bearer' }).send({ lessonId: lesson.id }).expect(200);
   f.enrollment = await Enrollment.findOne({ studentId: student.user.id, courseId: course.id });
   if (refunded) f.refund = await refund(f.orderId);
   return f;
 }
+test('coupon payment and full refund use the frozen discounted amount and earnings split', async () => {
+  const f = await fixture({ coupon: true });
+  const order = await Order.findById(f.orderId);
+  const payment = await Payment.findOne({ orderId: f.orderId });
+  const sale = await EarningEntry.findOne({ orderId: f.orderId, type: 'sale' });
+  assert.equal(order.status, 'refunded');
+  assert.equal(order.commissionBps, 1500);
+  assert.equal(order.coupon.originalAmountMinor, 1000);
+  assert.equal(payment.amountMinor, 950);
+  assert.equal(f.refund.amount, 950);
+  assert.equal(sale.amountMinor, 808);
+  assert.equal(sale.status, 'reversed');
+  const repurchase = await buy(f).expect(201);
+  const replacement = await Order.findById(repurchase.body.data.order.id);
+  assert.equal(replacement.amountMinor, 1000);
+  assert.equal(replacement.commissionBps, 2000);
+});
 test('full refund denies new credentials/progress and owned reads explain refund status without exposing provider or private reasons', async () => {
   const f = await fixture();
   await read(f, learningPath(f)).expect(404);
@@ -168,7 +191,8 @@ test('paid repurchase reuses enrollment/progress identity, recalculates current 
   assert.equal((await LessonProgress.findOne()).id, progressBefore.id);
   assert.equal((await LessonProgress.findOne()).completedAt.getTime(), progressBefore.completedAt.getTime());
   const learning = await read(f, learningPath(f)).expect(200);
-  assert.deepEqual(learning.body.data.progress, { totalLessons: 2, completedLessons: 1, percentage: 50, completedAt: null });
+  assert.deepEqual(learning.body.data.progress, { totalLessons: 2, completedLessons: 1, percentage: 50,
+    completedAt: null, totalDurationSeconds: 1200, remainingDurationSeconds: 600 });
   await read(f, `/lessons/${f.lesson.id}/playback`).expect(200);
   await read(f, `/lessons/${f.lesson.id}/attachments/${f.asset.id}/download`).expect(200);
   await completion(f, added).expect(200);

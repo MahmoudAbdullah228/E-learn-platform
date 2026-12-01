@@ -30,3 +30,7 @@ If you are developing a production application, we recommend enabling type-aware
 ```
 
 See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+
+## Public policies
+
+Set `VITE_SUPPORT_EMAIL` to the monitored Pathly support inbox. The refund and privacy pages use it for customer requests. Restart the development server or rebuild the frontend after changing the variable.

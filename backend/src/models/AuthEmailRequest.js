@@ -6,7 +6,7 @@ const authEmailRequestSchema = new mongoose.Schema({
   email: { type: String, required: true },
   purpose: {
     type: String,
-    enum: ['email_verification', 'password_reset'],
+    enum: ['email_verification', 'password_reset', 'login_code'],
     default: 'email_verification',
     required: true,
   },

@@ -2,7 +2,21 @@ import mongoose from 'mongoose';
 import { setTimeout as wait } from 'node:timers/promises';
 
 import { env } from './env.js';
-import { logger, serializeError } from './logger.js';
+import { logger, logStartup, serializeError } from './logger.js';
+
+function connectionFailureReason(error) {
+  const serverErrors = Array.from(error.reason?.servers?.values() ?? [], server => server.error);
+  const errors = [error, ...serverErrors.filter(Boolean)];
+  const codes = errors.flatMap(item => [item.code, item.cause?.code]);
+  if (codes.some(code => code === 18 || code === 8000)) return 'MongoDB rejected authentication or Atlas access';
+  if (codes.some(code => ['ENOTFOUND', 'EAI_AGAIN', 'ENODATA', 'ESERVFAIL'].includes(code))) return 'MongoDB DNS lookup failed';
+  if (codes.includes('ECONNREFUSED')) return 'MongoDB refused the network connection';
+  if (codes.some(code => typeof code === 'string' && /^(ERR_TLS_|ERR_SSL_|CERT_|UNABLE_TO_VERIFY_)/.test(code))) {
+    return 'MongoDB TLS handshake or certificate verification failed';
+  }
+  if (error.name === 'MongooseServerSelectionError') return 'No reachable MongoDB server responded before the timeout';
+  return 'MongoDB connection failed';
+}
 
 function normalizeMongoDatabaseIdentity(databaseUri) {
   try {
@@ -49,6 +63,7 @@ function assertSafeTestDatabase(databaseUri) {
 
 export async function connectDatabase({ maxRetries = 5, retryDelayMs = 1000, signal } = {}) {
   assertApplicationDatabase(env.DATABASE_URI);
+  logStartup('info', 'Connecting to MongoDB…');
 
   for (let attempt = 1; attempt <= maxRetries; attempt += 1) {
     signal?.throwIfAborted();
@@ -58,15 +73,18 @@ export async function connectDatabase({ maxRetries = 5, retryDelayMs = 1000, sig
         await mongoose.disconnect();
         signal.throwIfAborted();
       }
-      logger.info({ database: mongoose.connection.name }, 'MongoDB connection established');
+      logStartup('info', 'MongoDB connected successfully', { database: mongoose.connection.name });
       return mongoose.connection;
     } catch (error) {
       signal?.throwIfAborted();
       const isLastAttempt = attempt === maxRetries;
-      logger.error({ attempt, maxRetries, ...serializeError(error) }, 'MongoDB connection failed');
+      const reason = connectionFailureReason(error);
+      logStartup('error', `MongoDB attempt ${attempt}/${maxRetries} failed. ${reason}.`,
+        { attempt, maxRetries, ...serializeError(error) });
 
       if (isLastAttempt) {
-        throw new Error('Unable to connect to MongoDB', { cause: error });
+        throw Object.assign(new Error('Unable to connect to MongoDB', { cause: error }),
+          { code: 'MONGODB_STARTUP_FAILED' });
       }
 
       await wait(retryDelayMs, undefined, { signal });

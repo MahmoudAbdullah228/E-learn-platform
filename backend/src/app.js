@@ -13,6 +13,7 @@ import { healthRouter } from './modules/health/health.routes.js';
 import { docsRouter } from './modules/docs/docs.routes.js';
 import { createAuthService } from './modules/auth/auth.service.js';
 import { createSessionService } from './modules/auth/session.service.js';
+import { createLoginCodeService } from './modules/auth/loginCode.service.js';
 import { createPasswordResetService } from './modules/auth/passwordReset.service.js';
 import { createUsersRouter } from './modules/users/users.routes.js';
 import { createUsersService } from './modules/users/users.service.js';
@@ -58,8 +59,10 @@ import { createCatalogService } from './modules/catalog/catalog.service.js';
 import { createCheckoutRouter } from './modules/checkout/checkout.routes.js';
 import { createCheckoutService } from './modules/checkout/checkout.service.js';
 import { stripePaymentProvider } from './services/stripePayment.service.js';
+import { createPaymobPaymentProvider } from './services/paymobPayment.service.js';
+import { createPaymobPaymentsService } from './modules/payments/paymobPayments.service.js';
 import { createPaymentInboxService } from './modules/payments/paymentInbox.service.js';
-import { createPaymentWebhookRouter } from './modules/payments/payment.routes.js';
+import { createPaymentWebhookRouter, createPaymobWebhookRouter } from './modules/payments/payment.routes.js';
 import { createPaymentWebhookWorker } from './services/paymentWebhookWorker.service.js';
 import { createRefundRecoveryWorker } from './services/refundRecoveryWorker.service.js';
 import { createEarningsEligibilityWorker } from './services/earningsEligibilityWorker.service.js';
@@ -74,6 +77,10 @@ import { createLearningAccessService } from './modules/learningAccess/learningAc
 import { createLearningAccessRouter } from './modules/learningAccess/learningAccess.routes.js';
 import { createProgressService } from './modules/progress/progress.service.js';
 import { createProgressRouter } from './modules/progress/progress.routes.js';
+import { createLearningStreakRouter } from './modules/learningStreak/learningStreak.routes.js';
+import { createWishlistRouter } from './modules/wishlist/wishlist.routes.js';
+import { createWishlistService } from './modules/wishlist/wishlist.service.js';
+import { createLearningStreakService } from './modules/learningStreak/learningStreak.service.js';
 import { createAdminUsersRouter } from './modules/adminUsers/adminUsers.routes.js';
 import { createAdminUsersService } from './modules/adminUsers/adminUsers.service.js';
 import { createCourseRevisionsRouter, createRevisionReviewReadRouter } from './modules/courseRevisions/courseRevisions.routes.js';
@@ -83,6 +90,10 @@ import { createRefundService } from './modules/refunds/refund.service.js';
 import { createRefundRouters } from './modules/refunds/refund.routes.js';
 import { createPayoutRouter } from './modules/payouts/payout.routes.js';
 import { createInstructorFinanceRouter } from './modules/instructorFinance/instructorFinance.routes.js';
+import { createInstructorAnalyticsRouter } from './modules/instructorAnalytics/instructorAnalytics.routes.js';
+import { createInstructorAnalyticsService } from './modules/instructorAnalytics/instructorAnalytics.service.js';
+import { createInstructorCouponsRouter } from './modules/instructorCoupons/instructorCoupons.routes.js';
+import { createInstructorCouponsService } from './modules/instructorCoupons/instructorCoupons.service.js';
 import { createInstructorFinanceService } from './modules/instructorFinance/instructorFinance.service.js';
 import { createAdminFinanceRouter } from './modules/adminFinance/adminFinance.routes.js';
 import { createAdminFinanceService } from './modules/adminFinance/adminFinance.service.js';
@@ -91,18 +102,21 @@ import { createPayoutService } from './modules/payouts/payout.service.js';
 export function createApp({
   emailSender,
   rateLimitStoreFactory,
+  adminUsersService = createAdminUsersService(),
   instructorApplicationsService: injectedInstructorApplicationsService,
   instructorsService: injectedInstructorsService,
   videoProvider = muxVideoProvider,
   mediaProvider = cloudinaryMediaProvider,
   paymentProvider = stripePaymentProvider,
+  paymobProvider = createPaymobPaymentProvider(),
 } = {}) {
   const application = express();
   const authService = createAuthService({ emailSender: emailSender ?? emailService });
   const passwordResetService = createPasswordResetService({
     emailSender: emailSender ?? emailService,
   });
-  const sessionService = createSessionService();
+  const loginCodeService = createLoginCodeService({ emailSender: emailSender ?? emailService });
+  const sessionService = createSessionService({ loginCodeService });
   const usersService = createUsersService({ mediaProvider });
   const instructorApplicationsService = injectedInstructorApplicationsService
     ?? createInstructorApplicationsService();
@@ -121,11 +135,14 @@ export function createApp({
   application.locals.refundService = refundService;
   const refundRouters = createRefundRouters({ service: refundService, rateLimitStoreFactory });
   const courseReviewService = createCourseReviewService();
-  const checkoutService = createCheckoutService({ provider: paymentProvider,
+  const paymobPayments = createPaymobPaymentsService({ provider: paymobProvider });
+  const checkoutService = createCheckoutService({ provider: paymentProvider, paymob: paymobProvider,
+    reconcilePaymob: paymobPayments.reconcile,
     shutdownTimeoutMs: env.SHUTDOWN_TIMEOUT_MS });
   application.locals.checkoutService = checkoutService;
   const paymentInbox = createPaymentInboxService({ provider: paymentProvider });
   application.locals.paymentWebhookWorker = createPaymentWebhookWorker({ provider: paymentProvider,
+    paymobPayments: paymobProvider.available ? paymobPayments : undefined,
     shutdownTimeoutMs: env.SHUTDOWN_TIMEOUT_MS });
   application.locals.refundRecoveryWorker = createRefundRecoveryWorker({ provider: paymentProvider,
     shutdownTimeoutMs: env.SHUTDOWN_TIMEOUT_MS });
@@ -133,6 +150,7 @@ export function createApp({
   const deliveryHandlers = Object.freeze({
     email_verification: authService.deliverVerificationRequest,
     password_reset: passwordResetService.deliverResetRequest,
+    login_code: loginCodeService.deliverCode,
   });
   application.locals.authEmailWorker = createAuthEmailWorker({
     deliver: ({ purpose, ...request }) => {
@@ -152,12 +170,13 @@ export function createApp({
 
   application.disable('x-powered-by');
   application.set('trust proxy', env.TRUST_PROXY_HOPS);
-  application.use(['/api/v1/users/me/courses', '/api/v1/users/me/orders', '/api/v1/admin/orders',
+  application.use(['/api/v1/users/me/courses', '/api/v1/users/me/streak', '/api/v1/users/me/wishlist', '/api/v1/users/me/orders', '/api/v1/admin/orders',
     '/api/v1/courses/:courseId/enroll', '/api/v1/lessons', '/api/v1/admin/users',
     '/api/v1/admin/courses', '/api/v1/admin/refunds', '/api/v1/admin/payouts',
     '/api/v1/admin/instructors/:instructorId/settlement-preview', '/api/v1/instructor/finance',
     '/api/v1/instructor/sales', '/api/v1/instructor/earnings', '/api/v1/instructor/payouts',
-    '/api/v1/admin/dashboard', '/api/v1/admin/finance'], noStore);
+    '/api/v1/admin/dashboard', '/api/v1/admin/finance', '/api/v1/instructor/courses/:courseId/analytics',
+    '/api/v1/instructor/courses/:courseId/coupons', '/api/v1/courses/:courseId/checkout'], noStore);
   application.use(
     pinoHttp({
       logger,
@@ -182,8 +201,10 @@ export function createApp({
     createPaymentWebhookRouter({ inbox: paymentInbox }));
   application.use(express.json({ limit: '1mb' }));
 
+  application.use('/api/v1/webhooks/paymob', createPaymobWebhookRouter({ service: paymobPayments }));
+
   application.use('/api/v1/health', healthRouter);
-  application.use('/api/v1/admin/users', createAdminUsersRouter({ service: createAdminUsersService(),
+  application.use('/api/v1/admin/users', createAdminUsersRouter({ service: adminUsersService,
     rateLimitStoreFactory }));
   application.use('/api/v1', docsRouter);
   application.use(
@@ -192,10 +213,17 @@ export function createApp({
       authService,
       passwordResetService,
       sessionService,
+      loginCodeService,
       rateLimitStoreFactory,
     }),
   );
   application.use('/api/v1/admin/orders', refundRouters.requests);
+  application.use('/api/v1/users/me/streak', createLearningStreakRouter({
+    service: createLearningStreakService(), rateLimitStoreFactory,
+  }));
+  application.use('/api/v1/users/me/wishlist', createWishlistRouter({
+    service: createWishlistService({ mediaProvider }), rateLimitStoreFactory,
+  }));
   application.use('/api/v1/users/me/courses', createProgressRouter({ service: createProgressService(),
     rateLimitStoreFactory }));
   application.use(['/api/v1/users/me/courses', '/api/v1/users/me/orders', '/api/v1/admin/orders'],
@@ -235,6 +263,12 @@ export function createApp({
   }));
   application.use('/api/v1/admin/course-revisions', createRevisionReviewReadRouter(learningAccessService, rateLimitStoreFactory));
   application.use('/api/v1/instructor/courses/:courseId/revisions', createCourseRevisionsRouter({ videoProvider, mediaProvider, learningAccessService, rateLimitStoreFactory }));
+  application.use('/api/v1/instructor/courses', createInstructorAnalyticsRouter({
+    service: createInstructorAnalyticsService(), rateLimitStoreFactory,
+  }));
+  application.use('/api/v1/instructor/courses', createInstructorCouponsRouter({
+    service: createInstructorCouponsService(), rateLimitStoreFactory,
+  }));
   application.use('/api/v1/instructor/courses', createCoursesRouter({ coursesService }));
   application.use('/api/v1/instructor/courses', createInstructorCourseReviewRouter({
     reviewService: courseReviewService, rateLimitStoreFactory,

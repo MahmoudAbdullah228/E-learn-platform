@@ -24,6 +24,7 @@ export function createLibraryRouter({ enrollmentService }) {
   const controller = createEnrollmentController({ enrollmentService });
   router.use(authorize('student'));
   router.get('/', validateQuery(libraryQuerySchema), controller.list);
+  router.get('/:courseId/enrollment', validateParams(courseParamsSchema), controller.getStatus);
   router.get('/:courseId', validateParams(courseParamsSchema), controller.get);
   return router;
 }

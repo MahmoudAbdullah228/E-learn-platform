@@ -33,6 +33,9 @@ const emailSender = {
   async sendPasswordReset(message) {
     deliveredEmails.push({ ...message, purpose: 'password_reset' });
   },
+  async sendLoginCode(message) {
+    deliveredEmails.push({ ...message, purpose: 'login_code' });
+  },
 };
 const app = createApp({ emailSender });
 const protectedApp = express();
@@ -70,11 +73,78 @@ async function createVerifiedStudent() {
     .send({ token: deliveredEmails[0].token }).expect(200);
 }
 
+const codeRequestPath = '/api/v1/auth/login/code/request';
+const codeVerifyPath = '/api/v1/auth/login/code/verify';
+const studentEmail = 'student@example.com';
+
+async function requestStudentCode() {
+  await request(app).post(codeRequestPath).send({ email: studentEmail }).expect(202);
+  assert.equal(await app.locals.authEmailWorker.processNext(), true);
+  const message = deliveredEmails.at(-1);
+  assert.equal(message.purpose, 'login_code');
+  assert.match(message.code, /^\d{6}$/);
+  return message.code;
+}
+
 after(async () => {
   if (mongoose.connection.db) {
     await mongoose.connection.db.dropDatabase();
   }
   await disconnectDatabase();
+});
+
+test('a login code can open exactly one authenticated session even with simultaneous requests', async () => {
+  await createVerifiedStudent();
+  const code = await requestStudentCode();
+  const [first, second] = await Promise.all([
+    request(app).post(codeVerifyPath).send({ email: studentEmail, code }),
+    request(app).post(codeVerifyPath).send({ email: studentEmail, code }),
+  ]);
+  assert.deepEqual([first.status, second.status].sort(), [200, 401]);
+  const signedIn = first.status === 200 ? first : second;
+  assert.match(getRefreshCookie(signedIn), /HttpOnly/);
+  assert.equal(signedIn.headers['cache-control'], 'no-store');
+  assert.equal(signedIn.body.data.user.email, studentEmail);
+  await request(app).get('/api/v1/users/me').set('Authorization', `Bearer ${signedIn.body.data.accessToken}`).expect(200);
+  assert.equal(await RefreshSession.countDocuments(), 1);
+});
+
+test('a code stops working after five failures, expiry, or a token version change', async () => {
+  await createVerifiedStudent();
+  const code = await requestStudentCode();
+  const incorrect = code === '000000' ? '000001' : '000000';
+  await Promise.all(Array.from({ length: 5 }, () =>
+    request(app).post(codeVerifyPath).send({ email: studentEmail, code: incorrect }).expect(401)));
+  await request(app).post(codeVerifyPath).send({ email: studentEmail, code }).expect(401);
+
+  await User.updateOne({ email: studentEmail }, { $set: { 'loginCode.requestedAt': new Date(0) } });
+  const replacement = await requestStudentCode();
+  await User.updateOne({ email: studentEmail }, { $set: { 'loginCode.expiresAt': new Date(0) } });
+  await request(app).post(codeVerifyPath).send({ email: studentEmail, code: replacement }).expect(401);
+
+  await User.updateOne({ email: studentEmail }, { $set: { 'loginCode.requestedAt': new Date(0) } });
+  const latest = await requestStudentCode();
+  await User.updateOne({ email: studentEmail }, { $inc: { tokenVersion: 1 } });
+  await request(app).post(codeVerifyPath).send({ email: studentEmail, code: latest }).expect(401);
+  await request(app).post('/api/v1/auth/login')
+    .send({ email: studentEmail, password: validRegistration.password }).expect(200);
+});
+
+test('code requests do not disclose eligibility and emails respect the resend interval', async () => {
+  await createVerifiedStudent();
+  await requestStudentCode();
+  const repeat = await request(app).post(codeRequestPath).send({ email: studentEmail }).expect(202);
+  const unknown = await request(app).post(codeRequestPath).send({ email: 'unknown@example.com' }).expect(202);
+  assert.deepEqual(unknown.body, repeat.body);
+  await app.locals.authEmailWorker.processNext();
+  await app.locals.authEmailWorker.processNext();
+  assert.equal(deliveredEmails.filter(message => message.purpose === 'login_code').length, 1);
+
+  await User.updateOne({ email: studentEmail }, { $set: { roles: ['student', 'instructor'],
+    'loginCode.requestedAt': new Date(0) } });
+  await request(app).post(codeRequestPath).send({ email: studentEmail }).expect(202);
+  await app.locals.authEmailWorker.processNext();
+  assert.equal(deliveredEmails.filter(message => message.purpose === 'login_code').length, 1);
 });
 
 test('registration creates only a student and stores a bcrypt password hash', async () => {

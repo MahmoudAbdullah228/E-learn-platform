@@ -45,6 +45,12 @@ const videoProvider = {
   },
 };
 const mediaProvider = {
+  createVideoPlayback({ publicId }) {
+    assert.equal(publicId, 'elearn/demo/cloudinary-video');
+    mediaCalls += 1;
+    return { url: 'https://api.cloudinary.com/signed-video',
+      expiresAt: new Date(Date.now() + 900_000) };
+  },
   async createPrivateDownload() {
     mediaCalls += 1;
     await downloadHook?.();
@@ -127,6 +133,26 @@ test('only published preview videos allow anonymous access', async () => {
   await read(playbackPath(f)).expect(404);
   await read(playbackPath(f), f.student.token).expect(404);
   assert.equal(videoCalls, 2);
+});
+
+test('Cloudinary playback signs only authorized preview and enrolled requests', async () => {
+  const f = await fixture();
+  await Lesson.updateOne({ _id: f.lesson.id }, { $set: {
+    videoAssetId: null, cloudinaryVideoId: 'elearn/demo/cloudinary-video',
+  } });
+
+  await read(playbackPath(f)).expect(403);
+  assert.equal(mediaCalls, 0);
+  const enrolled = await read(playbackPath(f), f.student.token).expect(200);
+  assert.equal(enrolled.headers['cache-control'], 'no-store');
+  assert.equal(enrolled.body.data.provider, 'cloudinary');
+  assert.equal(enrolled.body.data.url, 'https://api.cloudinary.com/signed-video');
+  assert.ok(Date.parse(enrolled.body.data.expiresAt) > Date.now());
+
+  await Lesson.updateOne({ _id: f.lesson.id }, { $set: { isPreview: true } });
+  await read(playbackPath(f)).expect(200);
+  assert.equal(mediaCalls, 2);
+  assert.equal(videoCalls, 0);
 });
 
 test('invalid or empty supplied bearer credentials never fall back to anonymous preview', async () => {

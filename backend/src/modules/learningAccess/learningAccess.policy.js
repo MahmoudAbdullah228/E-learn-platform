@@ -40,12 +40,13 @@ export async function resolveLearningAccess({ lessonId, auth, assetId, revisionI
         ...(courseId ? { courseId } : {}) }).lean());
       if (!candidate) throw notFound();
       course = await read(Course.findById(candidate.courseId).lean());
-      lesson = await read(RevisionLesson.findOne({ revisionId, logicalId: lessonId }).select('+videoAssetId').lean());
+      lesson = await read(RevisionLesson.findOne({ revisionId, logicalId: lessonId })
+        .select('+videoAssetId +cloudinaryVideoId').lean());
       const allowed = courseId ? user?.roles.includes('instructor') && user.instructorStatus === 'approved'
         && String(course?.instructorId) === auth.userId : user?.roles.includes('admin');
       if (!allowed || !lesson || !course) throw notFound();
     } else {
-      lesson = await read(Lesson.findById(lessonId).select('+videoAssetId').lean());
+      lesson = await read(Lesson.findById(lessonId).select('+videoAssetId +cloudinaryVideoId').lean());
       const section = lesson && await read(Section.findById(lesson.sectionId).lean());
       course = section && await read(Course.findById(section.courseId).lean());
     }
@@ -72,7 +73,7 @@ export async function resolveLearningAccess({ lessonId, auth, assetId, revisionI
       const deleted = lesson.videoAssetId && await read(VideoAssetState.exists({
         _id: lesson.videoAssetId, deletedAt: { $ne: null },
       }));
-      if (lesson.videoStatus !== 'ready' || !lesson.videoAssetId || deleted) {
+      if (lesson.videoStatus !== 'ready' || (!lesson.videoAssetId && !lesson.cloudinaryVideoId) || deleted) {
         throw new ApiError(409, 'VIDEO_NOT_READY', 'The lesson video is unavailable or not ready');
       }
       return { lesson, course };

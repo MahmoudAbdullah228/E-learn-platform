@@ -29,7 +29,7 @@ import { FinancialHold } from './src/models/FinancialHold.js';
 import { AdminAuditEvent } from './src/models/AdminAuditEvent.js';
 import { AdminSecurityState } from './src/models/AdminSecurityState.js';
 import { User } from './src/models/User.js';
-import { logger, serializeError } from './src/config/logger.js';
+import { logger, logStartup, serializeError } from './src/config/logger.js';
 import { closeHttpServer } from './src/services/shutdown.service.js';
 import { startHttpServer } from './src/services/startup.service.js';
 
@@ -56,12 +56,18 @@ async function startServer() {
     signal: startupController.signal,
     disconnectDatabase,
     isShuttingDown: () => isShuttingDown,
-    listen: () =>
-      app.listen(env.PORT, () => {
-        logger.info({ port: env.PORT }, 'API server listening');
-      }),
+    listen: () => new Promise((resolve, reject) => {
+      const server = app.listen(env.PORT, error => {
+        if (error) {
+          reject(error);
+          return;
+        }
+        resolve(server);
+      });
+    }),
   });
   if (httpServer && !isShuttingDown) {
+    logStartup('info', `API ready at http://localhost:${env.PORT}/api/v1`, { port: env.PORT });
     app.locals.authEmailWorker.start();
     app.locals.videoCleanupWorker.start();
     app.locals.mediaCleanupWorker.start();
@@ -119,6 +125,11 @@ process.once('uncaughtException', (error) => {
 });
 
 startServer().catch((error) => {
-  logger.fatal(serializeError(error), 'API startup failed');
+  const message = error.code === 'MONGODB_STARTUP_FAILED'
+    ? 'API did not start because MongoDB is unavailable.'
+    : error.code === 'EADDRINUSE'
+      ? `API could not start because port ${env.PORT} is already in use.`
+      : 'API startup failed.';
+  logStartup('fatal', message, serializeError(error));
   void shutdown('startupFailure', 1);
 });

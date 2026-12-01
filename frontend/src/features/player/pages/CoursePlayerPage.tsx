@@ -7,6 +7,7 @@ import {
 import { Card, Tabs } from 'antd';
 import { lazy, Suspense, useEffect, useMemo, useRef } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import {
   CurriculumSection,
   DashboardButton,
@@ -17,7 +18,7 @@ import {
   useDashboardNotify,
 } from '@/components/dashboard';
 import { useGetLessonPlaybackQuery } from '@/features/catalog/catalogApi';
-import { useGetMyLearningCourseQuery, type LearningLessonDto } from '@/features/library/libraryApi';
+import { libraryApi, useGetMyLearningCourseQuery, type LearningLessonDto } from '@/features/library/libraryApi';
 import {
   useLazyGetAttachmentDownloadUrlQuery,
   useSetLastLessonMutation,
@@ -34,9 +35,11 @@ const MuxVideoPlayer = lazy(() =>
 export default function CoursePlayerPage() {
   const { courseId = '', lessonId = '' } = useParams();
   const navigate = useNavigate();
+  const dispatch = useAppDispatch();
+  const watermark = useAppSelector(state => state.auth.user?.email);
   const { message } = useDashboardNotify();
 
-  const { data, isLoading, isError, error, refetch } = useGetMyLearningCourseQuery(
+  const { currentData: data, isFetching, isError, error, refetch } = useGetMyLearningCourseQuery(
     courseId,
     { skip: !courseId },
   );
@@ -48,6 +51,7 @@ export default function CoursePlayerPage() {
   const [setLastLesson] = useSetLastLessonMutation();
 
   const lastTrackedLessonRef = useRef<string | null>(null);
+  const savingLessonsRef = useRef(new Set<string>());
 
   const payload = data?.data;
 
@@ -65,7 +69,7 @@ export default function CoursePlayerPage() {
 
   const canFetchPlayback = Boolean(activeLesson && activeLesson.videoStatus === 'ready');
   const {
-    data: playbackRes,
+    currentData: playbackRes,
     isFetching: isPlaybackFetching,
     isError: isPlaybackError,
     error: playbackQueryError,
@@ -82,7 +86,7 @@ export default function CoursePlayerPage() {
     }
   }, [activeLesson, courseId, setLastLesson]);
 
-  if (isLoading) {
+  if (isFetching && !payload) {
     return <DashboardSkeleton rows={8} />;
   }
 
@@ -135,16 +139,28 @@ export default function CoursePlayerPage() {
     return parsed.message;
   })();
 
-  const handleToggleComplete = async () => {
+  const saveCompletion = async (completed: boolean) => {
+    const lessonId = activeLesson.id;
+    if (savingLessonsRef.current.has(lessonId) || activeLesson.completed === completed) return;
+    savingLessonsRef.current.add(lessonId);
     try {
-      await setCompletion({
+      const { data: updated } = await setCompletion({
         courseId: course.id,
-        lessonId: activeLesson.id,
-        completed: !activeLesson.completed,
+        lessonId,
+        completed,
       }).unwrap();
-      void message.success(
-        activeLesson.completed ? 'Lesson marked incomplete.' : 'Lesson completed!',
-      );
+      dispatch(libraryApi.util.updateQueryData('getMyLearningCourse', course.id, (draft) => {
+        draft.data.progress = updated.progress;
+        draft.data.enrollment = updated.enrollment;
+        for (const section of draft.data.course.sections) {
+          const lesson = section.lessons.find(item => item.id === lessonId);
+          if (!lesson) continue;
+          lesson.completed = updated.lessonProgress.completed;
+          lesson.completedAt = updated.lessonProgress.completedAt;
+          break;
+        }
+      }));
+      void message.success(completed ? 'Lesson completed!' : 'Lesson marked incomplete.');
     } catch (err) {
       const parsed = parseApiError(err);
       void message.error(
@@ -152,6 +168,8 @@ export default function CoursePlayerPage() {
           ? `Too many updates. Please wait ${parsed.retryAfterSeconds}s.`
           : parsed.message,
       );
+    } finally {
+      savingLessonsRef.current.delete(lessonId);
     }
   };
 
@@ -194,7 +212,7 @@ export default function CoursePlayerPage() {
           variant={activeLesson.completed ? 'outline' : 'primary'}
           loading={isTogglingCompletion}
           icon={activeLesson.completed ? <CheckCircleFilled /> : undefined}
-          onClick={handleToggleComplete}
+          onClick={() => void saveCompletion(!activeLesson.completed)}
         >
           {activeLesson.completed ? 'Completed' : 'Mark as Complete'}
         </DashboardButton>
@@ -203,7 +221,7 @@ export default function CoursePlayerPage() {
       {/* Main grid: Video + tabs left, curriculum sidebar right */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-lg items-start">
         <div className="lg:col-span-2 space-y-lg">
-          {isPlaybackFetching ? (
+          {isPlaybackFetching && !playbackCreds ? (
             <div className="aspect-video w-full rounded-lg bg-video-black flex items-center justify-center text-on-primary text-[14px]">
               Loading video…
             </div>
@@ -224,10 +242,11 @@ export default function CoursePlayerPage() {
               }
             >
               <MuxVideoPlayer
-                playbackId={playbackCreds.playbackId}
-                token={playbackCreds.token}
-                expiresAt={playbackCreds.expiresAt}
+                watermark={watermark}
+                key={activeLesson.id}
+                {...playbackCreds}
                 title={activeLesson.title}
+                onEnded={() => void saveCompletion(true)}
                 onRenewToken={() => void refetchPlayback()}
               />
             </Suspense>

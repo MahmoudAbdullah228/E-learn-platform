@@ -8,6 +8,8 @@ export interface AdminUserDto {
   roles: UserRole[];
   status: AccountStatus;
   instructorStatus: string;
+  emailVerified: boolean;
+  adminAccessProtected: boolean;
   revision: number;
   createdAt?: string;
   updatedAt?: string;
@@ -63,6 +65,7 @@ export const adminUsersAndFinanceApi = baseApi.injectEndpoints({
     listAdminUsers: builder.query<
       ApiSuccessEnvelope<{
         users: AdminUserDto[];
+        permissions: { manageAdmins: boolean };
         pagination: { hasMore: boolean; nextCursor: string | null };
       }>,
       {
@@ -104,6 +107,17 @@ export const adminUsersAndFinanceApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ['AdminUser', 'Finance'],
     }),
+    changeAdminUserAccess: builder.mutation<
+      ApiSuccessEnvelope<{ user: AdminUserDto; changed: boolean }>,
+      { userId: string; grant: boolean; reason: string; expectedRevision: number; password: string }
+    >({
+      query: ({ userId, ...body }) => ({
+        url: `/admin/users/${encodeURIComponent(userId)}/admin-access`,
+        method: 'PATCH',
+        body,
+      }),
+      invalidatesTags: result => result?.data.changed ? ['AdminUser', 'Finance'] : [],
+    }),
     getAdminDashboard: builder.query<
       ApiSuccessEnvelope<AdminDashboardDto>,
       { currency?: 'EGP'; from?: string; to?: string } | void
@@ -141,6 +155,7 @@ export const adminUsersAndFinanceApi = baseApi.injectEndpoints({
 export const {
   useListAdminUsersQuery,
   useChangeAdminUserStatusMutation,
+  useChangeAdminUserAccessMutation,
   useGetAdminDashboardQuery,
   useGetAdminFinanceSummaryQuery,
 } = adminUsersAndFinanceApi;

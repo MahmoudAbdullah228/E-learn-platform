@@ -21,7 +21,7 @@ function abortable(operation, signal) {
   });
 }
 
-export function createPaymentWebhookWorker({ provider, clock = () => new Date(),
+export function createPaymentWebhookWorker({ provider, paymobPayments, clock = () => new Date(),
   fulfillment = createPaymentFulfillmentService({ clock }), refundFulfillment = createRefundFulfillmentService({ clock }),
   shutdownTimeoutMs = 10_000 } = {}) {
   let timer;
@@ -33,16 +33,19 @@ export function createPaymentWebhookWorker({ provider, clock = () => new Date(),
     if (signal.aborted) return false;
     const now = clock();
     const leaseId = randomUUID();
-    const job = await WebhookEvent.findOneAndUpdate({ provider: 'stripe',
+    const job = await WebhookEvent.findOneAndUpdate({ provider: { $in: paymobPayments ? ['stripe', 'paymob'] : ['stripe'] },
       status: { $in: ['pending', 'processing'] }, attempts: { $lt: maxAttempts },
       availableAt: { $lte: now },
       $or: [{ leaseUntil: null }, { leaseUntil: { $lte: now } }],
     }, { $set: { status: 'processing', leaseId, leaseUntil: new Date(now.getTime() + leaseMs) } },
     { returnDocument: 'after', sort: { availableAt: 1, _id: 1 },
       writeConcern: { w: 'majority' } }).select('+payload +leaseId');
-    if (!job || signal.aborted) return false;
+    if (signal.aborted) return false;
+    if (!job) return paymobPayments?.recoverNext?.(signal) ?? false;
     try {
-      if (job.payload.kind === 'refund') {
+      if (job.provider === 'paymob') {
+        await paymobPayments.fulfill({ job, signal });
+      } else if (job.payload.kind === 'refund') {
         const current = await abortable(() => provider.retrieveRefundObservation({ providerRefundId: job.payload.providerRefundId,
           paymentIntentId: job.payload.paymentIntentId }, { signal }), signal);
         signal.throwIfAborted(); await refundFulfillment.fulfill({ job, current, signal });
@@ -88,7 +91,7 @@ export function createPaymentWebhookWorker({ provider, clock = () => new Date(),
         void (async () => {
           for (let count = 0; count < 10 && await processNext(); count += 1) { /* bounded drain */ }
         })().catch(error => logger.error(serializeError(error), 'Payment inbox worker failed'));
-      }, 5000);
+      }, 2000);
       timer.unref();
     },
     async stop() {

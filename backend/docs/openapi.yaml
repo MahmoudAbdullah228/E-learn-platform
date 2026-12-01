@@ -1775,7 +1775,7 @@ paths:
         '403': { $ref: '#/components/responses/ForbiddenError' }
         '404': { $ref: '#/components/responses/NotFoundError' }
         '409':
-          description: STATE_CONFLICT, SELF_SUSPENSION_NOT_ALLOWED, LAST_ACTIVE_ADMIN, or SECURITY_STATE_REQUIRES_REVIEW
+          description: STATE_CONFLICT, SELF_SUSPENSION_NOT_ALLOWED, ADMIN_MANAGER_PROTECTED, LAST_ACTIVE_ADMIN, or SECURITY_STATE_REQUIRES_REVIEW
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ErrorResponse' }
@@ -1791,6 +1791,37 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ErrorResponse' }
+  /admin/users/{userId}/admin-access:
+    patch:
+      operationId: changeAdminUserAccess
+      tags: [Admin users]
+      summary: Grant or revoke the administrator role
+      description: A configured admin manager must confirm their current password. Grants require an active, verified target. Real changes preserve the other roles, revoke the target's sessions, and write an audit event. Configured managers are protected from removal. Use the latest user revision.
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/AdminUserId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminUserAccessInput' }
+      responses:
+        '200':
+          description: Committed role change or matching-revision no-op
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminUserAccessResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/UnauthorizedError' }
+        '403': { $ref: '#/components/responses/ForbiddenError' }
+        '404': { $ref: '#/components/responses/NotFoundError' }
+        '409':
+          description: State conflict, ineligible target, or protected administrator
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '429': { $ref: '#/components/responses/RateLimitError' }
   /users/me/courses/{courseId}/lessons/{lessonId}/progress:
     put:
       operationId: setLessonCompletion
@@ -1820,6 +1851,7 @@ paths:
               required: [completed]
               properties:
                 completed: { type: boolean }
+                timezone: { type: string, maxLength: 100, description: Optional IANA timezone for the student's study calendar }
       responses:
         '200':
           description: Current lesson and course progress saved atomically
@@ -1944,12 +1976,42 @@ paths:
         '409': { $ref: '#/components/responses/ConflictError' }
         '429': { $ref: '#/components/responses/RateLimitError' }
         '503': { $ref: '#/components/responses/ServiceUnavailableError' }
+  /courses/checkout/payment-methods:
+    get:
+      operationId: getCheckoutPaymentMethods
+      tags: [Checkout]
+      summary: List the payment routes and their current availability
+      responses:
+        '200':
+          description: Available test payment routes
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [methods]
+                    properties:
+                      methods:
+                        type: array
+                        items:
+                          type: object
+                          required: [market, provider, available]
+                          properties:
+                            market: { type: string, enum: [egypt, international] }
+                            provider: { type: string, enum: [paymob, stripe] }
+                            available: { type: boolean }
   /courses/{courseId}/checkout:
     post:
       operationId: checkoutCourse
-      summary: Create or resume Stripe Test checkout for a published paid course
+      summary: Create or resume a Test Mode checkout for a published paid course
       description: |
         Requires an active verified student. Owners cannot buy their own courses.
+        Select egypt for Paymob Test or international for Stripe Test. Existing clients that omit the
+        selection use Stripe. An open checkout stays attached to its original provider.
+        Paymob requires an Egyptian mobile number, and is unavailable in production or while automatic refund processing is enabled.
         Do not send price, commission, provider IDs, or return URLs. Repeated requests
         reuse the same server-owned order and Checkout session. A 409 PAYMENT_PENDING
         means an attempt is being prepared or awaiting payment confirmation.
@@ -1969,6 +2031,7 @@ paths:
         Independent admin/legal/security/legacy revocations return 409 ENROLLMENT_REVOKED.
         If an independent block is imposed after reservation, genuine payment is accounted
         while that block remains. No client reactivation/source/replacement fields are accepted.
+        Coupon checkout requires the server-quoted amount as a check and independently validates the code, usage limit, and first-purchase eligibility.
       tags: [Checkout]
       security: [{ bearerAuth: [] }]
       parameters: [{ $ref: '#/components/parameters/CourseId' }]
@@ -1976,7 +2039,15 @@ paths:
         required: false
         content:
           application/json:
-            schema: { type: object, additionalProperties: false }
+            schema:
+              type: object
+              additionalProperties: false
+              dependentRequired: { couponCode: [expectedAmountMinor], expectedAmountMinor: [couponCode] }
+              properties:
+                couponCode: { type: string, minLength: 3, maxLength: 24 }
+                expectedAmountMinor: { type: integer, minimum: 1 }
+                paymentMarket: { type: string, enum: [egypt, international] }
+                phoneNumber: { type: string, pattern: '^(?:\+20|0)1[0125]\d{8}$' }
       responses:
         '201':
           description: New order and hosted checkout
@@ -1997,6 +2068,41 @@ paths:
         '409': { $ref: '#/components/responses/ConflictError' }
         '429': { $ref: '#/components/responses/RateLimitError' }
         '503': { $ref: '#/components/responses/ServiceUnavailableError' }
+  /courses/{courseId}/checkout/coupon:
+    post:
+      operationId: quoteInstructorCoupon
+      summary: Quote a coupon on the student's first paid purchase
+      tags: [Checkout]
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/CourseId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [code]
+              properties:
+                code: { type: string, minLength: 3, maxLength: 24 }
+      responses:
+        '200':
+          description: Current quote. A quote has no reservation effect.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      quote: { $ref: '#/components/schemas/CouponQuote' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/UnauthorizedError' }
+        '403': { $ref: '#/components/responses/ForbiddenError' }
+        '404': { $ref: '#/components/responses/NotFoundError' }
+        '409': { $ref: '#/components/responses/ConflictError' }
+        '429': { $ref: '#/components/responses/RateLimitError' }
   /courses:
     get:
       operationId: listPublishedCourses
@@ -2459,6 +2565,79 @@ paths:
           $ref: '#/components/responses/ForbiddenError'
         '429':
           $ref: '#/components/responses/RateLimitError'
+  /auth/login/code/request:
+    post:
+      operationId: requestLoginCode
+      summary: Request a student sign-in code by email
+      description: Returns the same response for any valid email address. Delivery is queued for eligible, verified student accounts. The resend interval is 60 seconds.
+      tags: [Auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email]
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+      responses:
+        '202':
+          description: Sign-in request accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, message]
+                properties:
+                  data:
+                    type: object
+                    required: [resendAfterSeconds]
+                    properties:
+                      resendAfterSeconds: { type: integer, example: 60 }
+                  message: { type: string }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '429':
+          $ref: '#/components/responses/RateLimitError'
+  /auth/login/code/verify:
+    post:
+      operationId: verifyLoginCode
+      summary: Sign in with a student email code
+      description: Each code expires after five minutes and allows up to five attempts. A successfully verified code can only be used once.
+      tags: [Auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, code]
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+                code: { type: string, pattern: '^[0-9]{6}$', example: '093216' }
+      responses:
+        '200':
+          description: Access token returned and refresh token set in an HttpOnly cookie
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '429':
+          $ref: '#/components/responses/RateLimitError'
   /auth/refresh:
     post:
       operationId: refreshSession
@@ -2590,6 +2769,51 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         '429':
           $ref: '#/components/responses/RateLimitError'
+  /users/me/streak:
+    get:
+      operationId: getLearningStreak
+      summary: Read the student's study streak and daily goal
+      tags: [Users]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: timezone, in: query, schema: { type: string, maxLength: 100 }, description: Optional IANA timezone }
+      responses:
+        '200':
+          description: Streak and daily goal
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LearningStreakResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/UnauthorizedError' }
+        '403': { $ref: '#/components/responses/ForbiddenError' }
+        '429': { $ref: '#/components/responses/RateLimitError' }
+    patch:
+      operationId: updateDailyStudyGoal
+      summary: Set the student's daily study goal
+      tags: [Users]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: timezone, in: query, schema: { type: string, maxLength: 100 }, description: Optional IANA timezone }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [dailyGoalMinutes]
+              properties:
+                dailyGoalMinutes: { type: integer, enum: [15, 30, 45, 60] }
+      responses:
+        '200':
+          description: Streak with updated daily goal
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LearningStreakResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/UnauthorizedError' }
+        '403': { $ref: '#/components/responses/ForbiddenError' }
+        '429': { $ref: '#/components/responses/RateLimitError' }
   /users/me:
     get:
       operationId: getCurrentUserProfile
@@ -3001,6 +3225,95 @@ paths:
           $ref: '#/components/responses/NotFoundError'
         '409':
           $ref: '#/components/responses/ConflictError'
+  /instructor/courses/{courseId}/coupons:
+    get:
+      operationId: listInstructorCoupons
+      summary: List the instructor's coupons for a course
+      tags: [Instructor courses]
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/CourseId' }]
+      responses:
+        '200':
+          description: Course coupons
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      coupons: { type: array, items: { $ref: '#/components/schemas/InstructorCoupon' } }
+        '401': { $ref: '#/components/responses/UnauthorizedError' }
+        '403': { $ref: '#/components/responses/ForbiddenError' }
+        '404': { $ref: '#/components/responses/NotFoundError' }
+    post:
+      operationId: createInstructorCoupon
+      summary: Create a 5% first-purchase coupon with an 85% instructor share
+      tags: [Instructor courses]
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/CourseId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [code, expiresAt, maxUses]
+              properties:
+                code: { type: string, minLength: 3, maxLength: 24 }
+                expiresAt: { type: string, format: date-time }
+                maxUses: { type: integer, minimum: 1, maximum: 10000 }
+      responses:
+        '201': { $ref: '#/components/responses/InstructorCouponResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/UnauthorizedError' }
+        '403': { $ref: '#/components/responses/ForbiddenError' }
+        '404': { $ref: '#/components/responses/NotFoundError' }
+        '409': { $ref: '#/components/responses/ConflictError' }
+  /instructor/courses/{courseId}/coupons/{couponId}:
+    patch:
+      operationId: disableInstructorCoupon
+      summary: Disable a coupon for new reservations
+      tags: [Instructor courses]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/CourseId'
+        - { name: couponId, in: path, required: true, schema: { type: string, pattern: '^[a-fA-F0-9]{24}$' } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false }
+      responses:
+        '200': { $ref: '#/components/responses/InstructorCouponResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/UnauthorizedError' }
+        '403': { $ref: '#/components/responses/ForbiddenError' }
+        '404': { $ref: '#/components/responses/NotFoundError' }
+  /instructor/courses/{courseId}/analytics:
+    get:
+      operationId: getInstructorCourseAnalytics
+      summary: Read aggregate learning analytics for a published course owned by the instructor
+      tags: [Instructor courses]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema: { type: string, pattern: '^[a-fA-F0-9]{24}$' }
+      responses:
+        '200':
+          description: Course and lesson completion aggregates
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InstructorCourseAnalyticsResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/UnauthorizedError' }
+        '403': { $ref: '#/components/responses/ForbiddenError' }
+        '404': { $ref: '#/components/responses/NotFoundError' }
+        '429': { $ref: '#/components/responses/RateLimitError' }
   /instructor/courses/{courseId}/sections:
     parameters:
       - $ref: '#/components/parameters/CourseId'
@@ -3334,6 +3647,19 @@ paths:
           $ref: '#/components/responses/PayloadTooLargeError'
         '503':
           $ref: '#/components/responses/ServiceUnavailableError'
+  /webhooks/paymob:
+    post:
+      operationId: receivePaymobTestWebhook
+      tags: [Checkout]
+      summary: Accept a Paymob Test Mode transaction notification
+      description: A valid SHA-512 HMAC is required for transaction notifications. The worker matches the signed Paymob order, amount and currency before opening access. Browser redirects do not authorize enrollment.
+      parameters:
+        - { name: hmac, in: query, schema: { type: string, pattern: '^[a-fA-F0-9]{128}$' } }
+      responses:
+        '200': { description: Callback accepted }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '409': { $ref: '#/components/responses/ConflictError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailableError' }
   /webhooks/stripe:
     post:
       operationId: receiveStripeWebhook
@@ -3469,6 +3795,82 @@ paths:
         '409': { $ref: '#/components/responses/ConflictError' }
         '429': { $ref: '#/components/responses/RateLimitError' }
         '503': { $ref: '#/components/responses/ServiceUnavailableError' }
+  /users/me/wishlist:
+    get:
+      operationId: listSavedCourses
+      summary: List the student's saved courses in most-recently-saved order
+      description: Unavailable courses remain removable and return null for course details.
+      tags: [Users]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1, maximum: 1000000, default: 1 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 12 } }
+      responses:
+        '200':
+          description: Saved courses and pagination
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SavedCoursesResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/UnauthorizedError' }
+        '403': { $ref: '#/components/responses/ForbiddenError' }
+        '429': { $ref: '#/components/responses/RateLimitError' }
+  /users/me/wishlist/status:
+    get:
+      operationId: getSavedCourseStatus
+      summary: Check the signed-in student's saved state for a batch of courses
+      tags: [Users]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: courseIds
+          in: query
+          required: true
+          style: form
+          explode: false
+          schema: { type: array, minItems: 1, maxItems: 100, items: { type: string, pattern: '^[a-fA-F0-9]{24}$' } }
+      responses:
+        '200':
+          description: Matching saved course identifiers
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [savedCourseIds]
+                    properties:
+                      savedCourseIds: { type: array, items: { type: string } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/UnauthorizedError' }
+        '403': { $ref: '#/components/responses/ForbiddenError' }
+        '429': { $ref: '#/components/responses/RateLimitError' }
+  /users/me/wishlist/{courseId}:
+    parameters: [{ $ref: '#/components/parameters/CourseId' }]
+    put:
+      operationId: saveCourse
+      summary: Save a public course for the signed-in student
+      tags: [Users]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/SavedCourseStateResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/UnauthorizedError' }
+        '403': { $ref: '#/components/responses/ForbiddenError' }
+        '404': { $ref: '#/components/responses/NotFoundError' }
+        '429': { $ref: '#/components/responses/RateLimitError' }
+    delete:
+      operationId: removeSavedCourse
+      summary: Remove a course from the student's wishlist
+      tags: [Users]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/SavedCourseStateResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/UnauthorizedError' }
+        '403': { $ref: '#/components/responses/ForbiddenError' }
+        '429': { $ref: '#/components/responses/RateLimitError' }
   /users/me/courses:
     get:
       operationId: listMyLibrary
@@ -3500,6 +3902,33 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/LibraryResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/UnauthorizedError' }
+        '403': { $ref: '#/components/responses/ForbiddenError' }
+        '429': { $ref: '#/components/responses/RateLimitError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailableError' }
+  /users/me/courses/{courseId}/enrollment:
+    get:
+      operationId: getMyCourseEnrollmentStatus
+      tags: [Learning library]
+      summary: Check whether the current student has an active enrollment for a course
+      description: Shared private-read quota and Cache-Control no-store apply.
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/CourseId' }]
+      responses:
+        '200':
+          description: Active enrollment status for the current student
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [enrolled]
+                    properties:
+                      enrolled: { type: boolean }
         '400': { $ref: '#/components/responses/ValidationError' }
         '401': { $ref: '#/components/responses/UnauthorizedError' }
         '403': { $ref: '#/components/responses/ForbiddenError' }
@@ -3720,6 +4149,31 @@ components:
       in: cookie
       name: refresh_token
   responses:
+    SavedCourseStateResponse:
+      description: Current saved state for the course
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data]
+            properties:
+              data:
+                type: object
+                required: [courseId, saved]
+                properties:
+                  courseId: { type: string }
+                  saved: { type: boolean }
+    InstructorCouponResponse:
+      description: Course coupon
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              data:
+                type: object
+                properties:
+                  coupon: { $ref: '#/components/schemas/InstructorCoupon' }
     PayoutCommandReceipt:
       description: Original accepted result, also returned on an identical retry. GET the payout for its current state.
       content:
@@ -4378,7 +4832,7 @@ components:
     AdminUser:
       type: object
       additionalProperties: false
-      required: [id, name, email, roles, status, instructorStatus, revision]
+      required: [id, name, email, roles, status, instructorStatus, emailVerified, adminAccessProtected, revision]
       properties:
         id: { type: string, pattern: '^[a-f0-9]{24}$' }
         name: { type: string }
@@ -4386,6 +4840,8 @@ components:
         roles: { type: array, items: { type: string, enum: [student, instructor, admin] } }
         status: { type: string, enum: [active, suspended] }
         instructorStatus: { type: string, enum: [none, pending, approved, rejected] }
+        emailVerified: { type: boolean }
+        adminAccessProtected: { type: boolean }
         revision: { type: integer, minimum: 0, maximum: 9007199254740991 }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
@@ -4401,6 +4857,28 @@ components:
           maxLength: 500
           description: Trimmed plain text; control and Unicode format characters are rejected before trimming
         expectedRevision: { type: integer, minimum: 0, maximum: 9007199254740991 }
+    AdminUserAccessInput:
+      type: object
+      additionalProperties: false
+      required: [grant, reason, expectedRevision, password]
+      properties:
+        grant: { type: boolean }
+        reason: { type: string, minLength: 10, maxLength: 500 }
+        expectedRevision: { type: integer, minimum: 0, maximum: 9007199254740991 }
+        password: { type: string, format: password, minLength: 1, maxLength: 72, writeOnly: true }
+    AdminUserAccessResponse:
+      type: object
+      additionalProperties: false
+      required: [data, message]
+      properties:
+        message: { type: string }
+        data:
+          type: object
+          additionalProperties: false
+          required: [user, changed]
+          properties:
+            user: { $ref: '#/components/schemas/AdminUser' }
+            changed: { type: boolean }
     AdminUserResponse:
       type: object
       additionalProperties: false
@@ -4432,9 +4910,15 @@ components:
         data:
           type: object
           additionalProperties: false
-          required: [users, pagination]
+          required: [users, permissions, pagination]
           properties:
             users: { type: array, maxItems: 100, items: { $ref: '#/components/schemas/AdminUser' } }
+            permissions:
+              type: object
+              additionalProperties: false
+              required: [manageAdmins]
+              properties:
+                manageAdmins: { type: boolean }
             pagination:
               type: object
               additionalProperties: false
@@ -4442,13 +4926,56 @@ components:
               properties:
                 nextCursor: { type: [string, 'null'], maxLength: 1024 }
                 hasMore: { type: boolean }
+    LearningStreak:
+      type: object
+      additionalProperties: false
+      required: [studyDate, timezone, currentStreakDays, longestStreakDays, completedToday, streakAtRisk, dailyGoalMinutes, todayCompletedLessons, rewards]
+      properties:
+        studyDate: { type: string, format: date, description: Current calendar date in the effective study timezone }
+        timezone: { type: string, description: Effective IANA study timezone. Defaults to Africa/Cairo before a timezone is recorded. }
+        currentStreakDays: { type: integer, minimum: 0 }
+        longestStreakDays: { type: integer, minimum: 0 }
+        completedToday: { type: boolean }
+        streakAtRisk: { type: boolean, description: The student has an active streak and has yet to finish a new lesson today }
+        dailyGoalMinutes: { type: integer, enum: [15, 30, 45, 60] }
+        todayCompletedLessons: { type: integer, minimum: 0 }
+        rewards:
+          type: object
+          additionalProperties: false
+          required: [freezesAvailable, lastFrozenDate, earnedMilestones]
+          properties:
+            freezesAvailable: { type: integer, minimum: 0, maximum: 2, description: Balance after applying any missed days }
+            lastFrozenDate: { type: [string, 'null'], format: date, description: Latest missed study date protected by a freeze }
+            earnedMilestones:
+              type: array
+              maxItems: 4
+              items:
+                type: object
+                additionalProperties: false
+                required: [days, earnedOn]
+                properties:
+                  days: { type: integer, enum: [3, 7, 14, 30] }
+                  earnedOn: { type: [string, 'null'], format: date, description: Study date earned or null for a historical milestone with no recorded award date }
+    LearningStreakResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [streak]
+          properties:
+            streak: { $ref: '#/components/schemas/LearningStreak' }
     ProgressSummary:
       type: object
       additionalProperties: false
-      required: [totalLessons, completedLessons, percentage, completedAt]
+      required: [totalLessons, completedLessons, percentage, completedAt, totalDurationSeconds, remainingDurationSeconds]
       properties:
         totalLessons: { type: integer, minimum: 0 }
         completedLessons: { type: integer, minimum: 0 }
+        totalDurationSeconds: { type: [integer, 'null'], minimum: 0, description: Current curriculum duration with 600 seconds per lesson of unknown duration. Null if outside the safe integer range }
+        remainingDurationSeconds: { type: [integer, 'null'], minimum: 0, description: Estimated duration of incomplete lessons in the current curriculum. Null if outside the safe integer range }
         percentage: { type: number, minimum: 0, maximum: 100 }
         completedAt:
           type: [string, 'null']
@@ -4470,11 +4997,12 @@ components:
         data:
           type: object
           additionalProperties: false
-          required: [enrollment, progress, lessonProgress]
+          required: [enrollment, progress, lessonProgress, streak]
           properties:
             enrollment: { $ref: '#/components/schemas/Enrollment' }
             progress: { $ref: '#/components/schemas/ProgressSummary' }
             lessonProgress: { $ref: '#/components/schemas/LessonCompletion' }
+            streak: { $ref: '#/components/schemas/LearningStreak' }
     LastLessonResponse:
       type: object
       additionalProperties: false
@@ -4493,13 +5021,21 @@ components:
       required: [data]
       properties:
         data:
-          type: object
-          additionalProperties: false
-          required: [playbackId, token, expiresAt]
-          properties:
-            playbackId: { type: string }
-            token: { type: string }
-            expiresAt: { type: string, format: date-time }
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required: [playbackId, token, expiresAt]
+              properties:
+                playbackId: { type: string }
+                token: { type: string }
+                expiresAt: { type: string, format: date-time }
+            - type: object
+              additionalProperties: false
+              required: [provider, url, expiresAt]
+              properties:
+                provider: { type: string, enum: [cloudinary] }
+                url: { type: string, format: uri }
+                expiresAt: { type: string, format: date-time }
     PrivateDownloadResponse:
       type: object
       additionalProperties: false
@@ -4549,6 +5085,7 @@ components:
         id: { type: string }
         slug: { type: string }
         title: { type: string }
+        instructorName: { type: [string, 'null'], description: Public display name included in the student library list }
         shortDescription: { type: string }
         level: { type: [string, 'null'], enum: [beginner, intermediate, advanced, all_levels, null] }
         language: { type: [string, 'null'], enum: [ar, en, null] }
@@ -4650,6 +5187,7 @@ components:
         expiresAt: { type: string, format: date-time }
         createdAt: { type: string, format: date-time }
         paidAt: { type: [string, 'null'], format: date-time }
+        coupon: { $ref: '#/components/schemas/CouponQuote' }
         latestRefund:
           description: Latest persisted refund by creation time and ID, not cumulative refunded money or current access authority
           oneOf: [{ $ref: '#/components/schemas/OrderRefundSummary' }, { type: 'null' }]
@@ -4686,7 +5224,7 @@ components:
       required: [id, provider, status, amountMinor, currency, paidAt]
       properties:
         id: { type: string }
-        provider: { const: stripe }
+        provider: { type: string, enum: [stripe, paymob] }
         status: { type: string, enum: [created, processing, succeeded, failed, refunded] }
         amountMinor: { type: integer, minimum: 1, maximum: 9007199254740991 }
         currency: { const: EGP }
@@ -4754,7 +5292,7 @@ components:
       required: [id, provider, status, amountMinor, currency, paidAt, paymentConfirmedAt, paymentIntentId, checkoutSessionId]
       properties:
         id: { type: string }
-        provider: { const: stripe }
+        provider: { type: string, enum: [stripe, paymob] }
         status: { enum: [created, processing, succeeded, failed, refunded] }
         amountMinor: { type: integer, minimum: 1, maximum: 9007199254740991 }
         currency: { const: EGP }
@@ -4775,6 +5313,24 @@ components:
         createdAt: { type: string, format: date-time }
         completedAt: { type: [string, 'null'], format: date-time }
         providerRefundId: { type: [string, 'null'], maxLength: 255, pattern: '^re_[A-Za-z0-9_]+$' }
+    InstructorCoupon:
+      type: object
+      required: [id, code, expiresAt, maxUses, disabledAt, status]
+      properties:
+        id: { type: string }
+        code: { type: string }
+        expiresAt: { type: string, format: date-time }
+        maxUses: { type: integer }
+        disabledAt: { type: [string, 'null'], format: date-time }
+        status: { type: string, enum: [active, expired, disabled] }
+    CouponQuote:
+      type: object
+      required: [code, originalAmountMinor, discountMinor, amountMinor]
+      properties:
+        code: { type: string }
+        originalAmountMinor: { type: integer, minimum: 1 }
+        discountMinor: { type: integer, minimum: 1 }
+        amountMinor: { type: integer, minimum: 1 }
     CheckoutOrder:
       type: object
       additionalProperties: false
@@ -4786,6 +5342,7 @@ components:
         amountMinor: { type: integer, minimum: 1, maximum: 999999999999 }
         currency: { type: string, const: EGP }
         status: { type: string, const: pending }
+        coupon: { $ref: '#/components/schemas/CouponQuote' }
         expiresAt: { type: string, format: date-time }
         createdAt: { type: string, format: date-time }
     CheckoutResponse:
@@ -4819,10 +5376,11 @@ components:
     CatalogInstructorDetails:
       type: object
       additionalProperties: false
-      required: [id, name, bio, expertise, links]
+      required: [id, name, avatarUrl, bio, expertise, links]
       properties:
         id: { type: string }
         name: { type: string }
+        avatarUrl: { type: [string, 'null'], format: uri }
         bio: { type: [string, 'null'] }
         expertise: { type: [string, 'null'] }
         links:
@@ -4834,6 +5392,24 @@ components:
             properties:
               label: { type: string }
               url: { type: string, format: uri }
+    SavedCoursesResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [items, pagination]
+          properties:
+            items:
+              type: array
+              items:
+                type: object
+                required: [courseId, savedAt, course]
+                properties:
+                  courseId: { type: string }
+                  savedAt: { type: string, format: date-time }
+                  course: { oneOf: [{ $ref: '#/components/schemas/CatalogCourseSummary' }, { type: 'null' }] }
+            pagination: { $ref: '#/components/schemas/Pagination' }
     CatalogCourseSummary:
       type: object
       additionalProperties: false
@@ -5709,6 +6285,56 @@ components:
         updatedAt:
           type: string
           format: date-time
+    InstructorCourseAnalyticsResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [analytics]
+          properties:
+            analytics:
+              type: object
+              required: [courseId, courseTitle, asOf, policy, summary, lessons]
+              properties:
+                courseId: { type: string }
+                courseTitle: { type: string }
+                asOf: { type: string, format: date-time }
+                policy:
+                  type: object
+                  required: [activityDays, transitionDays, minimumTransitionLearners, reviewBelowPercent]
+                  properties:
+                    activityDays: { type: integer, minimum: 1 }
+                    transitionDays: { type: integer, minimum: 1 }
+                    minimumTransitionLearners: { type: integer, minimum: 1 }
+                    reviewBelowPercent: { type: number, minimum: 0, maximum: 100 }
+                summary:
+                  type: object
+                  required: [startedLearners, activeLearners, averageProgressPercent]
+                  properties:
+                    startedLearners: { type: integer, minimum: 0 }
+                    activeLearners: { type: integer, minimum: 0 }
+                    averageProgressPercent: { type: [number, 'null'], minimum: 0, maximum: 100 }
+                lessons:
+                  type: array
+                  items:
+                    type: object
+                    required: [lessonId, title, sectionTitle, completedLearners, completionPercent, transition]
+                    properties:
+                      lessonId: { type: string }
+                      title: { type: string }
+                      sectionTitle: { type: string }
+                      completedLearners: { type: integer, minimum: 0 }
+                      completionPercent: { type: [number, 'null'], minimum: 0, maximum: 100 }
+                      transition:
+                        type: [object, 'null']
+                        description: Students in the eligible sample completed the preceding lesson at least transitionDays ago. Advanced learners also completed this lesson.
+                        required: [eligibleLearners, advancedLearners, ratePercent, reviewSuggested]
+                        properties:
+                          eligibleLearners: { type: integer, minimum: 0 }
+                          advancedLearners: { type: integer, minimum: 0 }
+                          ratePercent: { type: [number, 'null'], minimum: 0, maximum: 100 }
+                          reviewSuggested: { type: boolean }
     CourseResponse:
       type: object
       required: [data]

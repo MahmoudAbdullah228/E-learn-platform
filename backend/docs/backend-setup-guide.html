@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>دليل تسطيب وتشغيل الباك-إند من الصفر — E-Learning Platform</title>
+  <style>
+    /* Fresh Emerald + Warm Amber Palette (completely different from previous guides) */
+    :root, [data-theme="dark"] {
+      --bg: #0a100e;
+      --card: #111b17;
+      --surface: #0d1512;
+      --code-bg: #070c0a;
+      --border: #1e332a;
+      --text: #ecfdf5;
+      --muted: #93afa3;
+      --accent: #10b981;
+      --accent-hover: #059669;
+      --accent-fg: #032217;
+      --amber: #f59e0b;
+      --rose: #fb7185;
+      --teal: #2dd4bf;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+    }
+    [data-theme="light"] {
+      --bg: #f4f7f5;
+      --card: #ffffff;
+      --surface: #f0f5f2;
+      --code-bg: #0f1c17;
+      --border: #d4e3db;
+      --text: #0f241c;
+      --muted: #4b655a;
+      --accent: #059669;
+      --accent-hover: #047857;
+      --accent-fg: #ffffff;
+      --amber: #d97706;
+      --rose: #e11d48;
+      --teal: #0d9488;
+      --shadow: 0 6px 22px rgba(15, 36, 28, 0.07);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      min-height: 100vh;
+      overflow-x: hidden;
+      font-size: 14px;
+    }
+
+    .wrap {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 16px 12px 60px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    @media (min-width: 640px) { .wrap { padding: 28px 20px 72px; gap: 22px; } }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+    @media (min-width: 640px) { .card { padding: 24px; } }
+
+    .surface {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px 15px;
+    }
+
+    .ltr { direction: ltr; unicode-bidi: embed; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .muted { color: var(--muted); }
+    .bold { font-weight: 700; }
+
+    /* Hero */
+    .hero-top {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    @media (min-width: 680px) {
+      .hero-top { flex-direction: row; align-items: flex-start; justify-content: space-between; }
+    }
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 11px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .pill-emerald { background: rgba(16, 185, 129, 0.16); color: var(--accent); border: 1px solid rgba(16, 185, 129, 0.38); }
+    .pill-amber { background: rgba(245, 158, 11, 0.15); color: var(--amber); border: 1px solid rgba(245, 158, 11, 0.38); }
+    .pill-teal { background: rgba(45, 212, 191, 0.14); color: var(--teal); border: 1px solid rgba(45, 212, 191, 0.35); }
+
+    h1 { font-size: 21px; line-height: 1.35; margin-bottom: 6px; }
+    @media (min-width: 640px) { h1 { font-size: 28px; } }
+    h2 { font-size: 17px; margin-bottom: 10px; }
+    h3 { font-size: 15px; margin-bottom: 6px; }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 13px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all .15s;
+      white-space: nowrap;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn-active {
+      background: var(--accent);
+      color: var(--accent-fg);
+      border-color: var(--accent);
+    }
+
+    /* Progress Bar */
+    .progress-box {
+      margin-top: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .progress-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .bar-track {
+      width: 100%;
+      height: 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--teal));
+      border-radius: 999px;
+      transition: width .25s ease;
+    }
+
+    /* Grids */
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 680px) { .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .grid-4 { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    @media (min-width: 600px) { .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (min-width: 880px) { .grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+    /* Step Cards */
+    .step-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+      transition: border-color .2s;
+    }
+    @media (min-width: 640px) { .step-card { padding: 20px 22px; } }
+    .step-card.done {
+      border-color: var(--accent);
+    }
+
+    .step-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .step-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      min-width: 0;
+    }
+    .step-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      background: rgba(16, 185, 129, 0.16);
+      color: var(--accent);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      font-weight: 800;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .step-card.done .step-badge {
+      background: var(--accent);
+      color: var(--accent-fg);
+    }
+
+    .check-btn {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+      font-family: inherit;
+      transition: all .15s;
+    }
+    .step-card.done .check-btn {
+      background: rgba(16, 185, 129, 0.16);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    /* Code Block with Copy */
+    .cmd-box {
+      background: var(--code-bg);
+      border: 1px solid #1f362c;
+      border-radius: 12px;
+      margin-top: 10px;
+      overflow: hidden;
+    }
+    .cmd-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border-bottom: 1px solid #1b2f26;
+      font-size: 11.5px;
+      color: #8ab3a1;
+    }
+    .copy-btn {
+      background: rgba(16, 185, 129, 0.16);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      border-radius: 7px;
+      padding: 3px 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .copy-btn:hover { background: rgba(16, 185, 129, 0.28); }
+    .cmd-code {
+      padding: 12px 14px;
+      color: #d1fae5;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 1.7;
+      overflow-x: auto;
+      white-space: pre;
+      direction: ltr;
+      text-align: left;
+    }
+
+    /* Callouts */
+    .note {
+      margin-top: 12px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      line-height: 1.65;
+    }
+    .note-amber {
+      background: rgba(245, 158, 11, 0.11);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: var(--text);
+    }
+    .note-emerald {
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.32);
+      color: var(--text);
+    }
+    .note-rose {
+      background: rgba(251, 113, 133, 0.1);
+      border: 1px solid rgba(251, 113, 133, 0.35);
+      color: var(--text);
+    }
+
+    .inline-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--teal);
+      padding: 1px 6px;
+      border-radius: 6px;
+      display: inline-block;
+    }
+
+    /* Env table */
+    .env-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .env-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12.5px;
+    }
+    @media (min-width: 640px) {
+      .env-row { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
+    }
+    .env-key {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-weight: 700;
+      color: var(--accent);
+      word-break: break-all;
+    }
+
+    /* Troubleshooting */
+    .faq-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 15px;
+      font-size: 12.5px;
+    }
+    .faq-q { font-weight: 700; color: var(--rose); margin-bottom: 4px; font-size: 13px; }
+    .faq-a { color: var(--muted); }
+    .faq-a strong { color: var(--text); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+
+    <!-- HERO -->
+    <header class="card">
+      <div class="hero-top">
+        <div style="min-width:0;">
+          <div class="badges">
+            <span class="pill pill-emerald">🚀 دليل البداية من الصفر</span>
+            <span class="pill pill-amber">أول مرة من GitHub</span>
+            <span class="pill pill-teal ltr">Node 22 + MongoDB RS</span>
+          </div>
+          <h1>إزاي تسطّب وتشغّل الباك-إند على جهازك من الصفر</h1>
+          <p class="muted" style="font-size:13.5px; max-width:650px;">
+            لو لسه واخد المشروع من GitHub لأول مرة ومش عارف تبدأ منين — امشي على الـ <strong>8 خطوات</strong> دول بالترتيب، انسخ الأوامر بضغطة زر، وعلّم على كل خطوة تخلصها!
+          </p>
+        </div>
+
+        <div class="controls-row">
+          <button type="button" id="os-win" class="btn btn-active">🪟 Windows</button>
+          <button type="button" id="os-unix" class="btn">🍎 Mac / Linux</button>
+          <button type="button" id="theme-toggle" class="btn">☀️ فاتح</button>
+        </div>
+      </div>
+
+      <!-- Progress Tracker -->
+      <div class="progress-box">
+        <div class="progress-head">
+          <span class="bold">تقدّمك في التسطيب: <span id="prog-text" style="color:var(--accent);">0 من 8 خطوات</span></span>
+          <button type="button" id="reset-prog" class="btn" style="padding:4px 10px; font-size:11.5px;">إعادة ضبط</button>
+        </div>
+        <div class="bar-track"><div id="prog-bar" class="bar-fill"></div></div>
+      </div>
+    </header>
+
+    <!-- PREREQUISITES -->
+    <section class="card">
+      <h2>قبل ما تبدأ — 4 حاجات لازم تكون عندك على الجهاز</h2>
+      <div class="grid-4" style="font-size:12.5px;">
+        <div class="surface">
+          <div class="bold" style="color:var(--accent); margin-bottom:4px;">1. Node.js (v22+)</div>
+          <div class="muted">لازم إصدار <span class="ltr mono">22.13.0</span> أو أحدث (يفضّل <span class="ltr mono">22.20.0 LTS</span>). اتأكد بـ <span class="ltr mono">node -v</span>.</div>
+        </div>
+        <div class="surface">
+          <div class="bold" style="color:var(--teal); margin-bottom:4px;">2. MongoDB (محلي أو Atlas)</div>
+          <div class="muted">اختار اللي يريّحك: يا إما تسطّب MongoDB محلي (<span class="ltr mono">mongod</span>) أو تربط بـ <strong>MongoDB Atlas</strong> أونلاين.</div>
+        </div>
+        <div class="surface">
+          <div class="bold" style="color:var(--amber); margin-bottom:4px;">3. Git</div>
+          <div class="muted">عشان تسحب المشروع من GitHub على جهازك.</div>
+        </div>
+        <div class="surface">
+          <div class="bold" style="color:var(--rose); margin-bottom:4px;">4. SMTP محلي (اختياري)</div>
+          <div class="muted">زي <strong>Mailpit</strong> أو <strong>MailHog</strong> على بورت <span class="ltr mono">1025</span> عشان تشوف إيميلات التفعيل.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 1 -->
+    <article class="step-card" data-step="1">
+      <div class="step-header">
+        <div class="step-left">
+          <div class="step-badge">1</div>
+          <div>
+            <h3>اسحب المشروع من GitHub وادخل فولدر <span class="ltr mono">backend</span></h3>
+            <p class="muted" style="font-size:12.5px;">افتح الـ Terminal في المكان اللي عايز تحفظ فيه المشروع، واعمل Clone وادخل على مجلد الباك-إند.</p>
+          </div>
+        </div>
+        <button type="button" class="check-btn" data-check="1">☐ تم</button>
+      </div>
+      <div class="cmd-box">
+        <div class="cmd-bar"><span>Terminal</span><button type="button" class="copy-btn" data-copy="cmd1">نسخ</button></div>
+        <pre class="cmd-code" id="cmd1">git clone &lt;رابط-الريبو-من-GitHub&gt;
+cd E-learning-platform/backend</pre>
+      </div>
+    </article>
+
+    <!-- STEP 2 -->
+    <article class="step-card" data-step="2">
+      <div class="step-header">
+        <div class="step-left">
+          <div class="step-badge">2</div>
+          <div>
+            <h3>سطّب المكتبات (Dependencies)</h3>
+            <p class="muted" style="font-size:12.5px;">الأمر ده هينزّل Express و Mongoose و Zod و Stripe و Mux وكل مكتبات المشروع.</p>
+          </div>
+        </div>
+        <button type="button" class="check-btn" data-check="2">☐ تم</button>
+      </div>
+      <div class="cmd-box">
+        <div class="cmd-bar"><span>Terminal (داخل backend)</span><button type="button" class="copy-btn" data-copy="cmd2">نسخ</button></div>
+        <pre class="cmd-code" id="cmd2">npm install</pre>
+      </div>
+    </article>
+
+    <!-- STEP 3 -->
+    <article class="step-card" data-step="3">
+      <div class="step-header">
+        <div class="step-left">
+          <div class="step-badge">3</div>
+          <div>
+            <h3>اعمل ملف <span class="ltr mono">.env</span> من القالب الجاهز</h3>
+            <p class="muted" style="font-size:12.5px;">المشروع فيه ملف <span class="inline-code ltr">.env.example</span> جاهز؛ هننسخه باسم <span class="inline-code ltr">.env</span> عشان نعدّل فيه براحتنا (ومش بيترفع على Git).</p>
+          </div>
+        </div>
+        <button type="button" class="check-btn" data-check="3">☐ تم</button>
+      </div>
+      <div class="cmd-box">
+        <div class="cmd-bar"><span id="os-label-3">Windows PowerShell</span><button type="button" class="copy-btn" data-copy="cmd3">نسخ</button></div>
+        <pre class="cmd-code" id="cmd3">Copy-Item .env.example .env</pre>
+      </div>
+    </article>
+
+    <!-- STEP 4 -->
+    <article class="step-card" data-step="4">
+      <div class="step-header">
+        <div class="step-left">
+          <div class="step-badge">4</div>
+          <div>
+            <h3>ظبّط أهم المتغيرات جوه <span class="ltr mono">.env</span></h3>
+            <p class="muted" style="font-size:12.5px;">السيرفر بيفحص ملف <span class="inline-code ltr">.env</span> أول ما يشتغل — لو سبت الأسرار الافتراضية مش هيقوم!</p>
+          </div>
+        </div>
+        <button type="button" class="check-btn" data-check="4">☐ تم</button>
+      </div>
+
+      <p style="font-size:12.5px; margin-bottom:6px;">شغّل الأمر ده عشان يولّدلك <strong>مفتاحين عشوائيين</strong> جاهزين وتنسخهم في <span class="inline-code ltr">.env</span>:</p>
+      <div class="cmd-box">
+        <div class="cmd-bar"><span>توليد أسرار JWT و Refresh</span><button type="button" class="copy-btn" data-copy="cmd4">نسخ</button></div>
+        <pre class="cmd-code" id="cmd4">node -e "const c=require('crypto'); console.log('JWT_ACCESS_SECRET='+c.randomBytes(32).toString('hex')); console.log('REFRESH_TOKEN_PEPPER='+c.randomBytes(32).toString('hex'));"</pre>
+      </div>
+
+      <div class="env-list">
+        <div class="env-row">
+          <span class="env-key ltr">JWT_ACCESS_SECRET &amp; REFRESH_TOKEN_PEPPER</span>
+          <span class="muted"><strong>إجباري:</strong> بدّل القيمتين بالمفتاحين اللي طلعوا من الأمر فوق (كل واحد 32+ حرف ومختلف عن التاني).</span>
+        </div>
+        <div class="env-row">
+          <span class="env-key ltr">MONGO_URI &amp; MONGO_TEST_URI</span>
+          <span class="muted"><strong>جاهزين افتراضياً</strong> على بورت <span class="ltr mono">27018</span> بـ <span class="ltr mono">replicaSet=elearnLocal</span> (سيبهم زي ما هما لو هتشغّل محلي).</span>
+        </div>
+        <div class="env-row">
+          <span class="env-key ltr">ADMIN_PASSWORD</span>
+          <span class="muted"><strong>لإنشاء الأدمن:</strong> اكتب باسورد قوي (من 12 لـ 72 حرف) عشان أمر <span class="ltr mono">seed:admin</span> يشتغل.</span>
+        </div>
+        <div class="env-row">
+          <span class="env-key ltr">CORS_ORIGINS</span>
+          <span class="muted">لازم يفضل فيه <span class="ltr mono">http://localhost:5173,http://localhost:5000</span> عشان الفرونت وSwagger يشتغلوا.</span>
+        </div>
+        <div class="env-row">
+          <span class="env-key ltr">STRIPE_* / MUX_* / CLOUDINARY_*</span>
+          <span class="muted"><strong>اختياري في البداية:</strong> املاهم بمفاتيح Test Mode لما تيجي تجرب الدفع أو رفع الفيديو أو الصور.</span>
+        </div>
+      </div>
+
+      <div class="note note-amber">
+        ⚠️ <strong>خلي بالك:</strong> إياك ترفع ملف <span class="ltr mono">.env</span> على GitHub أو تشارك مفاتيح Stripe/Mux/Cloudinary الحقيقية. وخلي <span class="ltr mono">REFUND_PROCESSING_ENABLED=false</span> زي ما هي.
+      </div>
+    </article>
+
+    <!-- STEP 5 -->
+    <article class="step-card" data-step="5">
+      <div class="step-header">
+        <div class="step-left">
+          <div class="step-badge">5</div>
+          <div>
+            <h3>جهّز قاعدة البيانات — اختار أي طريقة من الاتنين (Local أو Atlas)</h3>
+            <p class="muted" style="font-size:12.5px;">المشروع بيحتاج MongoDB شغالة كـ <strong>Replica Set</strong> عشان الـ Transactions، وتقدر تشغّلها بأي طريقة من الاتنين دول:</p>
+          </div>
+        </div>
+        <button type="button" class="check-btn" data-check="5">☐ تم</button>
+      </div>
+
+      <div class="controls-row" style="margin-bottom:12px;">
+        <button type="button" id="db-local-btn" class="btn btn-active">💻 الطريقة 1: MongoDB محلي (Local)</button>
+        <button type="button" id="db-atlas-btn" class="btn">☁️ الطريقة 2: MongoDB Atlas (أونلاين)</button>
+      </div>
+
+      <!-- Option A: Local -->
+      <div id="db-local-panel">
+        <p class="muted" style="font-size:12.5px; margin-bottom:8px;">
+          <strong>الأسرع للتطوير والاختبارات:</strong> بيشتغل Offline ومعزول على بورت <span class="inline-code ltr">27018</span> من غير ما يلمس MongoDB العادية بتاعتك على 27017. سيب <span class="inline-code ltr">MONGO_URI</span> و<span class="inline-code ltr">MONGO_TEST_URI</span> زي ما هما في <span class="inline-code ltr">.env</span> وشغّل:
+        </p>
+        <div class="cmd-box">
+          <div class="cmd-bar"><span>Terminal (داخل backend)</span><button type="button" class="copy-btn" data-copy="cmd5">نسخ</button></div>
+          <pre class="cmd-code" id="cmd5">npm run mongo:local</pre>
+        </div>
+        <div class="note note-emerald">
+          💡 <strong>معلومة مهمة:</strong> الداتا بتتحفظ جوه <span class="ltr mono">backend/.local/mongodb/</span>. كل ما تعمل Restart للكمبيوتر، شغّل <span class="ltr mono">npm run mongo:local</span> تاني قبل السيرفر.
+        </div>
+      </div>
+
+      <!-- Option B: Atlas -->
+      <div id="db-atlas-panel" style="display:none;">
+        <p class="muted" style="font-size:12.5px; margin-bottom:8px;">
+          <strong>بدون تسطيب MongoDB على جهازك (ومناسب للـ Staging والرفع):</strong> MongoDB Atlas بطبيعته Replica Set جاهز، فمش هتحتاج تشغّل <span class="inline-code ltr">npm run mongo:local</span> أصلاً. بس حط روابط Atlas في ملف <span class="inline-code ltr">.env</span>:
+        </p>
+        <div class="cmd-box">
+          <div class="cmd-bar"><span>داخل ملف .env (مثال لـ MongoDB Atlas)</span><button type="button" class="copy-btn" data-copy="cmd5b">نسخ</button></div>
+          <pre class="cmd-code" id="cmd5b">MONGO_URI=mongodb+srv://YOUR_USERNAME:YOUR_PASSWORD@YOUR_CLUSTER.mongodb.net/e_learning_platform?retryWrites=true&amp;w=majority
+MONGO_TEST_URI=mongodb+srv://YOUR_USERNAME:YOUR_PASSWORD@YOUR_CLUSTER.mongodb.net/e_learning_platform_test?retryWrites=true&amp;w=majority</pre>
+        </div>
+        <div class="note note-amber">
+          ⚠️ <strong>شرطين مهمين مع Atlas:</strong><br/>
+          1. تأكد إنك ضايف الـ IP بتاعك في <strong>Network Access</strong> على MongoDB Atlas.<br/>
+          2. لازم <span class="ltr mono">MONGO_TEST_URI</span> يكون اسم الداتابيز فيه مختلف وبينتهي بـ <span class="ltr mono">_test</span> (لأن الاختبارات بتمسح بياناتها تلقائياً).
+        </div>
+      </div>
+    </article>
+
+    <!-- STEP 6 -->
+    <article class="step-card" data-step="6">
+      <div class="step-header">
+        <div class="step-left">
+          <div class="step-badge">6</div>
+          <div>
+            <h3>ازرع البيانات الأساسية (التصنيفات + أول حساب أدمن)</h3>
+            <p class="muted" style="font-size:12.5px;">الأمرين دول آمنين (Idempotent) يعني لو شغّلتهم أكتر من مرة مش هيكرروا الداتا.</p>
+          </div>
+        </div>
+        <button type="button" class="check-btn" data-check="6">☐ تم</button>
+      </div>
+      <div class="cmd-box">
+        <div class="cmd-bar"><span>Terminal (داخل backend)</span><button type="button" class="copy-btn" data-copy="cmd6">نسخ</button></div>
+        <pre class="cmd-code" id="cmd6">npm run seed:categories
+npm run seed:admin</pre>
+      </div>
+    </article>
+
+    <!-- STEP 7 -->
+    <article class="step-card" data-step="7">
+      <div class="step-header">
+        <div class="step-left">
+          <div class="step-badge">7</div>
+          <div>
+            <h3>شغّل السيرفر وجرّب الـ API في المتصفح!</h3>
+            <p class="muted" style="font-size:12.5px;">شغّل السيرفر بوضع التطوير (بيعمل Restart تلقائي مع أي تعديل في الكود):</p>
+          </div>
+        </div>
+        <button type="button" class="check-btn" data-check="7">☐ تم</button>
+      </div>
+      <div class="cmd-box">
+        <div class="cmd-bar"><span>Terminal (داخل backend)</span><button type="button" class="copy-btn" data-copy="cmd7">نسخ</button></div>
+        <pre class="cmd-code" id="cmd7">npm run dev</pre>
+      </div>
+
+      <div class="grid-2" style="margin-top:12px; font-size:12.5px;">
+        <div class="surface">
+          <div class="bold" style="color:var(--accent); margin-bottom:4px;">✅ 1. افحص إن السيرفر صاحي</div>
+          <div class="muted">افتح في المتصفح:</div>
+          <div class="ltr mono" style="color:var(--teal); margin-top:4px; word-break:break-all;">http://localhost:5000/api/v1/health</div>
+          <div class="muted" style="margin-top:4px;">لازم يرجّعلك <span class="ltr mono">{ "data": { "status": "ok" } }</span></div>
+        </div>
+        <div class="surface">
+          <div class="bold" style="color:var(--amber); margin-bottom:4px;">📚 2. افتح Swagger UI التفاعلي</div>
+          <div class="muted">جرّب كل الـ 112 Endpoint مباشرة:</div>
+          <div class="ltr mono" style="color:var(--teal); margin-top:4px; word-break:break-all;">http://localhost:5000/api/v1/docs/</div>
+          <div class="muted" style="margin-top:4px;">اضغط على أي Endpoint → <strong>Try it out</strong> → <strong>Execute</strong></div>
+        </div>
+      </div>
+    </article>
+
+    <!-- STEP 8 -->
+    <article class="step-card" data-step="8">
+      <div class="step-header">
+        <div class="step-left">
+          <div class="step-badge">8</div>
+          <div>
+            <h3>اتأكد إن كل حاجة سليمة 100% (الاختبارات + Lint + OpenAPI)</h3>
+            <p class="muted" style="font-size:12.5px;">الأمر ده بيشغّل ESLint، يفحص عقد OpenAPI، ويشغّل الـ 668 اختبار على قاعدة بيانات <span class="inline-code ltr">_test</span> معزولة (مش بتلمس بياناتك).</p>
+          </div>
+        </div>
+        <button type="button" class="check-btn" data-check="8">☐ تم</button>
+      </div>
+      <div class="cmd-box">
+        <div class="cmd-bar"><span>Terminal (داخل backend)</span><button type="button" class="copy-btn" data-copy="cmd8">نسخ</button></div>
+        <pre class="cmd-code" id="cmd8">npm run verify</pre>
+      </div>
+      <div class="note note-emerald">
+        🎉 <strong>مبروك!</strong> لو الأمر ده خلّص بنجاح بدون أخطاء، يبقى الباك-إند متسطّب وشغال عندك زي الفل وجاهز للتطوير أو الربط مع الفرونت!
+      </div>
+    </article>
+
+    <!-- TROUBLESHOOTING -->
+    <section class="card">
+      <h2>أشهر 5 مشاكل ممكن تقابلك وحلّها في ثانية 🛠️</h2>
+      <div class="grid-2">
+        <div class="faq-item">
+          <div class="faq-q">1. خطأ MONGODB_REPLICA_SET_REQUIRED</div>
+          <div class="faq-a"><strong>الحل:</strong> أنت موصّل على MongoDB عادية (Standalone). شغّل <span class="ltr mono">npm run mongo:local</span> وتأكد إن <span class="ltr mono">MONGO_URI</span> على بورت <span class="ltr mono">27018</span> وفيه <span class="ltr mono">?replicaSet=elearnLocal</span>.</div>
+        </div>
+        <div class="faq-item">
+          <div class="faq-q">2. السيرفر بيقفل فوراً برسالة عن env</div>
+          <div class="faq-a"><strong>الحل:</strong> راجع ملف <span class="ltr mono">.env</span> وتأكد إنك غيّرت <span class="ltr mono">JWT_ACCESS_SECRET</span> و<span class="ltr mono">REFRESH_TOKEN_PEPPER</span> لقيم حقيقية طولها 32 حرف على الأقل ومختلفة عن بعض.</div>
+        </div>
+        <div class="faq-item">
+          <div class="faq-q">3. خطأ 403 REQUEST_ORIGIN_DENIED في Postman</div>
+          <div class="faq-a"><strong>الحل:</strong> مسارات <span class="ltr mono">login / refresh / logout</span> محمية ضد CSRF. ضيف Header اسمه <span class="ltr mono">Origin</span> وقيمته <span class="ltr mono">http://localhost:5000</span> في Postman.</div>
+        </div>
+        <div class="faq-item">
+          <div class="faq-q">4. أمر npm run mongo:local بيقول mongod مش موجود</div>
+          <div class="faq-a"><strong>الحل:</strong> سطّب <strong>MongoDB Community Server</strong> على جهازك وضيف مجلد <span class="ltr mono">bin</span> في الـ PATH (أو حط مسار <span class="ltr mono">mongod.exe</span> في متغير <span class="ltr mono">MONGOD_BINARY</span>).</div>
+        </div>
+        <div class="faq-item" style="grid-column: 1 / -1;">
+          <div class="faq-q">5. عملت Register وإيميل التفعيل مش بيوصلني</div>
+          <div class="faq-a"><strong>الحل:</strong> في وضع التطوير (<span class="ltr mono">.env</span>)، الـ SMTP مضبوط على <span class="ltr mono">127.0.0.1:1025</span>. شغّل أداة استقبال إيميلات محلية زي <strong>Mailpit</strong> أو <strong>MailHog</strong> على بورت 1025 وهتشوف رابط التفعيل بيوصل هناك فوراً.</div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    // --- THEME TOGGLE ---
+    const themeBtn = document.getElementById('theme-toggle');
+    themeBtn.addEventListener('click', () => {
+      const root = document.documentElement;
+      const isDark = root.getAttribute('data-theme') !== 'light';
+      root.setAttribute('data-theme', isDark ? 'light' : 'dark');
+      themeBtn.textContent = isDark ? '🌙 داكن' : '☀️ فاتح';
+    });
+
+    // --- OS TOGGLE ---
+    const osWin = document.getElementById('os-win');
+    const osUnix = document.getElementById('os-unix');
+    const cmd3 = document.getElementById('cmd3');
+    const osLabel3 = document.getElementById('os-label-3');
+
+    function setOS(mode) {
+      const isWin = mode === 'win';
+      osWin.classList.toggle('btn-active', isWin);
+      osUnix.classList.toggle('btn-active', !isWin);
+      osLabel3.textContent = isWin ? 'Windows PowerShell' : 'Mac / Linux Terminal';
+      cmd3.textContent = isWin ? 'Copy-Item .env.example .env' : 'cp .env.example .env';
+    }
+    osWin.addEventListener('click', () => setOS('win'));
+    osUnix.addEventListener('click', () => setOS('unix'));
+
+    // --- DB MODE TOGGLE (LOCAL vs ATLAS) ---
+    const dbLocalBtn = document.getElementById('db-local-btn');
+    const dbAtlasBtn = document.getElementById('db-atlas-btn');
+    const dbLocalPanel = document.getElementById('db-local-panel');
+    const dbAtlasPanel = document.getElementById('db-atlas-panel');
+
+    function setDbMode(mode) {
+      const isLocal = mode === 'local';
+      dbLocalBtn.classList.toggle('btn-active', isLocal);
+      dbAtlasBtn.classList.toggle('btn-active', !isLocal);
+      dbLocalPanel.style.display = isLocal ? 'block' : 'none';
+      dbAtlasPanel.style.display = isLocal ? 'none' : 'block';
+    }
+    dbLocalBtn.addEventListener('click', () => setDbMode('local'));
+    dbAtlasBtn.addEventListener('click', () => setDbMode('atlas'));
+
+    // --- COPY BUTTONS ---
+    document.querySelectorAll('.copy-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const target = document.getElementById(btn.dataset.copy);
+        if (!target) return;
+        try {
+          await navigator.clipboard.writeText(target.textContent);
+          const orig = btn.textContent;
+          btn.textContent = '✓ تم النسخ';
+          setTimeout(() => btn.textContent = orig, 1400);
+        } catch {
+          const range = document.createRange();
+          range.selectNodeContents(target);
+          const sel = window.getSelection();
+          sel.removeAllRanges();
+          sel.addRange(range);
+          document.execCommand('copy');
+          sel.removeAllRanges();
+          btn.textContent = '✓ تم النسخ';
+          setTimeout(() => btn.textContent = 'نسخ', 1400);
+        }
+      });
+    });
+
+    // --- INTERACTIVE PROGRESS CHECKLIST ---
+    const STORAGE_KEY = 'elearn_be_setup_steps_v1';
+    const TOTAL = 8;
+    let doneSteps = new Set();
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      if (Array.isArray(saved)) doneSteps = new Set(saved);
+    } catch {}
+
+    function updateProgress() {
+      document.querySelectorAll('.step-card').forEach(card => {
+        const id = card.dataset.step;
+        const isDone = doneSteps.has(id);
+        card.classList.toggle('done', isDone);
+        const btn = card.querySelector('.check-btn');
+        btn.textContent = isDone ? '☑ خلصت' : '☐ تم';
+      });
+      const count = doneSteps.size;
+      document.getElementById('prog-text').textContent = `${count} من ${TOTAL} خطوات`;
+      document.getElementById('prog-bar').style.width = `${Math.round((count / TOTAL) * 100)}%`;
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify([...doneSteps])); } catch {}
+    }
+
+    document.querySelectorAll('.check-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.check;
+        if (doneSteps.has(id)) doneSteps.delete(id);
+        else doneSteps.add(id);
+        updateProgress();
+      });
+    });
+
+    document.getElementById('reset-prog').addEventListener('click', () => {
+      doneSteps.clear();
+      updateProgress();
+    });
+
+    updateProgress();
+  </script>
+</body>
+</html>

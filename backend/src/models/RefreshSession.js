@@ -26,6 +26,7 @@ const refreshSessionSchema = new mongoose.Schema(
         'reuse_detected',
         'account_suspended',
         'account_status_changed',
+        'admin_access_changed',
         'rotation_limit',
       ],
       default: null,

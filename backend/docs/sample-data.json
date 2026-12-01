@@ -1,0 +1,341 @@
+{
+  "_notes": {
+    "description": "Ready-to-use realistic sample dataset for E-Learning Platform (Egypt / EGP). Every payload matches the exact Zod schemas in backend/src/modules/*.",
+    "priceMinorRule": "priceMinor is in piasters (EGP * 100). Example: 0 = Free, 50000 = 500 EGP.",
+    "howToUse": "Replace <categoryId> with the real ObjectId returned from GET /api/v1/categories before calling POST /api/v1/instructor/courses."
+  },
+  "categories": [
+    { "name": "Web Development", "slug": "web-development" },
+    { "name": "Mobile Development", "slug": "mobile-development" },
+    { "name": "UI/UX Design", "slug": "ui-ux-design" },
+    { "name": "Data Science & AI", "slug": "data-science-ai" },
+    { "name": "Backend & DevOps", "slug": "backend-devops" },
+    { "name": "Software Fundamentals", "slug": "software-fundamentals" }
+  ],
+  "instructors": [
+    {
+      "register": {
+        "name": "أحمد حسن",
+        "email": "ahmed.instructor@pathly.eg",
+        "password": "InstructorPass123!"
+      },
+      "application": {
+        "bio": "مهندس برمجيات Backend بخبرة أكثر من 6 سنوات في بناء أنظمة Node.js وExpress وMongoDB عالية الأداء، وقمت بتدريب أكثر من 1500 طالب ومطور في مصر والوطن العربي.",
+        "expertise": "Backend Engineering & Node.js",
+        "links": [
+          "https://github.com/ahmed-hassan-dev",
+          "https://linkedin.com/in/ahmed-hassan-dev"
+        ]
+      }
+    },
+    {
+      "register": {
+        "name": "سارة محمود",
+        "email": "sara.instructor@pathly.eg",
+        "password": "InstructorPass123!"
+      },
+      "application": {
+        "bio": "مصممة منتجات ومطورة واجهات Frontend متخصصة في React وTypeScript وFigma، أساعد المبتدئين على بناء مشاريع عملية جاهزة لسوق العمل بخطوات بسيطة ومنظمة.",
+        "expertise": "Frontend Development & UI/UX Design",
+        "links": [
+          "https://github.com/sara-mahmoud-ui",
+          "https://behance.net/sara-mahmoud-ui"
+        ]
+      }
+    },
+    {
+      "register": {
+        "name": "كريم طارق",
+        "email": "karim.instructor@pathly.eg",
+        "password": "InstructorPass123!"
+      },
+      "application": {
+        "bio": "مهندس تطبيقات موبايل وعلوم بيانات بخبرة عملية في Flutter وPython وMachine Learning، شغوف بتبسيط المفاهيم التقنية المعقدة وتحويلها لمشاريع حقيقية.",
+        "expertise": "Flutter & Data Science",
+        "links": [
+          "https://github.com/karim-tarek-ml",
+          "https://linkedin.com/in/karim-tarek-ml"
+        ]
+      }
+    }
+  ],
+  "students": [
+    {
+      "name": "عمر محمد",
+      "email": "omar.student@pathly.eg",
+      "password": "StudentPass123!"
+    },
+    {
+      "name": "مريم خالد",
+      "email": "mariam.student@pathly.eg",
+      "password": "StudentPass123!"
+    }
+  ],
+  "courses": [
+    {
+      "instructorEmail": "ahmed.instructor@pathly.eg",
+      "categorySlug": "backend-devops",
+      "course": {
+        "title": "بناء REST APIs احترافية باستخدام Node.js و MongoDB",
+        "categoryId": "<REPLACE_WITH_CATEGORY_ID>",
+        "shortDescription": "تعلّم تصميم وبناء باك-إند متكامل وآمن بـ Node.js وExpress 5 وMongoDB Transactions.",
+        "description": "في هذا الكورس العملي ستنتقل من الأساسيات إلى مستوى الإنتاج في بناء خدمات الباك-إند باستخدام Node.js وExpress 5 وMongoDB. سنغطي المعمارية النظيفة، التوثيق باستخدام JWT وRefresh Token Rotation، التعامل مع المعاملات المالية بأمان، ورفع الوسائط والفيديوهات.",
+        "level": "intermediate",
+        "language": "ar",
+        "priceMinor": 50000,
+        "currency": "EGP",
+        "requirements": [
+          "معرفة جيدة بأساسيات JavaScript الحديثة (ES6+)",
+          "فهم مبادئ HTTP وREST APIs"
+        ],
+        "learningOutcomes": [
+          "بناء معمارية Modular نظيفة قابلة للتوسع",
+          "تأمين الـ API بـ JWT وZod وRate Limiting",
+          "استخدام MongoDB Transactions لحماية البيانات الحساسة",
+          "كتابة اختبارات آلية شاملة للـ Endpoints"
+        ]
+      },
+      "sections": [
+        {
+          "title": "المقدمة وتأسيس المشروع",
+          "lessons": [
+            {
+              "title": "نظرة عامة على معمارية المشروع وتجهيز الأدوات",
+              "description": "نتعرف في هذا الدرس على خطة الكورس وتسطيب Node.js 22 وإعداد ملفات المشروع الأساسية.",
+              "isPreview": true
+            },
+            {
+              "title": "إعداد Express 5 وفحص متغيرات البيئة بـ Zod",
+              "description": "كيف نبني طبقة إعدادات آمنة تمنع تشغيل السيرفر بأي متغير ناقص أو خاطئ.",
+              "isPreview": false
+            }
+          ]
+        },
+        {
+          "title": "التوثيق والأمان وقواعد البيانات",
+          "lessons": [
+            {
+              "title": "بناء نظام Auth كامل مع Refresh Token Rotation",
+              "description": "شرح عملي لتوليد Access JWT وتخزين Refresh Token داخل HttpOnly Cookie وحمايته من السرقة.",
+              "isPreview": false
+            },
+            {
+              "title": "التعامل مع MongoDB Replica Set والـ Transactions",
+              "description": "متى نستخدم المعاملات الذرية وكيف نمنع تضارب البيانات عند الطلبات المتزامنة.",
+              "isPreview": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "instructorEmail": "sara.instructor@pathly.eg",
+      "categorySlug": "web-development",
+      "course": {
+        "title": "تطوير واجهات الويب الحديثة باستخدام React و TypeScript",
+        "categoryId": "<REPLACE_WITH_CATEGORY_ID>",
+        "shortDescription": "كورس تطبيقي لبناء تطبيقات ويب سريعة ومنظمة بـ React وTypeScript وVite.",
+        "description": "دورة متكاملة تأخذك خطوة بخطوة لبناء واجهات مستخدم احترافية باستخدام React وTypeScript. ستتعلم إدارة الحالة، الربط مع الـ REST APIs، تصميم صفحات متجاوبة للموبايل والكمبيوتر، وتنظيم الكود بأفضل الممارسات الحديثة.",
+        "level": "beginner",
+        "language": "ar",
+        "priceMinor": 45000,
+        "currency": "EGP",
+        "requirements": [
+          "أساسيات HTML وCSS وJavaScript",
+          "حماس للتطبيق العملي وبناء مشاريع حقيقية"
+        ],
+        "learningOutcomes": [
+          "بناء Components نظيفة وقابلة لإعادة الاستخدام بـ TypeScript",
+          "إدارة التوجيه والصفحات المحمية بـ React Router",
+          "ربط الفرونت-إند مع الباك-إند ومعالجة حالات التحميل والأخطاء"
+        ]
+      },
+      "sections": [
+        {
+          "title": "أساسيات React و TypeScript",
+          "lessons": [
+            {
+              "title": "إنشاء مشروع Vite وفهم بنية React مع TypeScript",
+              "description": "مقدمة عملية لإنشاء أول مشروع وتنظيم المجلدات بشكل احترافي.",
+              "isPreview": true
+            },
+            {
+              "title": "التعامل مع Props و State و Hooks بكتابة أنواع دقيقة",
+              "description": "شرح useState وuseEffect وكيفية تجنب الأخطاء الشائعة باستخدام TypeScript.",
+              "isPreview": false
+            }
+          ]
+        },
+        {
+          "title": "الربط مع الـ API وبناء المشروع النهائي",
+          "lessons": [
+            {
+              "title": "استهلاك الـ REST API وإدارة الجلسات والتوكن",
+              "description": "كيف نرسل الطلبات ونجدد التوكن تلقائياً عند انتهاء صلاحيته.",
+              "isPreview": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "instructorEmail": "sara.instructor@pathly.eg",
+      "categorySlug": "ui-ux-design",
+      "course": {
+        "title": "أساسيات تصميم واجهات المستخدم UI/UX باستخدام Figma",
+        "categoryId": "<REPLACE_WITH_CATEGORY_ID>",
+        "shortDescription": "ابدأ رحلتك في تصميم التطبيقات والمواقع من الصفر مجاناً باستخدام Figma.",
+        "description": "كورس مجاني شامل للمبتدئين في مجال UI/UX Design. سنتعلم مبادئ تجربة المستخدم، اختيار الألوان والخطوط، بناء نظام تصميم متكامل Design System داخل Figma، وتصميم واجهات متجاوبة للموبايل والويب.",
+        "level": "beginner",
+        "language": "ar",
+        "priceMinor": 0,
+        "currency": "EGP",
+        "requirements": [
+          "لا يشترط أي خبرة سابقة في التصميم",
+          "حساب مجاني على موقع Figma"
+        ],
+        "learningOutcomes": [
+          "استخدام أدوات Figma وAuto Layout باحتراف",
+          "تصميم واجهات نظيفة متناسقة الألوان والخطوط",
+          "تحويل الفكرة من Wireframe إلى Prototype تفاعلي"
+        ]
+      },
+      "sections": [
+        {
+          "title": "مدخل إلى عالم UI/UX و Figma",
+          "lessons": [
+            {
+              "title": "الفرق بين UI و UX وكيف تبدأ في المجال",
+              "description": "شرح مبسّط لمسار مصمم المنتجات والمهارات المطلوبة في سوق العمل.",
+              "isPreview": true
+            },
+            {
+              "title": "تطبيق عملي: تصميم صفحة هبوط كاملة باستخدام Auto Layout",
+              "description": "نصمم معاً صفحة متجاوبة للموبايل والكمبيوتر خطوة بخطوة.",
+              "isPreview": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "instructorEmail": "karim.instructor@pathly.eg",
+      "categorySlug": "mobile-development",
+      "course": {
+        "title": "تطوير تطبيقات الموبايل بـ Flutter من الصفر حتى النشر",
+        "categoryId": "<REPLACE_WITH_CATEGORY_ID>",
+        "shortDescription": "ابنِ تطبيقات Android و iOS بكود واحد باستخدام Flutter وDart.",
+        "description": "دورة عملية شاملة لتعلم تطوير تطبيقات الموبايل الاحترافية باستخدام Flutter. سنغطي لغة Dart، بناء الواجهات، إدارة الحالة، الربط مع الـ APIs، التخزين المحلي، وتجهيز التطبيق للرفع على Google Play وApp Store.",
+        "level": "all_levels",
+        "language": "ar",
+        "priceMinor": 60000,
+        "currency": "EGP",
+        "requirements": [
+          "معرفة بسيطة بأساسيات البرمجة بأي لغة",
+          "جهاز قادر على تشغيل Android Studio أو VS Code"
+        ],
+        "learningOutcomes": [
+          "إتقان أساسيات لغة Dart وبرمجة الكائنات",
+          "تصميم شاشات Flutter سريعة ومتجاوبة لكل المقاسات",
+          "ربط التطبيق بخدمات الباك-إند ونشره على المتاجر"
+        ]
+      },
+      "sections": [
+        {
+          "title": "البداية مع Dart و Flutter",
+          "lessons": [
+            {
+              "title": "تسطيب Flutter SDK وتشغيل أول تطبيق على المحاكي",
+              "description": "خطوات التسطيب وحل أشهر مشاكل البيئة على Windows وMac.",
+              "isPreview": true
+            },
+            {
+              "title": "بناء الواجهات باستخدام Widgets و Navigation",
+              "description": "فهم شجرة الـ Widgets والانتقال بين الشاشات وتمرير البيانات.",
+              "isPreview": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "instructorEmail": "karim.instructor@pathly.eg",
+      "categorySlug": "data-science-ai",
+      "course": {
+        "title": "Python for Data Science and Machine Learning",
+        "categoryId": "<REPLACE_WITH_CATEGORY_ID>",
+        "shortDescription": "Master NumPy, Pandas, data visualization, and core machine learning models in Python.",
+        "description": "A practical hands-on course covering the complete data science workflow in Python. You will clean real-world datasets with Pandas, visualize insights, and train and evaluate regression and classification models using scikit-learn.",
+        "level": "intermediate",
+        "language": "en",
+        "priceMinor": 75000,
+        "currency": "EGP",
+        "requirements": [
+          "Basic Python syntax and functions",
+          "High-school level mathematics"
+        ],
+        "learningOutcomes": [
+          "Analyze and clean real datasets with Pandas and NumPy",
+          "Build clear charts and exploratory data reports",
+          "Train, evaluate, and tune scikit-learn machine learning models"
+        ]
+      },
+      "sections": [
+        {
+          "title": "Data Analysis with Python",
+          "lessons": [
+            {
+              "title": "Setting Up Jupyter Notebook and Pandas Basics",
+              "description": "Load CSV datasets, inspect columns, and handle missing values cleanly.",
+              "isPreview": true
+            },
+            {
+              "title": "Building Your First Classification Model with scikit-learn",
+              "description": "Train/test split, feature preprocessing, and accuracy evaluation.",
+              "isPreview": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "instructorEmail": "ahmed.instructor@pathly.eg",
+      "categorySlug": "software-fundamentals",
+      "course": {
+        "title": "أساسيات Git و GitHub والعمل الجماعي للمبرمجين",
+        "categoryId": "<REPLACE_WITH_CATEGORY_ID>",
+        "shortDescription": "كورس مجاني عملي لإتقان Git وBranches وPull Requests وحل تعارضات الكود مع فريقك.",
+        "description": "إذا كنت تعمل ضمن فريق برمجي أو تستعد لأول وظيفة، فهذا الكورس المجاني يشرح لك كل أوامر Git اليومية، كيفية تنظيم الـ Branches، مراجعة الـ Pull Requests، وحل الـ Merge Conflicts بثقة ومن غير ما تضيع شغلك.",
+        "level": "beginner",
+        "language": "ar",
+        "priceMinor": 0,
+        "currency": "EGP",
+        "requirements": [
+          "أي معرفة بسيطة بالتعامل مع الكمبيوتر والـ Terminal"
+        ],
+        "learningOutcomes": [
+          "استخدام أوامر Git الأساسية والمتقدمة يومياً",
+          "التعاون مع فريقك عبر Branches وPull Requests",
+          "حل Merge Conflicts بأمان بدون فقدان الكود"
+        ]
+      },
+      "sections": [
+        {
+          "title": "العمل اليومي مع Git و GitHub",
+          "lessons": [
+            {
+              "title": "ما هو Git وكيف ترفع أول مشروع على GitHub",
+              "description": "شرح عملي لـ init وadd وcommit وpush وclone.",
+              "isPreview": true
+            },
+            {
+              "title": "العمل بالـ Branches وفتح Pull Request وحل الـ Conflicts",
+              "description": "سيناريو حقيقي للعمل الجماعي بين أكثر من مطور على نفس الريبو.",
+              "isPreview": false
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

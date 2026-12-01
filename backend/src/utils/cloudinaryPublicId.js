@@ -9,7 +9,7 @@ export function cloudinaryPublicId(publicId, resourceType) {
   const pdfSuffix = resourceType === 'raw' && typeof publicId === 'string'
     && publicId.endsWith('.pdf');
   const base = pdfSuffix ? publicId.slice(0, -4) : publicId;
-  if (!['image', 'raw'].includes(resourceType)
+  if (!['image', 'raw', 'video'].includes(resourceType)
       || !isValidImagePublicId(base)) {
     throw new TypeError('A valid server-generated Cloudinary public ID is required');
   }

@@ -25,6 +25,7 @@ export function createAuthEmailWorker({ deliver, clock = () => new Date(), shutd
     try {
       if (stopped) return false;
       await deliver({
+        requestId: job.id,
         email: job.email,
         purpose: job.purpose,
         requestedAt: job.createdAt,

@@ -15,6 +15,8 @@ for (const [path, status, code] of [
   ['verify-email', 400, 'EMAIL_VERIFICATION_RATE_LIMITED'],
   ['resend-verification', 400, 'VERIFICATION_RESEND_RATE_LIMITED'],
   ['login', 400, 'LOGIN_RATE_LIMITED'],
+  ['login/code/request', 400, 'LOGIN_CODE_REQUEST_RATE_LIMITED'],
+  ['login/code/verify', 400, 'LOGIN_CODE_VERIFY_RATE_LIMITED'],
   ['refresh', 401, 'REFRESH_RATE_LIMITED'],
   ['forgot-password', 400, 'PASSWORD_RESET_REQUEST_RATE_LIMITED'],
   ['reset-password', 400, 'PASSWORD_RESET_RATE_LIMITED'],
@@ -50,12 +52,14 @@ for (const [label, path, body] of [
   ['extra verification field', 'verify-email', { token: 'A'.repeat(43), roles: ['admin'] }],
   ['invalid resend email', 'resend-verification', { email: 'invalid' }],
   ['extra resend field', 'resend-verification', { email: 'a@example.test', status: 'active' }],
+  ['invalid login code', 'login/code/verify', { email: 'a@example.test', code: '12345' }],
   ['invalid forgot email', 'forgot-password', { email: 'invalid' }],
   ['extra forgot field', 'forgot-password', { email: 'a@example.test', token: 'secret' }],
   ['short reset password', 'reset-password', { token: 'A'.repeat(43), password: 'short' }],
 ]) {
   test(`${label} is rejected at the HTTP boundary`, async () => {
-    const response = await request(createApp()).post(`/api/v1/auth/${path}`).send(body).expect(400);
+    const response = await request(createApp()).post(`/api/v1/auth/${path}`)
+      .set('Origin', 'http://localhost:5173').send(body).expect(400);
     assert.equal(response.body.error.code, 'VALIDATION_ERROR');
     assert.ok(response.body.error.details.length);
     assert.equal('stack' in response.body.error, false);

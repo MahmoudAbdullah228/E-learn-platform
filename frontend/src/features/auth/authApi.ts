@@ -18,6 +18,8 @@ export interface LoginRequest {
   password: string;
 }
 
+type LoginCredentials = LoginRequest | { email: string; code: string };
+
 export interface LoginResponseData {
   accessToken: string;
   expiresInSeconds: number;
@@ -75,9 +77,12 @@ export const authApi = baseApi.injectEndpoints({
         body,
       }),
     }),
-    login: builder.mutation<ApiSuccessEnvelope<LoginResponseData>, LoginRequest>({
+    requestLoginCode: builder.mutation<ApiSuccessEnvelope<{ resendAfterSeconds: number }>, { email: string }>({
+      query: (body) => ({ url: '/auth/login/code/request', method: 'POST', body }),
+    }),
+    login: builder.mutation<ApiSuccessEnvelope<LoginResponseData>, LoginCredentials>({
       query: (body) => ({
-        url: '/auth/login',
+        url: 'code' in body ? '/auth/login/code/verify' : '/auth/login',
         method: 'POST',
         body,
         credentials: 'include',
@@ -213,6 +218,7 @@ export const {
   useRegisterMutation,
   useVerifyEmailMutation,
   useResendVerificationMutation,
+  useRequestLoginCodeMutation,
   useLoginMutation,
   useRefreshSessionMutation,
   useLogoutMutation,

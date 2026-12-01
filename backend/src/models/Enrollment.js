@@ -18,4 +18,5 @@ protectSnapshot(schema, ['studentId', 'courseId']);
 schema.index({ studentId: 1, courseId: 1 }, { unique: true });
 schema.index({ studentId: 1, status: 1, enrolledAt: -1, _id: -1 });
 schema.index({ studentId: 1, enrolledAt: -1, _id: -1 });
+schema.index({ courseId: 1, status: 1 });
 export const Enrollment = mongoose.model('Enrollment', schema);

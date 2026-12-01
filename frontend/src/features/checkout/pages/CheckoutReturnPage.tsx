@@ -1,6 +1,6 @@
 import { CheckCircleOutlined, ClockCircleOutlined, ReloadOutlined } from '@ant-design/icons';
 import { Card, Space } from 'antd';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { baseApi } from '@/app/baseApi';
 import { useAppDispatch } from '@/app/hooks';
@@ -12,18 +12,13 @@ import {
   StatusBadge,
 } from '@/components/dashboard';
 import { PENDING_ORDER_STORAGE_KEY } from '@/features/courseDetails/pages/CourseDetailsPage';
-import { useGetMyOrderDetailQuery } from '@/features/orders/ordersApi';
+import { useLiveOrderDetail } from '@/features/orders/ordersApi';
 import { parseApiError } from '@/lib/apiError';
 import { formatEgpAmount } from '@/lib/formatters';
 
 interface CheckoutReturnPageProps {
   mode: 'success' | 'cancel';
 }
-
-const FAST_POLL_MS = 5_000;
-const SLOW_POLL_MS = 30_000;
-const BACKOFF_AFTER_MS = 30_000;
-const MAX_POLL_DURATION_MS = 120_000;
 
 export default function CheckoutReturnPage({ mode }: CheckoutReturnPageProps) {
   const dispatch = useAppDispatch();
@@ -38,21 +33,8 @@ export default function CheckoutReturnPage({ mode }: CheckoutReturnPageProps) {
     }
   });
 
-  const startedAtRef = useRef<number | null>(null);
-  const [pollingStopped, setPollingStopped] = useState(false);
-
-  const { data, isLoading, isFetching, isError, error, refetch } =
-    useGetMyOrderDetailQuery(orderId ?? '', {
-      skip: !orderId,
-      refetchOnMountOrArgChange: true,
-    });
-
-  const order = data?.data?.order;
-  const isFinal =
-    order?.status === 'paid' ||
-    order?.status === 'failed' ||
-    order?.status === 'expired' ||
-    order?.status === 'refunded';
+  const { currentData, isLoading, isFetching, error, refetch, pollingPaused } = useLiveOrderDetail(orderId ?? '');
+  const order = currentData?.data.order;
 
   useEffect(() => {
     if (order?.status === 'paid') {
@@ -65,41 +47,12 @@ export default function CheckoutReturnPage({ mode }: CheckoutReturnPageProps) {
     }
   }, [dispatch, order?.status]);
 
-  useEffect(() => {
-    if (!orderId || isFinal || pollingStopped) return;
-
-    if (startedAtRef.current === null) {
-      startedAtRef.current = Date.now();
-    }
-
-    let timerId: number | undefined;
-
-    const scheduleNext = () => {
-      const elapsed = Date.now() - (startedAtRef.current ?? Date.now());
-      if (elapsed >= MAX_POLL_DURATION_MS) {
-        setPollingStopped(true);
-        return;
-      }
-
-      const delay = elapsed < BACKOFF_AFTER_MS ? FAST_POLL_MS : SLOW_POLL_MS;
-      timerId = window.setTimeout(() => {
-        void refetch();
-        scheduleNext();
-      }, delay);
-    };
-
-    scheduleNext();
-    return () => {
-      if (timerId !== undefined) window.clearTimeout(timerId);
-    };
-  }, [isFinal, orderId, pollingStopped, refetch]);
-
   if (!orderId) {
     return (
       <DashboardEmptyState
         title={
           mode === 'cancel'
-            ? 'Checkout was cancelled'
+            ? 'You left checkout'
             : 'No pending order found'
         }
         description="Check your Order History to inspect any recent purchases."
@@ -115,16 +68,10 @@ export default function CheckoutReturnPage({ mode }: CheckoutReturnPageProps) {
     return <DashboardSkeleton rows={4} />;
   }
 
-  if (isError || !order) {
+  if (!order) {
     const parsed = parseApiError(error, 'Unable to check order status.');
     return <DashboardErrorState message={parsed.message} onRetry={() => refetch()} />;
   }
-
-  const handleManualRefresh = () => {
-    startedAtRef.current = Date.now();
-    setPollingStopped(false);
-    void refetch();
-  };
 
   return (
     <div className="max-w-[680px] mx-auto space-y-lg">
@@ -139,7 +86,7 @@ export default function CheckoutReturnPage({ mode }: CheckoutReturnPageProps) {
                 {order.status === 'paid'
                   ? 'Payment Confirmed!'
                   : mode === 'cancel' && order.status === 'pending'
-                    ? 'Checkout Cancelled — Order Still Pending'
+                    ? 'You left checkout. Your order is still pending.'
                     : order.status === 'pending'
                       ? 'Confirming Your Payment…'
                       : 'Order Status Updated'}
@@ -183,9 +130,9 @@ export default function CheckoutReturnPage({ mode }: CheckoutReturnPageProps) {
               <div className="flex items-start gap-xs text-[14px] text-ink-secondary">
                 <ClockCircleOutlined className="text-primary mt-1" />
                 <span>
-                  {pollingStopped
-                    ? 'Automatic status checks paused after 2 minutes. Click Refresh Status to check again.'
-                    : 'Waiting for payment confirmation from Stripe. This updates automatically — do not submit a duplicate checkout.'}
+                  {pollingPaused
+                    ? 'Confirmation is taking longer than usual. Use Refresh Status to check again.'
+                    : 'We’re checking your payment. If you’ve already paid, you can leave this page and check My Courses later.'}
                 </span>
               </div>
               <Space wrap>
@@ -193,7 +140,7 @@ export default function CheckoutReturnPage({ mode }: CheckoutReturnPageProps) {
                   variant="primary"
                   icon={<ReloadOutlined />}
                   loading={isFetching}
-                  onClick={handleManualRefresh}
+                  onClick={() => void refetch()}
                 >
                   Refresh Status
                 </DashboardButton>

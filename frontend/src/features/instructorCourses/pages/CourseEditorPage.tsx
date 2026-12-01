@@ -40,6 +40,7 @@ import {
 } from '@/features/media/mediaApi';
 import { parseApiError } from '@/lib/apiError';
 import { formatEgpPrice } from '@/lib/formatters';
+import { InstructorCoupons } from '../components/InstructorCoupons';
 import { courseDraftSchema } from '@/lib/validation';
 
 interface CourseEditorFormProps {
@@ -346,6 +347,11 @@ function CourseEditorForm({
               : `This course is currently ${course.status.replace('_', ' ')} and cannot be edited right now.`
           }
         />
+      )}
+
+      {course && (course.status === 'published' || course.publishedAt) && (
+        <InstructorCoupons key={course.id} courseId={course.id} slug={course.slug}
+          canCreate={course.status === 'published' && course.accessStatus === 'available' && course.priceMinor >= 20} />
       )}
 
       {course && course.category === null && (

@@ -13,9 +13,13 @@ export interface CategoryDto {
 export interface CatalogInstructorSummary {
   id: string;
   name: string;
-  bio?: string | null;
-  expertise?: string | null;
-  links?: { label: string; url: string }[];
+}
+
+export interface CatalogInstructorDetails extends CatalogInstructorSummary {
+  avatarUrl: string | null;
+  bio: string | null;
+  expertise: string | null;
+  links: { label: string; url: string }[];
 }
 
 export interface CatalogCourseSummary {
@@ -50,6 +54,7 @@ export interface CatalogSectionOutline {
 }
 
 export interface CatalogCourseDetails extends CatalogCourseSummary {
+  instructor: CatalogInstructorDetails | null;
   description: string;
   requirements: string[];
   learningOutcomes: string[];
@@ -70,11 +75,9 @@ export interface PublicInstructorProfile {
   links: { label: string; url: string }[];
 }
 
-export interface PlaybackCredentials {
-  playbackId: string;
-  token: string;
-  expiresAt: string;
-}
+export type PlaybackCredentials =
+  | { playbackId: string; token: string; expiresAt: string }
+  | { provider: 'cloudinary'; url: string; expiresAt: string };
 
 export interface CatalogListParams {
   q?: string;

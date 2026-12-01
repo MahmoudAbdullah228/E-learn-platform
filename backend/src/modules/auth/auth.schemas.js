@@ -53,6 +53,12 @@ export const forgotPasswordSchema = z
   })
   .strict();
 
+export const loginCodeRequestSchema = z.object({ email: emailSchema }).strict();
+
+export const loginCodeVerifySchema = loginCodeRequestSchema.extend({
+  code: z.string().trim().regex(/^\d{6}$/, 'Enter the 6-digit code'),
+});
+
 export const resetPasswordSchema = z
   .object({
     token: z

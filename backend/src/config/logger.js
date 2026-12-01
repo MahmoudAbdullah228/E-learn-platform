@@ -30,6 +30,9 @@ export const logger = pino({
       '*.password',
       'passwordHash',
       '*.passwordHash',
+      'loginCode.hash',
+      '*.loginCode.hash',
+      'req.body.code',
       'req.headers.authorization',
       'req.headers.cookie',
       'res.headers.set-cookie',
@@ -38,3 +41,13 @@ export const logger = pino({
   },
   base: undefined,
 });
+
+export function logStartup(level, message, details = {}) {
+  if (env.NODE_ENV !== 'development') {
+    logger[level](details, message);
+    return;
+  }
+  if (!logger.isLevelEnabled(level)) return;
+  const output = level === 'error' || level === 'fatal' ? process.stderr : process.stdout;
+  output.write(`[${level.toUpperCase()}] ${message}\n`);
+}

@@ -60,14 +60,15 @@ export async function createCandidate(context) {
     for await (const section of sections) {
       await RevisionSection.create([{ revisionId: row._id, logicalId: section._id,
         title: section.title, position: position++ }], { session });
-      const lessons = Lesson.find({ sectionId: section._id }).select('+videoAssetId')
+      const lessons = Lesson.find({ sectionId: section._id }).select('+videoAssetId +cloudinaryVideoId')
         .sort({ position: 1, _id: 1 }).session(session).lean().cursor();
       let lessonPosition = 0;
       let batch = [];
       for await (const item of lessons) {
         batch.push({ revisionId: row._id, logicalId: item._id, sectionId: section._id,
           title: item.title, description: item.description, isPreview: item.isPreview,
-          videoStatus: item.videoStatus, videoAssetId: item.videoAssetId, attachments: item.attachments,
+          videoStatus: item.videoStatus, videoAssetId: item.videoAssetId,
+          cloudinaryVideoId: item.cloudinaryVideoId, attachments: item.attachments,
           durationSeconds: item.durationSeconds, position: lessonPosition++ });
         if (batch.length === 100) {
           await RevisionLesson.insertMany(batch, { session, ordered: true });

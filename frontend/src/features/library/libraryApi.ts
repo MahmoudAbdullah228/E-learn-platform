@@ -3,6 +3,8 @@ import type { EnrollmentDto } from '@/features/checkout/checkoutApi';
 import type { ApiSuccessEnvelope, PaginationDto } from '@/types/api';
 
 export interface ProgressSummaryDto {
+  totalDurationSeconds: number | null;
+  remainingDurationSeconds: number | null;
   totalLessons: number;
   completedLessons: number;
   percentage: number;
@@ -13,6 +15,7 @@ export interface LibraryCourseSummaryDto {
   id: string;
   slug: string;
   title: string;
+  instructorName?: string | null;
   shortDescription: string;
   level: string | null;
   language: string | null;
@@ -65,6 +68,13 @@ export interface LearningCourseDetailDto {
 
 export const libraryApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
+    getMyCourseEnrollment: builder.query<
+      ApiSuccessEnvelope<{ enrolled: boolean }>,
+      { courseId: string; studentId: string }
+    >({
+      query: ({ courseId }) => `/users/me/courses/${encodeURIComponent(courseId)}/enrollment`,
+      providesTags: (_result, _error, { courseId }) => [{ type: 'Enrollment', id: courseId }],
+    }),
     listMyCourses: builder.query<
       ApiSuccessEnvelope<{ courses: LibraryEntryDto[]; pagination: PaginationDto }>,
       { status?: 'active' | 'revoked' | 'all'; page?: number; limit?: number } | void
@@ -95,4 +105,4 @@ export const libraryApi = baseApi.injectEndpoints({
   }),
 });
 
-export const { useListMyCoursesQuery, useGetMyLearningCourseQuery } = libraryApi;
+export const { useGetMyCourseEnrollmentQuery, useListMyCoursesQuery, useGetMyLearningCourseQuery } = libraryApi;
