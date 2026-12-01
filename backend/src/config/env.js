@@ -103,6 +103,7 @@ const environmentSchema = z
     PAYMOB_TEST_SECRET_KEY: optionalSecret,
     PAYMOB_TEST_PUBLIC_KEY: optionalSecret,
     PAYMOB_TEST_HMAC_SECRET: optionalSecret,
+    PAYMOB_TEST_API_KEY: optionalSecret,
     PAYMOB_TEST_CARD_INTEGRATION_ID: z.preprocess(value => value === '' ? undefined : value,
       z.coerce.number().int().positive().safe().optional()),
     PAYMOB_TEST_WALLET_INTEGRATION_ID: z.preprocess(value => value === '' ? undefined : value,

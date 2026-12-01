@@ -27,6 +27,7 @@ const schema = new mongoose.Schema({
   paymobTransactionId: { type: String, default: null, select: false },
   paymobCheckoutUrl: { type: String, default: null, select: false },
   paymobCreateAttemptedAt: { type: Date, default: null, select: false },
+  paymobNextInquiryAt: { type: Date, select: false },
   amountMinor: { type: Number, required: true, min: 1, validate: Number.isSafeInteger,
     immutable: true },
   currency: { type: String, enum: ['EGP'], required: true, immutable: true },

@@ -24,6 +24,7 @@ export function createPaymobPaymentProvider({ configuration = env, fetchImpl = f
   const secret = configuration.PAYMOB_TEST_SECRET_KEY;
   const publicKey = configuration.PAYMOB_TEST_PUBLIC_KEY;
   const signatureKey = configuration.PAYMOB_TEST_HMAC_SECRET;
+  const inquiryKey = configuration.PAYMOB_TEST_API_KEY;
   const cardIntegrationId = configuration.PAYMOB_TEST_CARD_INTEGRATION_ID;
   const walletIntegrationId = configuration.PAYMOB_TEST_WALLET_INTEGRATION_ID;
   const paymentMethods = [...new Set([cardIntegrationId, walletIntegrationId].filter(Boolean))];
@@ -36,6 +37,39 @@ export function createPaymobPaymentProvider({ configuration = env, fetchImpl = f
 
   return Object.freeze({
     available,
+    inquiryEnabled: Boolean(available && inquiryKey),
+    async inquire(payment, signal) {
+      if (!available || !inquiryKey) throw unavailable();
+      const post = (path, body) => fetchImpl(origin + path, {
+        method: 'POST', redirect: 'error', signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]),
+        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+      });
+      const auth = await post('/api/auth/tokens', { api_key: inquiryKey });
+      if (!auth.ok) throw unavailable();
+      const { token } = await auth.json();
+      if (typeof token !== 'string' || !token) throw unavailable();
+      const response = await post('/api/ecommerce/orders/transaction_inquiry', {
+        auth_token: token, order_id: payment.checkoutSessionId,
+      });
+      if (response.status === 404) return null;
+      if (!response.ok) throw unavailable();
+      const raw = await response.json();
+      const result = callbackSchema.safeParse({ type: 'TRANSACTION', obj: raw });
+      if (!result.success || !paymentMethods.includes(result.data.obj.integration_id)
+          || String(raw.order.id) !== payment.checkoutSessionId || raw.amount_cents !== payment.amountMinor
+          || raw.currency !== payment.currency || (raw.order.merchant_order_id != null
+            && raw.order.merchant_order_id !== String(payment.orderId))) throw invalidEvent();
+      if (raw.is_void || raw.is_refund || Number(raw.refunded_amount_cents ?? 0) !== 0) return null;
+      const tx = result.data.obj;
+      const evidence = successfulEvidence(tx);
+      if (evidence) return { evidence };
+      if (!tx.success && !tx.pending && tx.is_standalone_payment && !tx.is_auth && !tx.is_capture
+          && !tx.is_voided && !tx.is_refunded && !tx.has_parent_transaction
+          && raw.order.payment_status === 'UNPAID' && raw.order.paid_amount_cents === 0
+          && raw.order.amount_cents === payment.amountMinor && raw.order.currency === payment.currency
+          && raw.order.merchant_order_id === String(payment.orderId)) return { unpaid: true };
+      return null;
+    },
     checkoutSettings() {
       if (!available) throw unavailable();
       return { successUrl, cancelUrl: successUrl, notificationUrl, checkoutExpiresSeconds: 3600 };
@@ -75,9 +109,13 @@ export function createPaymobPaymentProvider({ configuration = env, fetchImpl = f
         tx.source_data.sub_type, tx.source_data.type, tx.success];
       const calculated = createHmac('sha512', signatureKey).update(fields.join('')).digest();
       if (!timingSafeEqual(calculated, Buffer.from(signature, 'hex')) || !paymentMethods.includes(tx.integration_id)) throw invalidEvent();
-      if (!tx.success || tx.pending || tx.error_occured || tx.is_refunded || tx.is_voided
-          || tx.is_auth || tx.has_parent_transaction || !tx.is_standalone_payment) return null;
-      return { transactionId: String(tx.id), checkoutSessionId: String(tx.order.id), amountMinor: tx.amount_cents, currency: tx.currency };
+      return successfulEvidence(tx);
     },
   });
+}
+
+function successfulEvidence(tx) {
+  if (!tx.success || tx.pending || tx.error_occured || tx.is_refunded || tx.is_voided
+      || tx.is_auth || tx.has_parent_transaction || !tx.is_standalone_payment) return null;
+  return { transactionId: String(tx.id), checkoutSessionId: String(tx.order.id), amountMinor: tx.amount_cents, currency: tx.currency };
 }

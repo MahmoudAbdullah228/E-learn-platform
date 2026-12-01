@@ -208,6 +208,70 @@ test('Paymob offers cards and wallets, resumes one intention and opens access af
   assert.equal(await EarningEntry.countDocuments({ orderId: started.body.data.order.id, status: 'pending', eligibleAt: null }), 1);
 });
 
+test('Paymob worker recovers a lost callback using the existing order and verified inquiry', async () => {
+  const { student, course } = await fixture();
+  const checkoutId = 231235;
+  let amount = course.priceMinor + 1;
+  const paymob = createPaymobPaymentProvider({ configuration: { NODE_ENV: 'test',
+    PAYMOB_TEST_SECRET_KEY: 'sk_test_fixture', PAYMOB_TEST_PUBLIC_KEY: 'pk_test_fixture',
+    PAYMOB_TEST_HMAC_SECRET: 'fixture', PAYMOB_TEST_CARD_INTEGRATION_ID: 42, PAYMOB_TEST_API_KEY: 'inquiry-fixture',
+    PAYMOB_TEST_WEBHOOK_URL: 'https://example.test/webhook', PAYMOB_TEST_RETURN_URL: 'https://example.test/success',
+  }, fetchImpl: async (url, options) => {
+    if (url.endsWith('/v1/intention/')) return Response.json({ intention_order_id: checkoutId, client_secret: 'test' });
+    if (url.endsWith('/api/auth/tokens')) {
+      assert.deepEqual(JSON.parse(options.body), { api_key: 'inquiry-fixture' });
+      return Response.json({ token: 'fixture-token' });
+    }
+    assert.ok(url.endsWith('/api/ecommerce/orders/transaction_inquiry'));
+    assert.deepEqual(JSON.parse(options.body), { auth_token: 'fixture-token', order_id: String(checkoutId) });
+    return Response.json({ id: 4821, amount_cents: amount, created_at: new Date().toISOString(),
+      currency: 'EGP', integration_id: 42, owner: 1, order: { id: checkoutId }, source_data: { pan: '', sub_type: '', type: 'card' },
+      success: true, is_standalone_payment: true, error_occured: false, pending: false, has_parent_transaction: false,
+      is_3d_secure: true, is_auth: false, is_capture: false, is_refunded: false, is_voided: false, is_live: false });
+  } });
+  const application = createApp({ paymentProvider: provider, paymobProvider: paymob });
+  const started = await checkout(course.id, student.token, application).send({ paymentMarket: 'egypt', phoneNumber: '01001234567' }).expect(201);
+  const filter = { orderId: new mongoose.Types.ObjectId(started.body.data.order.id) };
+  await Payment.collection.updateOne(filter, { $set: { createdAt: new Date(Date.now() - 30_000) } });
+  const worker = application.locals.paymentWebhookWorker;
+  await assert.rejects(worker.processNext(), { code: 'INVALID_PAYMENT_EVENT' });
+  assert.equal(await Enrollment.countDocuments(), 0);
+  amount = course.priceMinor;
+  await Payment.updateOne(filter, { $unset: { paymobNextInquiryAt: 1 } });
+  assert.equal(await worker.processNext(), true);
+  assert.equal(await worker.processNext(), true);
+  assert.equal(await worker.processNext(), false);
+  assert.equal((await Order.findById(filter.orderId)).status, 'paid');
+  assert.equal(await Enrollment.countDocuments({ courseId: course.id, studentId: student.user.id, status: 'active' }), 1);
+  assert.equal(await EarningEntry.countDocuments(filter), 1);
+});
+
+for (const market of ['egypt', 'international']) {
+  test(`expired unpaid Paymob checkout releases the course for ${market}`, async () => {
+    const { course, student } = await fixture();
+    let sequence = 0;
+    let inquiry = null;
+    const paymob = { available: true, inquiryEnabled: true,
+      checkoutSettings: () => ({ successUrl: 'https://example.test/done', cancelUrl: 'https://example.test/back', checkoutExpiresSeconds: 3600 }),
+      createCheckoutSession: async () => ({ id: String(++sequence), url: 'https://accept.paymob.com/unifiedcheckout/' }),
+      inquire: async () => inquiry };
+    const application = createApp({ paymentProvider: provider, paymobProvider: paymob });
+    const submit = paymentMarket => checkout(course.id, student.token, application)
+      .send({ paymentMarket, ...(paymentMarket === 'egypt' ? { phoneNumber: '01001234567' } : {}) });
+    const original = await submit('egypt').expect(201);
+    const id = new mongoose.Types.ObjectId(original.body.data.order.id);
+    await Order.collection.updateOne({ _id: id }, { $set: { expiresAt: new Date(Date.now() - 60_000) } });
+    await submit(market).expect(503);
+    assert.equal((await Order.findById(id)).purchaseSlotActive, true);
+    inquiry = { unpaid: true };
+    const next = await submit(market).expect(201);
+    assert.notEqual(next.body.data.order.id, String(id));
+    assert.equal((await Order.findById(id)).status, 'cancelled');
+    assert.equal(await Order.countDocuments({ studentId: student.user.id, courseId: course.id, purchaseSlotActive: true }), 1);
+    assert.equal(await Enrollment.countDocuments(), 0);
+  });
+}
+
 test('course owner manages coupons and checkout freezes the quoted 5% price and 85% split', async () => {
   const { student, instructor, course } = await fixture();
   const outsider = await actor('coupon-outsider@example.test', ['instructor']);

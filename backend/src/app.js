@@ -137,6 +137,7 @@ export function createApp({
   const courseReviewService = createCourseReviewService();
   const paymobPayments = createPaymobPaymentsService({ provider: paymobProvider });
   const checkoutService = createCheckoutService({ provider: paymentProvider, paymob: paymobProvider,
+    reconcilePaymob: paymobPayments.reconcile,
     shutdownTimeoutMs: env.SHUTDOWN_TIMEOUT_MS });
   application.locals.checkoutService = checkoutService;
   const paymentInbox = createPaymentInboxService({ provider: paymentProvider });

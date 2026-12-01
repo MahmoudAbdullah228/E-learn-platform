@@ -58,7 +58,7 @@ function checkoutReturnUrl(baseUrl, orderId) {
   return url.href;
 }
 
-export function createCheckoutService({ provider, paymob, clock = () => new Date(),
+export function createCheckoutService({ provider, paymob, reconcilePaymob, clock = () => new Date(),
   shutdownTimeoutMs = 10_000, requireFinancialPolicy = env.REFUND_PROCESSING_ENABLED }) {
   const transaction = work => mongoose.connection.transaction(work, transactionOptions);
   const controller = new AbortController();
@@ -161,6 +161,12 @@ export function createCheckoutService({ provider, paymob, clock = () => new Date
     signal.throwIfAborted();
     const now = clock();
     const switchingProvider = payment.provider !== providerName;
+    if (payment.provider === 'paymob' && order.expiresAt <= now) {
+      const outcome = await reconcilePaymob?.(payment, signal);
+      if (outcome === 'closed') return { closed: true };
+      if (outcome === 'confirming') throw pending();
+      throw reconciliationRequired();
+    }
     if (switchingProvider && (payment.provider !== 'stripe' || (!payment.checkoutSessionId && order.expiresAt > now))) {
       throw providerMismatch();
     }

@@ -12,9 +12,7 @@ const mismatch = () => new ApiError(409, 'PAYMENT_EVIDENCE_MISMATCH', 'Paymob pa
 
 export function createPaymobPaymentsService({ provider, clock = () => new Date() }) {
   const finance = createFinanceFoundationService({ clock });
-  return Object.freeze({
-    async receive({ body, signature }) {
-      const payload = provider.verifyCallback(body, signature);
+  async function enqueue(payload) {
       if (!payload) return;
       const now = clock();
       try {
@@ -27,6 +25,55 @@ export function createPaymobPaymentsService({ provider, clock = () => new Date()
           'payload.currency': payload.currency });
         if (!prior) throw mismatch();
       }
+  }
+  async function reconcile(payment, signal) {
+    if (!provider.inquiryEnabled || !payment.checkoutSessionId) return 'unknown';
+    const observedAt = clock();
+    const result = await provider.inquire(payment, signal);
+    signal.throwIfAborted();
+    if (result?.evidence) {
+      await enqueue(result.evidence);
+      return 'confirming';
+    }
+    if (!result?.unpaid) return 'unknown';
+    return Order.db.transaction(async session => {
+      signal.throwIfAborted();
+      const order = await Order.findOne({ _id: payment.orderId, status: 'pending', purchaseSlotActive: true,
+        expiresAt: { $lte: observedAt } }).session(session);
+      if (!order) return 'unknown';
+      if (await WebhookEvent.exists({ provider: 'paymob', eventType,
+        'payload.checkoutSessionId': payment.checkoutSessionId }).session(session)) return 'confirming';
+      const closed = await Payment.updateOne({ _id: payment.id, orderId: order.id, status: 'processing',
+        provider: 'paymob', checkoutSessionId: payment.checkoutSessionId, paymentConfirmedAt: null },
+      { $set: { status: 'failed', paymobCheckoutUrl: null } }, { session });
+      if (!closed.modifiedCount) return 'unknown';
+      order.status = 'cancelled';
+      order.purchaseSlotActive = false;
+      await order.save({ session });
+      return 'closed';
+    }, { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' } });
+  }
+  return Object.freeze({
+    reconcile,
+    async receive({ body, signature }) {
+      await enqueue(provider.verifyCallback(body, signature));
+    },
+    async recoverNext(signal) {
+      if (!provider.inquiryEnabled) return false;
+      const now = clock();
+      const payment = await Payment.findOneAndUpdate({ provider: 'paymob', status: 'processing',
+        checkoutSessionId: { $type: 'string' }, createdAt: { $lte: new Date(now.getTime() - 15_000) },
+        $or: [{ paymobNextInquiryAt: null }, { paymobNextInquiryAt: { $lte: now } }],
+      }, { $set: { paymobNextInquiryAt: new Date(now.getTime() + 60_000) } },
+      { sort: { paymobNextInquiryAt: 1, createdAt: -1 }, returnDocument: 'after' })
+        .select('checkoutSessionId amountMinor currency orderId createdAt');
+      if (!payment) return false;
+      const outcome = await reconcile(payment, signal);
+      if (outcome === 'unknown' && now - payment.createdAt > 3_600_000) {
+        await Payment.updateOne({ _id: payment._id, status: 'processing' },
+          { $set: { paymobNextInquiryAt: new Date(now.getTime() + 3_600_000) } });
+      }
+      return outcome !== 'unknown';
     },
     async fulfill({ job, signal }) {
       const checkShutdown = () => signal.throwIfAborted();

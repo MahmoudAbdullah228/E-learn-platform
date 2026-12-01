@@ -40,7 +40,8 @@ export function createPaymentWebhookWorker({ provider, paymobPayments, clock = (
     }, { $set: { status: 'processing', leaseId, leaseUntil: new Date(now.getTime() + leaseMs) } },
     { returnDocument: 'after', sort: { availableAt: 1, _id: 1 },
       writeConcern: { w: 'majority' } }).select('+payload +leaseId');
-    if (!job || signal.aborted) return false;
+    if (signal.aborted) return false;
+    if (!job) return paymobPayments?.recoverNext?.(signal) ?? false;
     try {
       if (job.provider === 'paymob') {
         await paymobPayments.fulfill({ job, signal });

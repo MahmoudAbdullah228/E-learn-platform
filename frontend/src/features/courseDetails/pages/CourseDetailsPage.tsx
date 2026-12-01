@@ -256,8 +256,11 @@ export function CourseDetailsPage() {
           'An existing purchase attempt for this course is in progress. Please wait or check Order History.',
           'info',
         );
-      } else if (parsed.code === 'CHECKOUT_PROVIDER_MISMATCH' && paymentMarket === 'egypt') {
-        showToast('A Stripe checkout is open for this course. Resume it with Stripe or try Paymob again after the checkout expires.', 'info');
+      } else if (parsed.code === 'CHECKOUT_PROVIDER_MISMATCH') {
+        const originalMarket = paymentMarket === 'egypt' ? 'international' : 'egypt';
+        const originalProvider = originalMarket === 'egypt' ? 'Paymob' : 'Stripe';
+        setSelectedMarket(originalMarket);
+        showToast(`Your earlier checkout for this course used ${originalProvider}. If you already paid, check Order History. Otherwise, continue with ${originalProvider} to check that attempt.`, 'info');
       } else if (parsed.code === 'PAYMENT_RECONCILIATION_REQUIRED') {
         showToast(
           'A prior payment attempt requires reconciliation. Please check your Order History before retrying.',

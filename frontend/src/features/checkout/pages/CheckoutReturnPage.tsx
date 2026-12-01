@@ -23,7 +23,6 @@ interface CheckoutReturnPageProps {
 const FAST_POLL_MS = 5_000;
 const SLOW_POLL_MS = 30_000;
 const BACKOFF_AFTER_MS = 30_000;
-const MAX_POLL_DURATION_MS = 120_000;
 
 export default function CheckoutReturnPage({ mode }: CheckoutReturnPageProps) {
   const dispatch = useAppDispatch();
@@ -39,7 +38,6 @@ export default function CheckoutReturnPage({ mode }: CheckoutReturnPageProps) {
   });
 
   const startedAtRef = useRef<number | null>(null);
-  const [pollingStopped, setPollingStopped] = useState(false);
 
   const { data, isLoading, isFetching, isError, error, refetch } =
     useGetMyOrderDetailQuery(orderId ?? '', {
@@ -67,7 +65,7 @@ export default function CheckoutReturnPage({ mode }: CheckoutReturnPageProps) {
   }, [dispatch, order?.status]);
 
   useEffect(() => {
-    if (!orderId || isFinal || pollingStopped) return;
+    if (!orderId || isFinal) return;
 
     if (startedAtRef.current === null) {
       startedAtRef.current = Date.now();
@@ -77,10 +75,6 @@ export default function CheckoutReturnPage({ mode }: CheckoutReturnPageProps) {
 
     const scheduleNext = () => {
       const elapsed = Date.now() - (startedAtRef.current ?? Date.now());
-      if (elapsed >= MAX_POLL_DURATION_MS) {
-        setPollingStopped(true);
-        return;
-      }
 
       const delay = elapsed < BACKOFF_AFTER_MS ? FAST_POLL_MS : SLOW_POLL_MS;
       timerId = window.setTimeout(() => {
@@ -93,14 +87,14 @@ export default function CheckoutReturnPage({ mode }: CheckoutReturnPageProps) {
     return () => {
       if (timerId !== undefined) window.clearTimeout(timerId);
     };
-  }, [isFinal, orderId, pollingStopped, refetch]);
+  }, [isFinal, orderId, refetch]);
 
   if (!orderId) {
     return (
       <DashboardEmptyState
         title={
           mode === 'cancel'
-            ? 'Checkout was cancelled'
+            ? 'You left checkout'
             : 'No pending order found'
         }
         description="Check your Order History to inspect any recent purchases."
@@ -123,7 +117,6 @@ export default function CheckoutReturnPage({ mode }: CheckoutReturnPageProps) {
 
   const handleManualRefresh = () => {
     startedAtRef.current = Date.now();
-    setPollingStopped(false);
     void refetch();
   };
 
@@ -140,7 +133,7 @@ export default function CheckoutReturnPage({ mode }: CheckoutReturnPageProps) {
                 {order.status === 'paid'
                   ? 'Payment Confirmed!'
                   : mode === 'cancel' && order.status === 'pending'
-                    ? 'Checkout Cancelled — Order Still Pending'
+                    ? 'You left checkout. Your order is still pending.'
                     : order.status === 'pending'
                       ? 'Confirming Your Payment…'
                       : 'Order Status Updated'}
@@ -184,9 +177,7 @@ export default function CheckoutReturnPage({ mode }: CheckoutReturnPageProps) {
               <div className="flex items-start gap-xs text-[14px] text-ink-secondary">
                 <ClockCircleOutlined className="text-primary mt-1" />
                 <span>
-                  {pollingStopped
-                    ? 'Automatic status checks paused after 2 minutes. Click Refresh Status to check again.'
-                    : 'Waiting for confirmation from your payment provider. This updates automatically.'}
+                  We’re checking your payment. If you’ve already paid, you can leave this page and check My Courses later.
                 </span>
               </div>
               <Space wrap>
