@@ -10,6 +10,8 @@ import {
   StatusBadge,
 } from '@/components/dashboard';
 import {
+  ordersApi,
+  ORDER_POLLING_WINDOW_MS,
   useListMyOrdersQuery,
   type StudentOrderDto,
 } from '@/features/orders/ordersApi';
@@ -20,10 +22,16 @@ export default function OrdersPage() {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [page, setPage] = useState(1);
 
-  const { data, isLoading, isError, error, refetch } = useListMyOrdersQuery({
-    status: statusFilter,
-    page,
-    limit: 20,
+  const query = { status: statusFilter, page, limit: 20 };
+  const { currentData } = ordersApi.endpoints.listMyOrders.useQueryState(query);
+  const hasRecentPending = currentData?.data.orders.some(order =>
+    order.status === 'pending' && Date.now() - Date.parse(order.createdAt) < ORDER_POLLING_WINDOW_MS,
+  );
+  const { data, isLoading, isError, error, refetch } = useListMyOrdersQuery(query, {
+    pollingInterval: hasRecentPending ? 5_000 : 0,
+    refetchOnMountOrArgChange: true,
+    refetchOnFocus: true,
+    refetchOnReconnect: true,
   });
 
   if (isLoading) {

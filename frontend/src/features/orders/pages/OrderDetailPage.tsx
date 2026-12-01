@@ -7,7 +7,7 @@ import {
   DashboardSkeleton,
   StatusBadge,
 } from '@/components/dashboard';
-import { useGetMyOrderDetailQuery } from '@/features/orders/ordersApi';
+import { useLiveOrderDetail } from '@/features/orders/ordersApi';
 import { REFUND_POLICY_PATH } from '@/features/policies/policyLinks';
 import { parseApiError } from '@/lib/apiError';
 import { formatEgpAmount } from '@/lib/formatters';
@@ -16,18 +16,15 @@ export default function OrderDetailPage() {
   const { orderId = '' } = useParams();
   const navigate = useNavigate();
 
-  const { data, isLoading, isError, error, refetch } = useGetMyOrderDetailQuery(
-    orderId,
-    { skip: !orderId },
-  );
+  const { currentData, isLoading, isFetching, error, refetch, pollingPaused } = useLiveOrderDetail(orderId);
 
   if (isLoading) {
     return <DashboardSkeleton rows={6} />;
   }
 
-  const payload = data?.data;
+  const payload = currentData?.data;
 
-  if (isError || !payload) {
+  if (!payload) {
     const parsed = parseApiError(error, 'Order was not found.');
     return (
       <DashboardErrorState
@@ -113,6 +110,19 @@ export default function OrderDetailPage() {
             </Link>
           </p>
         ) : null}
+
+        {order.status === 'pending' && (
+          <div className="mt-lg flex flex-wrap items-center justify-between gap-sm">
+            {pollingPaused && (
+              <p className="m-0 text-[13px] text-ink-secondary">
+                Confirmation is taking longer than usual.
+              </p>
+            )}
+            <DashboardButton variant="secondary" loading={isFetching} onClick={() => void refetch()}>
+              Refresh Status
+            </DashboardButton>
+          </div>
+        )}
 
         {order.status === 'paid' && (
           <div className="mt-lg flex justify-end">

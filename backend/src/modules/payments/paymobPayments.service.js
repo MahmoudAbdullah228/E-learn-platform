@@ -7,6 +7,9 @@ import { grantPaidEnrollment } from '../enrollments/enrollmentReentry.service.js
 import { createFinanceFoundationService } from '../finance/finance.service.js';
 
 const eventType = 'paymob.transaction.succeeded';
+const firstInquiryDelayMs = 8_000;
+const fastInquiryWindowMs = 5 * 60_000;
+const activeCheckoutWindowMs = 65 * 60_000;
 const pending = () => new ApiError(503, 'PAYMENT_EVIDENCE_PENDING', 'Paymob checkout association is not ready');
 const mismatch = () => new ApiError(409, 'PAYMENT_EVIDENCE_MISMATCH', 'Paymob payment evidence requires review');
 
@@ -61,17 +64,19 @@ export function createPaymobPaymentsService({ provider, clock = () => new Date()
     async recoverNext(signal) {
       if (!provider.inquiryEnabled) return false;
       const now = clock();
+      const inquiryLeaseUntil = new Date(now.getTime() + 20_000);
       const payment = await Payment.findOneAndUpdate({ provider: 'paymob', status: 'processing',
-        checkoutSessionId: { $type: 'string' }, createdAt: { $lte: new Date(now.getTime() - 15_000) },
+        checkoutSessionId: { $type: 'string' }, createdAt: { $lte: new Date(now.getTime() - firstInquiryDelayMs) },
         $or: [{ paymobNextInquiryAt: null }, { paymobNextInquiryAt: { $lte: now } }],
-      }, { $set: { paymobNextInquiryAt: new Date(now.getTime() + 60_000) } },
-      { sort: { paymobNextInquiryAt: 1, createdAt: -1 }, returnDocument: 'after' })
+      }, { $set: { paymobNextInquiryAt: inquiryLeaseUntil } }, { sort: { createdAt: -1 }, returnDocument: 'after' })
         .select('checkoutSessionId amountMinor currency orderId createdAt');
       if (!payment) return false;
       const outcome = await reconcile(payment, signal);
-      if (outcome === 'unknown' && now - payment.createdAt > 3_600_000) {
-        await Payment.updateOne({ _id: payment._id, status: 'processing' },
-          { $set: { paymobNextInquiryAt: new Date(now.getTime() + 3_600_000) } });
+      if (outcome === 'unknown') {
+        const ageMs = now - payment.createdAt;
+        const retryDelayMs = ageMs < fastInquiryWindowMs ? 8_000 : ageMs < activeCheckoutWindowMs ? 20_000 : 3_600_000;
+        await Payment.updateOne({ _id: payment.id, status: 'processing', paymobNextInquiryAt: inquiryLeaseUntil },
+          { $set: { paymobNextInquiryAt: new Date(clock().getTime() + retryDelayMs) } });
       }
       return outcome !== 'unknown';
     },

@@ -91,7 +91,7 @@ export function createPaymentWebhookWorker({ provider, paymobPayments, clock = (
         void (async () => {
           for (let count = 0; count < 10 && await processNext(); count += 1) { /* bounded drain */ }
         })().catch(error => logger.error(serializeError(error), 'Payment inbox worker failed'));
-      }, 5000);
+      }, 2000);
       timer.unref();
     },
     async stop() {

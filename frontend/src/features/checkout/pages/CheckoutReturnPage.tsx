@@ -1,6 +1,6 @@
 import { CheckCircleOutlined, ClockCircleOutlined, ReloadOutlined } from '@ant-design/icons';
 import { Card, Space } from 'antd';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { baseApi } from '@/app/baseApi';
 import { useAppDispatch } from '@/app/hooks';
@@ -12,17 +12,13 @@ import {
   StatusBadge,
 } from '@/components/dashboard';
 import { PENDING_ORDER_STORAGE_KEY } from '@/features/courseDetails/pages/CourseDetailsPage';
-import { useGetMyOrderDetailQuery } from '@/features/orders/ordersApi';
+import { useLiveOrderDetail } from '@/features/orders/ordersApi';
 import { parseApiError } from '@/lib/apiError';
 import { formatEgpAmount } from '@/lib/formatters';
 
 interface CheckoutReturnPageProps {
   mode: 'success' | 'cancel';
 }
-
-const FAST_POLL_MS = 5_000;
-const SLOW_POLL_MS = 30_000;
-const BACKOFF_AFTER_MS = 30_000;
 
 export default function CheckoutReturnPage({ mode }: CheckoutReturnPageProps) {
   const dispatch = useAppDispatch();
@@ -37,21 +33,8 @@ export default function CheckoutReturnPage({ mode }: CheckoutReturnPageProps) {
     }
   });
 
-  const startedAtRef = useRef<number | null>(null);
-
-  const { data, isLoading, isFetching, isError, error, refetch } =
-    useGetMyOrderDetailQuery(orderId ?? '', {
-      skip: !orderId,
-      refetchOnMountOrArgChange: true,
-    });
-
-  const order = data?.data?.order;
-  const isFinal =
-    order?.status === 'paid' ||
-    order?.status === 'failed' ||
-    order?.status === 'cancelled' ||
-    order?.status === 'expired' ||
-    order?.status === 'refunded';
+  const { currentData, isLoading, isFetching, error, refetch, pollingPaused } = useLiveOrderDetail(orderId ?? '');
+  const order = currentData?.data.order;
 
   useEffect(() => {
     if (order?.status === 'paid') {
@@ -63,31 +46,6 @@ export default function CheckoutReturnPage({ mode }: CheckoutReturnPageProps) {
       }
     }
   }, [dispatch, order?.status]);
-
-  useEffect(() => {
-    if (!orderId || isFinal) return;
-
-    if (startedAtRef.current === null) {
-      startedAtRef.current = Date.now();
-    }
-
-    let timerId: number | undefined;
-
-    const scheduleNext = () => {
-      const elapsed = Date.now() - (startedAtRef.current ?? Date.now());
-
-      const delay = elapsed < BACKOFF_AFTER_MS ? FAST_POLL_MS : SLOW_POLL_MS;
-      timerId = window.setTimeout(() => {
-        void refetch();
-        scheduleNext();
-      }, delay);
-    };
-
-    scheduleNext();
-    return () => {
-      if (timerId !== undefined) window.clearTimeout(timerId);
-    };
-  }, [isFinal, orderId, refetch]);
 
   if (!orderId) {
     return (
@@ -110,15 +68,10 @@ export default function CheckoutReturnPage({ mode }: CheckoutReturnPageProps) {
     return <DashboardSkeleton rows={4} />;
   }
 
-  if (isError || !order) {
+  if (!order) {
     const parsed = parseApiError(error, 'Unable to check order status.');
     return <DashboardErrorState message={parsed.message} onRetry={() => refetch()} />;
   }
-
-  const handleManualRefresh = () => {
-    startedAtRef.current = Date.now();
-    void refetch();
-  };
 
   return (
     <div className="max-w-[680px] mx-auto space-y-lg">
@@ -177,7 +130,9 @@ export default function CheckoutReturnPage({ mode }: CheckoutReturnPageProps) {
               <div className="flex items-start gap-xs text-[14px] text-ink-secondary">
                 <ClockCircleOutlined className="text-primary mt-1" />
                 <span>
-                  We’re checking your payment. If you’ve already paid, you can leave this page and check My Courses later.
+                  {pollingPaused
+                    ? 'Confirmation is taking longer than usual. Use Refresh Status to check again.'
+                    : 'We’re checking your payment. If you’ve already paid, you can leave this page and check My Courses later.'}
                 </span>
               </div>
               <Space wrap>
@@ -185,7 +140,7 @@ export default function CheckoutReturnPage({ mode }: CheckoutReturnPageProps) {
                   variant="primary"
                   icon={<ReloadOutlined />}
                   loading={isFetching}
-                  onClick={handleManualRefresh}
+                  onClick={() => void refetch()}
                 >
                   Refresh Status
                 </DashboardButton>

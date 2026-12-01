@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { baseApi } from '@/app/baseApi';
 import type { CheckoutOrderDto } from '@/features/checkout/checkoutApi';
 import type { ApiSuccessEnvelope, PaginationDto } from '@/types/api';
@@ -58,3 +59,38 @@ export const ordersApi = baseApi.injectEndpoints({
 });
 
 export const { useListMyOrdersQuery, useGetMyOrderDetailQuery } = ordersApi;
+
+const FAST_POLLING_WINDOW_MS = 60_000;
+export const ORDER_POLLING_WINDOW_MS = 180_000;
+
+export function useLiveOrderDetail(orderId: string) {
+  const { currentData } = ordersApi.endpoints.getMyOrderDetail.useQueryState(orderId, { skip: !orderId });
+  const pending = currentData?.data.order.status === 'pending';
+  const [polling, setPolling] = useState<{ orderId: string; interval: number }>();
+  const interval = polling?.orderId === orderId ? polling.interval : 3_000;
+  const pollingPaused = pending && interval === 0;
+
+  useEffect(() => {
+    if (!orderId || !pending) return;
+    const slowTimer = window.setTimeout(() => {
+      setPolling({ orderId, interval: 10_000 });
+    }, FAST_POLLING_WINDOW_MS);
+    const stopTimer = window.setTimeout(() => {
+      setPolling({ orderId, interval: 0 });
+    }, ORDER_POLLING_WINDOW_MS);
+
+    return () => {
+      window.clearTimeout(slowTimer);
+      window.clearTimeout(stopTimer);
+    };
+  }, [orderId, pending]);
+
+  const query = useGetMyOrderDetailQuery(orderId, {
+    skip: !orderId,
+    pollingInterval: pending ? interval : 0,
+    refetchOnMountOrArgChange: true,
+    refetchOnFocus: !pollingPaused,
+    refetchOnReconnect: !pollingPaused,
+  });
+  return { ...query, pollingPaused };
+}

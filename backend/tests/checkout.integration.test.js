@@ -212,6 +212,7 @@ test('Paymob worker recovers a lost callback using the existing order and verifi
   const { student, course } = await fixture();
   const checkoutId = 231235;
   let amount = course.priceMinor + 1;
+  let pendingInquiry = false;
   const paymob = createPaymobPaymentProvider({ configuration: { NODE_ENV: 'test',
     PAYMOB_TEST_SECRET_KEY: 'sk_test_fixture', PAYMOB_TEST_PUBLIC_KEY: 'pk_test_fixture',
     PAYMOB_TEST_HMAC_SECRET: 'fixture', PAYMOB_TEST_CARD_INTEGRATION_ID: 42, PAYMOB_TEST_API_KEY: 'inquiry-fixture',
@@ -226,7 +227,7 @@ test('Paymob worker recovers a lost callback using the existing order and verifi
     assert.deepEqual(JSON.parse(options.body), { auth_token: 'fixture-token', order_id: String(checkoutId) });
     return Response.json({ id: 4821, amount_cents: amount, created_at: new Date().toISOString(),
       currency: 'EGP', integration_id: 42, owner: 1, order: { id: checkoutId }, source_data: { pan: '', sub_type: '', type: 'card' },
-      success: true, is_standalone_payment: true, error_occured: false, pending: false, has_parent_transaction: false,
+      success: !pendingInquiry, is_standalone_payment: true, error_occured: false, pending: pendingInquiry, has_parent_transaction: false,
       is_3d_secure: true, is_auth: false, is_capture: false, is_refunded: false, is_voided: false, is_live: false });
   } });
   const application = createApp({ paymentProvider: provider, paymobProvider: paymob });
@@ -237,6 +238,15 @@ test('Paymob worker recovers a lost callback using the existing order and verifi
   await assert.rejects(worker.processNext(), { code: 'INVALID_PAYMENT_EVENT' });
   assert.equal(await Enrollment.countDocuments(), 0);
   amount = course.priceMinor;
+  pendingInquiry = true;
+  await Payment.updateOne(filter, { $unset: { paymobNextInquiryAt: 1 } });
+  const inquiryStartedAt = Date.now();
+  assert.equal(await worker.processNext(), false);
+  const claimed = await Payment.findOne(filter).select('+paymobNextInquiryAt');
+  assert.ok(claimed.paymobNextInquiryAt.getTime() - inquiryStartedAt < 15_000,
+    'A recent Paymob attempt should be eligible for another inquiry well before a minute');
+  assert.equal(await worker.processNext(), false);
+  pendingInquiry = false;
   await Payment.updateOne(filter, { $unset: { paymobNextInquiryAt: 1 } });
   assert.equal(await worker.processNext(), true);
   assert.equal(await worker.processNext(), true);
