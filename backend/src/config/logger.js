@@ -41,3 +41,13 @@ export const logger = pino({
   },
   base: undefined,
 });
+
+export function logStartup(level, message, details = {}) {
+  if (env.NODE_ENV !== 'development') {
+    logger[level](details, message);
+    return;
+  }
+  if (!logger.isLevelEnabled(level)) return;
+  const output = level === 'error' || level === 'fatal' ? process.stderr : process.stdout;
+  output.write(`[${level.toUpperCase()}] ${message}\n`);
+}
