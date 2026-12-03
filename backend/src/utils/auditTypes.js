@@ -13,4 +13,4 @@ export const auditTargetTypes = Object.freeze(['financial_policy', 'refund', 'pa
 export const auditStatuses = Object.freeze(['active', 'suspended', 'draft', 'pending', 'paid', 'cancelled',
   'requested', 'processing', 'requires_reconciliation', 'succeeded', 'failed', 'eligible',
   'included_in_payout', 'reversed', 'pending_review', 'published', 'rejected', 'archived',
-  'unavailable', 'available', 'blocked', 'approved', 'discarded', 'open', 'resolved']);
+  'available', 'blocked', 'approved', 'discarded', 'open', 'resolved']);

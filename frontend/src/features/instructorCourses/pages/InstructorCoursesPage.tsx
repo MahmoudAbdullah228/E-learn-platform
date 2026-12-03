@@ -26,7 +26,6 @@ const VALID_STATUSES: CourseStatus[] = [
   'pending_review',
   'published',
   'rejected',
-  'unavailable',
   'archived',
 ];
 
@@ -146,7 +145,6 @@ export default function InstructorCoursesPage() {
             { label: t('instructor.tabPendingReview'), value: 'pending_review' },
             { label: t('instructor.tabPublished'), value: 'published' },
             { label: t('instructor.tabRejected'), value: 'rejected' },
-            { label: t('instructor.tabUnavailable'), value: 'unavailable' },
             { label: t('instructor.tabArchived'), value: 'archived' },
           ]}
         />

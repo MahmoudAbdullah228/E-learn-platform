@@ -97,8 +97,8 @@ async function fixture({ status = 'published', enrolled = true, priceMinor = 100
   const course = await Course.create({ instructorId: owner.user.id, categoryId: category.id,
     title: 'Course Policy Test', slug: 'course-policy-test', description: 'A course for archive and access policy testing.',
     shortDescription: 'A safe published course summary', level: 'beginner', language: 'en',
-    priceMinor, status, publishedAt: ['published', 'unavailable'].includes(status) ? new Date() : null,
-    unavailableAt: status === 'unavailable' ? new Date() : null });
+    priceMinor, status, publishedAt: status === 'published' ? new Date() : null,
+    unavailableAt: null });
   const section = await Section.create({ courseId: course.id, title: 'First Section', position: 0 });
   const lesson = await Lesson.create({ sectionId: section.id, title: 'First Lesson', position: 0,
     videoStatus: 'ready', videoAssetId: 'policy-video-asset', isPreview: true });
@@ -398,9 +398,10 @@ test('legacy defaults, missing targets, invalid clocks and exhausted policy revi
     input: { accessStatus: 'blocked', reason, expectedRevision: Number.MAX_SAFE_INTEGER } }), { code: 'COURSE_POLICY_REQUIRES_REVIEW' });
 });
 
-test('archiving an already unavailable course preserves the media failure instead of granting learning access', async () => {
-  const f = await fixture({ status: 'unavailable' });
-  const before = f.course.unavailableAt.getTime();
+test('archiving a course with media failure preserves the failure marker instead of granting learning access', async () => {
+  const f = await fixture();
+  const before = Date.now();
+  await Course.updateOne({ _id: f.course.id }, { $set: { unavailableAt: new Date(before) } });
   await archive(f).expect(200);
   const stored = await Course.findById(f.course.id);
   assert.equal(stored.status, 'archived');
@@ -673,7 +674,7 @@ test('replacing a completed lesson retains its history and computes completion a
     type: 'video.asset.deleted', data: { id: 'replacement-ready', passthrough: attempt },
   }) } });
   assert.equal((await video.handleWebhook({})).handled, true);
-  assert.equal((await Course.findById(f.course.id)).status, 'unavailable');
+  assert.equal((await Course.findById(f.course.id)).status, 'rejected');
 });
 
 test('archiving or losing video readiness during review prevents approval', async () => {

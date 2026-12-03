@@ -280,12 +280,12 @@ export function createVideoService({
             const at = clock();
             await Course.updateOne({ _id: course._id }, {
               $inc: { curriculumRevision: 1 },
-              ...(mustUnpublish ? { $set: { status: 'unavailable', unavailableAt: at } } : {}),
+              ...(mustUnpublish ? { $set: { status: 'rejected', rejectionReason: 'Provider video asset is unavailable', unavailableAt: at } } : {}),
               ...(archivedFailure ? { $set: { unavailableAt: at } } : {}),
             }, { session });
             if (mustUnpublish) {
               await CourseReviewEvent.create([{ courseId: course._id, actorId: null,
-                action: 'unpublished', fromStatus: 'published', toStatus: 'unavailable',
+                action: 'unpublished', fromStatus: 'published', toStatus: 'rejected',
                 reason: 'Provider video asset is unavailable', occurredAt: at }], { session });
             }
             if (archivedFailure) {

@@ -215,7 +215,7 @@ test('library is owner-scoped and paginated; learning curriculum exposes no priv
 
 test('unavailable or reopened drafts remain historical library entries without unreviewed content', async () => {
   const { student, course } = await fixture(); await enroll(course.id, student.token).expect(201);
-  for (const status of ['unavailable', 'draft', 'rejected']) {
+  for (const status of ['draft', 'rejected']) {
     await Course.updateOne({ _id: course.id }, { $set: { status, title: 'Unreviewed private draft' } });
     const library = await read('/users/me/courses', student.token).expect(200);
     assert.equal(library.body.data.courses[0].course, null);

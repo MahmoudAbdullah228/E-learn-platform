@@ -8,7 +8,6 @@ export type CourseStatus =
   | 'pending_review'
   | 'published'
   | 'rejected'
-  | 'unavailable'
   | 'archived';
 
 export type CourseLevel = 'beginner' | 'intermediate' | 'advanced' | 'all_levels';

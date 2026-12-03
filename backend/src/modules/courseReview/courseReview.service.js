@@ -77,7 +77,7 @@ export function createCourseReviewService({ clock = () => new Date() } = {}) {
       return transaction(async session => {
         await requireApprovedInstructor(instructorId, session);
         const course = await Course.findOneAndUpdate({ _id: courseId, instructorId,
-          status: { $in: ['rejected', 'unavailable'] } },
+          status: 'rejected' },
         { $inc: { curriculumRevision: 1 } }, { session, returnDocument: 'after' })
           .select('+curriculumRevision +submittedContentRevision');
         if (!course) {

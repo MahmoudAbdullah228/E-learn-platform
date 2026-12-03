@@ -291,7 +291,7 @@ test('financial receipt survives post-checkout suspension, unpublishing and pric
   const { order, raw, student, instructor, course } = await fixture(); markPaid(raw);
   await User.updateOne({ _id: student.id }, { $set: { status: 'suspended' } });
   await User.updateOne({ _id: instructor.id }, { $set: { status: 'suspended' } });
-  await Course.updateOne({ _id: course.id }, { $set: { status: 'unavailable', priceMinor: 500 } });
+  await Course.updateOne({ _id: course.id }, { $set: { status: 'rejected', priceMinor: 500 } });
   await accept(event(raw)); await worker().processNext();
   assert.equal((await Order.findById(order.id)).status, 'paid');
   assert.equal((await EarningEntry.findOne()).amountMinor, order.instructorAmountMinor);

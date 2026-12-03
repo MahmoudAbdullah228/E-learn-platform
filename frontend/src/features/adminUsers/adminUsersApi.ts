@@ -54,7 +54,6 @@ export interface AdminDashboardDto {
     pendingReview: number;
     published: number;
     rejected: number;
-    unavailable: number;
     archived: number;
   };
   finance: FinanceSummaryDto;

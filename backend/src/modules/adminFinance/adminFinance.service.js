@@ -30,7 +30,7 @@ export function createAdminFinanceService({ clock = () => new Date() } = {}) {
         const pendingApplications = await InstructorApplication.countDocuments({ status: 'pending' })
           .session(session).maxTimeMS(5000);
         const courses = await countWhere(Course, { total: true, draft: status('draft'), pendingReview: status('pending_review'),
-          published: status('published'), rejected: status('rejected'), unavailable: status('unavailable'), archived: status('archived') }, session);
+          published: status('published'), rejected: status('rejected'), archived: status('archived') }, session);
         const finance = await readFinanceSummary({ currency: query.currency, range, asOf, session });
         return { users: { ...users, pendingApplications }, courses, finance };
       });

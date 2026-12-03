@@ -65,7 +65,7 @@ async function fixture() {
       priceMinor: 100, status: 'draft' },
     { instructorId: instructor.id, categoryId: active.id, title: 'Broken Course',
       slug: 'broken-course', description: 'This provider-unavailable course stays invisible.',
-      priceMinor: 100, status: 'unavailable', unavailableAt: new Date() },
+      priceMinor: 100, status: 'rejected', unavailableAt: new Date() },
   ]);
   const cover = await MediaAsset.create({
     ownerId: instructor.id, purpose: 'course_cover', targetId: arabic.id,

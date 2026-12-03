@@ -29,8 +29,8 @@ export function createCourseAdministrationService({ clock = () => new Date() } =
       if ((archive && course.status === 'archived') || (!archive && course.accessStatus === input.accessStatus)) {
         return { course: toCoursePolicy(course), changed: false };
       }
-      if (archive && !['published', 'unavailable'].includes(course.status)) {
-        throw new ApiError(409, 'INVALID_COURSE_STATE', 'Only published or unavailable courses can be archived');
+      if (archive && course.status !== 'published') {
+        throw new ApiError(409, 'INVALID_COURSE_STATE', 'Only published courses can be archived');
       }
       if (!Number.isSafeInteger(course.policyRevision) || course.policyRevision >= Number.MAX_SAFE_INTEGER) {
         throw new ApiError(409, 'COURSE_POLICY_REQUIRES_REVIEW', 'Course policy requires operational review');

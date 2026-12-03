@@ -206,7 +206,7 @@ test('provider deletion unpublishes atomically and owner explicitly reopens for 
   await request(app).post('/api/v1/webhooks/video').set('Content-Type', 'application/json')
     .send({ type: 'video.asset.deleted' }).expect(200);
   const unavailable = await Course.findById(course.id);
-  assert.equal(unavailable.status, 'unavailable');
+  assert.equal(unavailable.status, 'rejected');
   assert.ok(unavailable.unavailableAt);
   assert.equal((await Lesson.findById(lesson.id)).videoStatus, 'failed');
   await request(app).post('/api/v1/webhooks/video').set('Content-Type', 'application/json')
@@ -224,7 +224,7 @@ test('provider deletion unpublishes atomically and owner explicitly reopens for 
   assert.equal(reopened.body.data.course.unavailableAt, null);
   assert.equal(reopened.body.data.course.publishedAt, null);
   assert.equal((await CourseReviewEvent.findOne({ courseId: course.id, action: 'reopened' }))
-    .fromStatus, 'unavailable');
+    .fromStatus, 'rejected');
   const incomplete = await auth('post', `/api/v1/instructor/courses/${course.id}/submit-review`,
     owner.token).expect(409);
   assert.equal(incomplete.body.error.code, 'COURSE_NOT_READY');

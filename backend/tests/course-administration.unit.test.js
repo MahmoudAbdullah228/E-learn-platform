@@ -24,7 +24,7 @@ test('shared access table retains archived entitlements without reopening discov
   assert.equal(isLearningCourse({ status: 'published' }), true);
   assert.equal(isPublicCourse({ status: 'archived' }), false);
   assert.equal(isLearningCourse({ status: 'archived', accessStatus: 'available' }), true);
-  for (const status of ['draft', 'pending_review', 'rejected', 'unavailable']) {
+  for (const status of ['draft', 'pending_review', 'rejected']) {
     assert.equal(isPublicCourse({ status }), false);
     assert.equal(isLearningCourse({ status }), false);
   }

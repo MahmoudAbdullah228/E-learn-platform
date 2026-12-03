@@ -382,7 +382,7 @@ test('revoked enrollment, unpublished courses and deleted or foreign lessons rej
   await Enrollment.updateOne({ _id: f.enrollment.id }, { $set: { status: 'revoked' } });
   await complete(f).expect(404);
   await Enrollment.updateOne({ _id: f.enrollment.id }, { $set: { status: 'active' } });
-  for (const status of ['draft', 'pending_review', 'rejected', 'unavailable']) {
+  for (const status of ['draft', 'pending_review', 'rejected']) {
     await Course.updateOne({ _id: f.course.id }, { $set: { status } });
     await complete(f).expect(409); await put(lastPath(f), f.student.token, { lessonId: f.lessons[0].id }).expect(409);
   }
@@ -432,7 +432,7 @@ test('publication change between authentication and transaction fails safely wit
   t.mock.method(Course, 'findOneAndUpdate', function (...args) {
     const query = original.apply(this, args); const exec = query.exec;
     query.exec = async function (...values) {
-      if (!changed) { changed = true; await Course.updateOne({ _id: f.course.id }, { $set: { status: 'unavailable' } }); }
+      if (!changed) { changed = true; await Course.updateOne({ _id: f.course.id }, { $set: { status: 'rejected' } }); }
       return exec.apply(this, values);
     }; return query;
   });

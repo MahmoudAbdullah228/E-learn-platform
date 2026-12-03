@@ -584,7 +584,7 @@ test('admin dashboard counts current users and courses while finance totals use 
   await get('dashboard', { from: now.toISOString(), to: new Date(now.getTime() + 86_400_000).toISOString() }).expect(400);
   const dashboard = (await get('dashboard').expect(200).expect('Cache-Control', 'no-store')).body.data;
   assert.deepEqual(dashboard.users, { total: 4, active: 3, suspended: 1, students: 3, activeInstructors: 1, pendingApplications: 1 });
-  assert.deepEqual(dashboard.courses, { total: 4, draft: 1, pendingReview: 1, published: 1, rejected: 0, unavailable: 0, archived: 1 });
+  assert.deepEqual(dashboard.courses, { total: 4, draft: 1, pendingReview: 1, published: 1, rejected: 0, archived: 1 });
   assert.equal(dashboard.finance.saleCount, 2);
   assert.equal(dashboard.finance.grossSalesMinor, 3000);
   assert.equal(dashboard.finance.successfulRefundCount, 1);

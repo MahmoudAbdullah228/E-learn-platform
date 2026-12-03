@@ -293,7 +293,7 @@ function CourseEditorForm({
                 {t('instructor.submitForReview')}
               </DashboardButton>
             )}
-            {(course.status === 'rejected' || course.status === 'unavailable') && (
+            {course.status === 'rejected' && (
               <DashboardButton
                 variant="primary"
                 loading={isReopening}
@@ -332,15 +332,6 @@ function CourseEditorForm({
           description={
             course.rejectionReason ?? t('instructor.courseRejectedFallback')
           }
-        />
-      )}
-
-      {course?.status === 'unavailable' && (
-        <Alert
-          type="warning"
-          showIcon
-          title={t('instructor.courseUnavailableAlert')}
-          description={t('instructor.courseUnavailableDesc')}
         />
       )}
 

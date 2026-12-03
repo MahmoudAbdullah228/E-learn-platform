@@ -383,7 +383,7 @@ test('checkout rejects unauthorized, unverified, suspended, own, free and hidden
     { $set: { emailVerifiedAt: new Date(), status: 'suspended' } });
   await checkout(course.id, student.token).expect(401);
   await User.updateOne({ _id: student.user.id }, { $set: { status: 'active' } });
-  for (const status of ['draft', 'pending_review', 'rejected', 'unavailable']) {
+  for (const status of ['draft', 'pending_review', 'rejected']) {
     await Course.updateOne({ _id: course.id }, { $set: { status } });
     await checkout(course.id, student.token).expect(404);
   }

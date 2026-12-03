@@ -90,7 +90,9 @@ describe('Dashboard widget tab navigation', () => {
 
         const selectedRadio = screen.getByRole('radio', { name: expectedTab });
         expect(selectedRadio).toBeChecked();
+        expect(screen.queryByRole('radio', { name: 'Unavailable' })).not.toBeInTheDocument();
         expect(requestedStatuses).toContain(expectedStatus);
+        expect(requestedStatuses).not.toContain('unavailable');
       } finally {
         view.unmount();
         store.dispatch(baseApi.util.resetApiState());
@@ -225,7 +227,6 @@ describe('Dashboard widget tab navigation', () => {
                 pendingReview: 3,
                 published: 5,
                 rejected: 0,
-                unavailable: 0,
                 archived: 0,
               },
               finance: {
@@ -283,7 +284,9 @@ describe('Dashboard widget tab navigation', () => {
 
         const selectedRadio = screen.getByRole('radio', { name: expectedTab });
         expect(selectedRadio).toBeChecked();
+        expect(screen.queryByRole('radio', { name: 'Unavailable' })).not.toBeInTheDocument();
         expect(requestedStatuses).toContain(expectedStatus);
+        expect(requestedStatuses).not.toContain('unavailable');
       } finally {
         view.unmount();
         store.dispatch(baseApi.util.resetApiState());

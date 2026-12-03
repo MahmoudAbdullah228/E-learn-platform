@@ -96,7 +96,7 @@ const courseSchema = new mongoose.Schema(
     currency: { type: String, enum: ['EGP'], default: 'EGP', required: true },
     status: {
       type: String,
-      enum: ['draft', 'pending_review', 'published', 'rejected', 'unavailable', 'archived'],
+      enum: ['draft', 'pending_review', 'published', 'rejected', 'archived'],
       default: 'draft',
       required: true,
     },

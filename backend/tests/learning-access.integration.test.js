@@ -274,7 +274,7 @@ test('account suspension and session revocation during provider preparation reje
 
 test('unpublication during provider work rejects a previously authorized student', async () => {
   const f = await fixture();
-  prepareHook = async () => Course.updateOne({ _id: f.course.id }, { $set: { status: 'unavailable' } });
+  prepareHook = async () => Course.updateOne({ _id: f.course.id }, { $set: { status: 'rejected' } });
   await read(playbackPath(f), f.student.token).expect(404);
 });
 
@@ -321,7 +321,7 @@ test('provider-missing video becomes unavailable with audit/tombstone and cannot
   prepareHook = async () => { throw new ApiError(409, 'VIDEO_ASSET_UNAVAILABLE', 'The lesson video must be uploaded again'); };
   await read(playbackPath(f), f.student.token).expect(409);
   assert.equal((await Lesson.findById(f.lesson.id)).videoStatus, 'failed');
-  assert.equal((await Course.findById(f.course.id)).status, 'unavailable');
+  assert.equal((await Course.findById(f.course.id)).status, 'rejected');
   assert.ok((await VideoAssetState.findById('private-video-asset')).deletedAt);
   assert.equal(await CourseReviewEvent.countDocuments({ action: 'unpublished' }), 1);
 });

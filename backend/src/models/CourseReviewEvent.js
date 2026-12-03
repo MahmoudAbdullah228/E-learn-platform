@@ -11,9 +11,9 @@ const schema = new mongoose.Schema({
     } },
   action: { type: String, enum: ['submitted', 'approved', 'rejected', 'reopened', 'unpublished'], required: true,
     immutable: true },
-  fromStatus: { type: String, enum: ['draft', 'pending_review', 'published', 'rejected', 'unavailable'], required: true,
+  fromStatus: { type: String, enum: ['draft', 'pending_review', 'published', 'rejected'], required: true,
     immutable: true },
-  toStatus: { type: String, enum: ['draft', 'pending_review', 'published', 'rejected', 'unavailable'], required: true,
+  toStatus: { type: String, enum: ['draft', 'pending_review', 'published', 'rejected'], required: true,
     immutable: true },
   reason: {
     type: String, default: null, maxlength: 500, immutable: true,

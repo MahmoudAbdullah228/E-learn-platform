@@ -26,14 +26,12 @@ export default function InstructorDashboardPage() {
   const pending = useListInstructorCoursesQuery({ status: 'pending_review', page: 1, limit: 1 });
   const published = useListInstructorCoursesQuery({ status: 'published', page: 1, limit: 20 });
   const rejected = useListInstructorCoursesQuery({ status: 'rejected', page: 1, limit: 1 });
-  const unavailable = useListInstructorCoursesQuery({ status: 'unavailable', page: 1, limit: 1 });
 
   const isLoading =
     drafts.isLoading ||
     pending.isLoading ||
     published.isLoading ||
-    rejected.isLoading ||
-    unavailable.isLoading;
+    rejected.isLoading;
 
   if (isLoading) {
     return <DashboardSkeleton rows={5} />;
@@ -42,9 +40,7 @@ export default function InstructorDashboardPage() {
   const draftCount = drafts.data?.data?.pagination.total ?? 0;
   const pendingCount = pending.data?.data?.pagination.total ?? 0;
   const publishedCount = published.data?.data?.pagination.total ?? 0;
-  const attentionCount =
-    (rejected.data?.data?.pagination.total ?? 0) +
-    (unavailable.data?.data?.pagination.total ?? 0);
+  const attentionCount = rejected.data?.data?.pagination.total ?? 0;
 
   return (
     <div className="space-y-xl">
