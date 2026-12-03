@@ -1,6 +1,7 @@
 import { Alert, Input, Space } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   DashboardButton,
   DashboardEmptyState,
@@ -18,13 +19,23 @@ import {
   type AdminInstructorApplicationDto,
 } from '@/features/adminApplications/adminApplicationsApi';
 import { parseApiError } from '@/lib/apiError';
+import { useTranslation } from '@/i18n';
 import { rejectionReasonSchema } from '@/lib/validation';
 
 type ApplicationStatusFilter = 'pending' | 'approved' | 'rejected';
 
+const VALID_APPLICATION_STATUSES: ApplicationStatusFilter[] = ['pending', 'approved', 'rejected'];
+
 export default function AdminApplicationsPage() {
   const { message } = useDashboardNotify();
-  const [status, setStatus] = useState<ApplicationStatusFilter>('pending');
+  const { t, lang } = useTranslation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const rawStatus = searchParams.get('status');
+  const status: ApplicationStatusFilter = VALID_APPLICATION_STATUSES.includes(
+    rawStatus as ApplicationStatusFilter,
+  )
+    ? (rawStatus as ApplicationStatusFilter)
+    : 'pending';
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<AdminInstructorApplicationDto | null>(null);
   const [rejectReason, setRejectReason] = useState('');
@@ -59,7 +70,7 @@ export default function AdminApplicationsPage() {
         applicationId,
         body: { status: 'approved' },
       }).unwrap();
-      void message.success('Instructor application approved.');
+      void message.success(t('admin.applicationApprovedToast'));
       setSelected(null);
     } catch (err) {
       const parsed = parseApiError(err);
@@ -77,7 +88,7 @@ export default function AdminApplicationsPage() {
     setModalError(null);
     const parsedReason = rejectionReasonSchema.safeParse(rejectReason);
     if (!parsedReason.success) {
-      setModalError(parsedReason.error.issues[0]?.message ?? 'Invalid reason');
+      setModalError(parsedReason.error.issues[0]?.message ?? t('admin.invalidReason'));
       return;
     }
 
@@ -86,7 +97,7 @@ export default function AdminApplicationsPage() {
         applicationId,
         body: { status: 'rejected', rejectionReason: parsedReason.data },
       }).unwrap();
-      void message.success('Instructor application rejected.');
+      void message.success(t('admin.applicationRejectedToast'));
       setSelected(null);
       setRejectReason('');
     } catch (err) {
@@ -103,7 +114,7 @@ export default function AdminApplicationsPage() {
 
   const columns: ColumnsType<AdminInstructorApplicationDto> = [
     {
-      title: 'Applicant',
+      title: t('admin.colApplicant'),
       key: 'applicant',
       render: (_v, record) =>
         record.applicant ? (
@@ -113,29 +124,30 @@ export default function AdminApplicationsPage() {
           </div>
         ) : (
           <span className="text-ink-muted italic">
-            Unavailable account ({record.userId.slice(-6)})
+            {t('admin.unavailableAccount', { suffix: record.userId.slice(-6) })}
           </span>
         ),
     },
     {
-      title: 'Expertise',
+      title: t('instructor.expertise'),
       dataIndex: 'expertise',
       key: 'expertise',
     },
     {
-      title: 'Status',
+      title: t('orders.status'),
       dataIndex: 'status',
       key: 'status',
       render: (val: string) => <StatusBadge label={val} />,
     },
     {
-      title: 'Submitted',
+      title: t('admin.colSubmitted'),
       dataIndex: 'createdAt',
       key: 'createdAt',
-      render: (val: string) => new Date(val).toLocaleDateString(),
+      render: (val: string) =>
+        new Date(val).toLocaleDateString(lang === 'ar' ? 'ar-EG' : undefined),
     },
     {
-      title: 'Action',
+      title: t('orders.action'),
       key: 'action',
       render: (_v, record) => (
         <DashboardButton
@@ -146,7 +158,7 @@ export default function AdminApplicationsPage() {
             setModalError(null);
           }}
         >
-          {record.status === 'pending' ? 'Review' : 'View'}
+          {record.status === 'pending' ? t('admin.review') : t('common.view')}
         </DashboardButton>
       ),
     },
@@ -157,31 +169,37 @@ export default function AdminApplicationsPage() {
       <div className="flex flex-wrap items-center justify-between gap-md">
         <div>
           <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-primary">
-            Moderation
+            {t('admin.moderationEyebrow')}
           </span>
           <h1 className="text-[24px] font-bold text-ink mt-xxs">
-            Instructor Applications
+            {t('admin.instructorApplicationsTitle')}
           </h1>
         </div>
 
         <SegmentedFilter<ApplicationStatusFilter>
           value={status}
           onChange={(val) => {
-            setStatus(val);
+            setSearchParams((prev) => {
+              const next = new URLSearchParams(prev);
+              next.set('status', val);
+              return next;
+            });
             setPage(1);
           }}
           options={[
-            { label: 'Pending', value: 'pending' },
-            { label: 'Approved', value: 'approved' },
-            { label: 'Rejected', value: 'rejected' },
+            { label: t('statuses.pending'), value: 'pending' },
+            { label: t('statuses.approved'), value: 'approved' },
+            { label: t('statuses.rejected'), value: 'rejected' },
           ]}
         />
       </div>
 
       {applications.length === 0 ? (
         <DashboardEmptyState
-          title={`No ${status} applications`}
-          description="Applications matching this status will appear here."
+          title={t('admin.noApplicationsStatus', {
+            status: t(`statuses.${status}`),
+          })}
+          description={t('admin.noApplicationsDesc')}
         />
       ) : (
         <DataTable<AdminInstructorApplicationDto>
@@ -204,7 +222,7 @@ export default function AdminApplicationsPage() {
       <DashboardModal
         open={Boolean(selected)}
         onCancel={() => setSelected(null)}
-        title="Instructor Application Detail"
+        title={t('admin.applicationDetailTitle')}
         width={640}
       >
         {selected && (
@@ -214,7 +232,7 @@ export default function AdminApplicationsPage() {
             <div className="flex items-center justify-between gap-md">
               <div>
                 <p className="text-[16px] font-semibold text-ink m-0">
-                  {selected.applicant?.name ?? 'Unavailable Account'}
+                  {selected.applicant?.name ?? t('admin.unavailableAccountTitle')}
                 </p>
                 <p className="text-[13px] text-ink-muted m-0">
                   {selected.applicant?.email ?? selected.userId}
@@ -225,14 +243,14 @@ export default function AdminApplicationsPage() {
 
             <div>
               <p className="text-[12px] font-bold uppercase tracking-[0.06em] text-ink-muted mb-xxs">
-                Expertise
+                {t('instructor.expertise')}
               </p>
               <p className="text-[14px] text-ink m-0">{selected.expertise}</p>
             </div>
 
             <div>
               <p className="text-[12px] font-bold uppercase tracking-[0.06em] text-ink-muted mb-xxs">
-                Bio
+                {t('instructor.bio')}
               </p>
               <p className="text-[14px] text-ink-secondary whitespace-pre-line m-0">
                 {selected.bio}
@@ -242,9 +260,9 @@ export default function AdminApplicationsPage() {
             {selected.links.length > 0 && (
               <div>
                 <p className="text-[12px] font-bold uppercase tracking-[0.06em] text-ink-muted mb-xxs">
-                  Links
+                  {t('public.links')}
                 </p>
-                <ul className="space-y-xxs pl-0 list-none m-0">
+                <ul className="space-y-xxs ps-0 list-none m-0">
                   {selected.links.map((link) => (
                     <li key={link.url}>
                       <a
@@ -265,7 +283,7 @@ export default function AdminApplicationsPage() {
               <Alert
                 type="error"
                 showIcon
-                title="Rejection Reason"
+                title={t('admin.rejectionReason')}
                 description={selected.rejectionReason}
               />
             )}
@@ -273,13 +291,13 @@ export default function AdminApplicationsPage() {
             {selected.status === 'pending' && (
               <div className="space-y-sm pt-sm border-t border-hairline">
                 <label className="block text-[13px] font-semibold text-ink">
-                  Rejection Reason (5–500 chars, required only if rejecting)
+                  {t('admin.rejectionReasonHint')}
                 </label>
                 <Input.TextArea
                   rows={3}
                   value={rejectReason}
                   onChange={(e) => setRejectReason(e.target.value)}
-                  placeholder="Explain what needs improvement before reapplying..."
+                  placeholder={t('admin.rejectionReasonPlaceholder')}
                 />
                 <Space wrap>
                   <DashboardButton
@@ -287,14 +305,14 @@ export default function AdminApplicationsPage() {
                     loading={isReviewing}
                     onClick={() => handleApprove(selected.id)}
                   >
-                    Approve Instructor
+                    {t('admin.approveInstructor')}
                   </DashboardButton>
                   <DashboardButton
                     variant="outline"
                     loading={isReviewing}
                     onClick={() => handleReject(selected.id)}
                   >
-                    Reject Application
+                    {t('admin.rejectApplication')}
                   </DashboardButton>
                 </Space>
               </div>

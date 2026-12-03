@@ -2,6 +2,7 @@ import { BookOutlined, CheckCircleFilled } from '@ant-design/icons';
 import { Card } from 'antd';
 import { DashboardButton } from '@/components/dashboard/DashboardButton';
 import { ProgressBar } from '@/components/dashboard/ProgressBar';
+import { useTranslation } from '@/i18n';
 import { cn } from '@/lib/cn';
 
 interface StudentCourseCardProps {
@@ -27,6 +28,7 @@ export function StudentCourseCard({
   unavailable = false,
   className,
 }: StudentCourseCardProps) {
+  const { t } = useTranslation();
   const isCompleted = progressPercent >= 100 && !unavailable;
 
   return (
@@ -47,23 +49,23 @@ export function StudentCourseCard({
           <h3 className="text-[16px] font-semibold leading-[1.4] text-ink line-clamp-2">
             {title}
           </h3>
-          <p className="text-[12px] text-ink-muted">By {instructorName}</p>
+          <p className="text-[12px] text-ink-muted">{t('common.byInstructor', { name: instructorName })}</p>
         </div>
 
         {unavailable ? (
           <div className="space-y-sm">
             <p className="text-[12px] font-medium text-ink-muted">
-              Course currently unavailable
+              {t('student.courseCurrentlyUnavailable')}
             </p>
             <DashboardButton variant="secondary" fullWidth disabled>
-              Unavailable
+              {t('statuses.unavailable')}
             </DashboardButton>
           </div>
         ) : isCompleted ? (
           <div className="space-y-sm">
             <div className="flex items-center gap-xxs text-[12px] font-semibold text-success-strong">
               <CheckCircleFilled />
-              <span>Completed</span>
+              <span>{t('student.completed')}</span>
             </div>
             <ProgressBar
               percent={100}
@@ -72,7 +74,7 @@ export function StudentCourseCard({
               showMeta={false}
             />
             <DashboardButton variant="outline" fullWidth onClick={onAction}>
-              Review Course
+              {t('public.reviewCourse')}
             </DashboardButton>
           </div>
         ) : (
@@ -83,7 +85,7 @@ export function StudentCourseCard({
               totalCount={totalLessons}
             />
             <DashboardButton variant="primary" fullWidth onClick={onAction}>
-              Continue Learning
+              {t('public.continueLearning')}
             </DashboardButton>
           </div>
         )}

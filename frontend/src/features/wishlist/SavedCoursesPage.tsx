@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAppSelector } from '@/app/hooks';
 import { DashboardButton, DashboardEmptyState, DashboardErrorState, DashboardSkeleton, useDashboardNotify } from '@/components/dashboard';
+import { useTranslation } from '@/i18n';
 import { parseApiError } from '@/lib/apiError';
 import { cn } from '@/lib/cn';
 import { formatEgpPrice } from '@/lib/formatters';
@@ -12,6 +13,7 @@ import { CourseSaveButton } from './CourseSaveButton';
 import { useListSavedCoursesQuery } from './wishlistApi';
 
 export default function SavedCoursesPage() {
+  const { t } = useTranslation();
   const [page, setPage] = useState(1);
   const accountId = useAppSelector(state => state.auth.user?.id);
   const navigate = useNavigate();
@@ -21,7 +23,7 @@ export default function SavedCoursesPage() {
 
   return (
     <section className="space-y-lg" aria-labelledby="saved-courses-title">
-      <h1 id="saved-courses-title" className="text-2xl font-bold text-ink">Saved Courses</h1>
+      <h1 id="saved-courses-title" className="text-2xl font-bold text-ink">{t('student.savedCoursesTitle')}</h1>
 
       {query.isError ? (
         <DashboardErrorState message={parseApiError(query.error).message} onRetry={() => void query.refetch()} />
@@ -37,17 +39,17 @@ export default function SavedCoursesPage() {
                 </div>
                 <div className="mt-3 min-w-0">
                   <h2 className="line-clamp-2 text-sm font-semibold leading-snug text-ink group-hover:text-primary">
-                    {course?.title ?? 'Course unavailable'}
+                    {course?.title ?? t('student.courseUnavailable')}
                   </h2>
                   {course ? (
                     <>
-                      <p className="mt-1 truncate text-xs text-ink-nav">By {course.instructor?.name ?? 'Pathly Instructor'}</p>
+                      <p className="mt-1 truncate text-xs text-ink-nav">{t('common.byInstructor', { name: course.instructor?.name ?? t('common.pathlyInstructor') })}</p>
                       <div className="mt-2 flex min-w-0 items-baseline justify-between gap-2 border-t border-hairline pt-2 text-xs">
                         <span className="truncate text-ink-nav" title={course.category?.name}>{course.category?.name}</span>
                         <span className="shrink-0 font-bold text-primary">{formatEgpPrice(course.priceMinor)}</span>
                       </div>
                     </>
-                  ) : <p className="mt-1 text-xs text-ink-nav">This course is out of the catalog.</p>}
+                  ) : <p className="mt-1 text-xs text-ink-nav">{t('student.outOfCatalog')}</p>}
                 </div>
               </>
             );
@@ -60,7 +62,7 @@ export default function SavedCoursesPage() {
                       {content}
                     </Link>
                   ) : content}
-                  <CourseSaveButton courseId={courseId} title={course?.title ?? 'unavailable course'} saved tone="dashboard"
+                  <CourseSaveButton courseId={courseId} title={course?.title ?? t('student.courseUnavailable')} saved tone="dashboard"
                     className="absolute right-5 top-5" onError={text => void message.error(text)} onChange={saved => {
                       if (!saved && page > 1 && data.items.length === 1) setPage(page - 1);
                     }} />
@@ -70,18 +72,18 @@ export default function SavedCoursesPage() {
           })}
         </ul>
       ) : (
-        <DashboardEmptyState title={page === 1 ? 'No saved courses yet' : 'No courses on this page'}
-          description={page === 1 ? 'Tap the heart on any course to save it here.' : 'Go back to see your other saved courses.'}
-          actionLabel={page === 1 ? 'Browse Courses' : 'Previous Page'}
+        <DashboardEmptyState title={page === 1 ? t('student.noSavedYet') : t('student.noSavedOnPage')}
+          description={page === 1 ? t('student.noSavedYetDesc') : t('student.noSavedOnPageDesc')}
+          actionLabel={page === 1 ? t('public.browseCourses') : t('common.previousPage')}
           onAction={() => page === 1 ? navigate('/courses') : setPage(page - 1)} />
       )}
 
       {data && data.pagination.totalPages > 1 && (
-        <nav aria-label="Saved course pages" className="flex flex-wrap items-center justify-between gap-3">
-          <p role="status" className="text-sm text-ink-nav">Page {page} of {data.pagination.totalPages}</p>
+        <nav aria-label={t('student.savedPagesAria')} className="flex flex-wrap items-center justify-between gap-3">
+          <p role="status" className="text-sm text-ink-nav">{t('common.pageOf', { page, total: data.pagination.totalPages })}</p>
           <div className="flex gap-2">
-            <DashboardButton variant="outline" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</DashboardButton>
-            <DashboardButton variant="outline" disabled={page >= data.pagination.totalPages} onClick={() => setPage(page + 1)}>Next</DashboardButton>
+            <DashboardButton variant="outline" disabled={page === 1} onClick={() => setPage(page - 1)}>{t('common.previous')}</DashboardButton>
+            <DashboardButton variant="outline" disabled={page >= data.pagination.totalPages} onClick={() => setPage(page + 1)}>{t('common.next')}</DashboardButton>
           </div>
         </nav>
       )}

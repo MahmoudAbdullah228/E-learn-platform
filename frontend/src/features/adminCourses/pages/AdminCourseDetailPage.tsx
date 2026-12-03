@@ -18,11 +18,13 @@ import {
 } from '@/features/adminCourses/adminCoursesApi';
 import { parseApiError } from '@/lib/apiError';
 import { formatEgpPrice } from '@/lib/formatters';
+import { useTranslation } from '@/i18n';
 import { rejectionReasonSchema } from '@/lib/validation';
 
 export default function AdminCourseDetailPage() {
   const { courseId = '' } = useParams();
   const { message } = useDashboardNotify();
+  const { t, lang } = useTranslation();
 
   const { data, isLoading, isError, error, refetch } =
     useGetAdminCourseDetailQuery(courseId, { skip: !courseId });
@@ -47,7 +49,7 @@ export default function AdminCourseDetailPage() {
   if (isError || !payload) {
     return (
       <DashboardErrorState
-        message={parseApiError(error, 'Course was not found.').message}
+        message={parseApiError(error, t('public.courseWasNotFound')).message}
         onRetry={() => refetch()}
       />
     );
@@ -62,7 +64,7 @@ export default function AdminCourseDetailPage() {
         courseId: course.id,
         body: { decision: 'approve' },
       }).unwrap();
-      void message.success('Course approved and published.');
+      void message.success(t('admin.courseApprovedToast'));
     } catch (err) {
       const parsed = parseApiError(err);
       setActionError(parsed.message);
@@ -74,7 +76,7 @@ export default function AdminCourseDetailPage() {
     setActionError(null);
     const parsedReason = rejectionReasonSchema.safeParse(rejectReason);
     if (!parsedReason.success) {
-      setActionError(parsedReason.error.issues[0]?.message ?? 'Invalid reason');
+      setActionError(parsedReason.error.issues[0]?.message ?? t('admin.invalidReason'));
       return;
     }
     try {
@@ -83,7 +85,7 @@ export default function AdminCourseDetailPage() {
         body: { decision: 'reject', reason: parsedReason.data },
       }).unwrap();
       setRejectReason('');
-      void message.success('Course rejected.');
+      void message.success(t('admin.courseRejectedToast'));
     } catch (err) {
       const parsed = parseApiError(err);
       setActionError(parsed.message);
@@ -94,7 +96,7 @@ export default function AdminCourseDetailPage() {
   const validateAdminReason = (): string | null => {
     const trimmed = adminActionReason.trim();
     if (trimmed.length < 10 || trimmed.length > 500) {
-      setActionError('Administration reason must be 10 to 500 characters.');
+      setActionError(t('admin.adminReasonLengthError'));
       return null;
     }
     return trimmed;
@@ -111,7 +113,7 @@ export default function AdminCourseDetailPage() {
         expectedRevision: course.revision,
       }).unwrap();
       setAdminActionReason('');
-      void message.success('Course archived.');
+      void message.success(t('admin.courseArchivedToast'));
     } catch (err) {
       setActionError(parseApiError(err).message);
     }
@@ -131,13 +133,26 @@ export default function AdminCourseDetailPage() {
       setAdminActionReason('');
       void message.success(
         accessStatus === 'blocked'
-          ? 'Course access blocked for legal/security reasons.'
-          : 'Course access restored to available.',
+          ? t('admin.courseBlockedToast')
+          : t('admin.courseUnblockedToast'),
       );
     } catch (err) {
       setActionError(parseApiError(err).message);
     }
   };
+
+  const levelDisplay =
+    course.level === 'all_levels'
+      ? t('public.allLevels')
+      : course.level
+        ? t(`public.${course.level}`)
+        : '—';
+  const languageDisplay =
+    course.language === 'ar'
+      ? t('public.arabic')
+      : course.language === 'en'
+        ? t('public.english')
+        : '—';
 
   return (
     <div className="space-y-lg max-w-[980px]">
@@ -145,8 +160,8 @@ export default function AdminCourseDetailPage() {
         to="/admin/courses"
         className="inline-flex items-center gap-xs text-[13px] font-semibold text-primary hover:text-primary-light"
       >
-        <ArrowLeftOutlined />
-        <span>Back to Courses</span>
+        <ArrowLeftOutlined className="rtl:rotate-180" />
+        <span>{t('instructor.backToCourses')}</span>
       </Link>
 
       <div className="flex flex-wrap items-center justify-between gap-md">
@@ -155,7 +170,9 @@ export default function AdminCourseDetailPage() {
             <StatusBadge label="New Course Review" tone="teal" />
             <StatusBadge label={course.status.replace('_', ' ')} />
             <StatusBadge
-              label={`Access: ${course.accessStatus}`}
+              label={t('admin.accessLabel', {
+                status: t(`statuses.${course.accessStatus}`) || course.accessStatus,
+              })}
               tone={course.accessStatus === 'blocked' ? 'error' : 'success'}
             />
           </div>
@@ -165,7 +182,9 @@ export default function AdminCourseDetailPage() {
         </div>
         {course.status === 'published' && (
           <Link to={`/admin/courses/${course.id}/revisions`}>
-            <DashboardButton variant="outline">View Revisions</DashboardButton>
+            <DashboardButton variant="outline">
+              {t('admin.viewRevisions')}
+            </DashboardButton>
           </Link>
         )}
       </div>
@@ -175,26 +194,30 @@ export default function AdminCourseDetailPage() {
       {/* Metadata */}
       <Card className="rounded-lg shadow-card border-hairline">
         <Descriptions column={{ xs: 1, sm: 2 }} bordered size="small">
-          <Descriptions.Item label="Instructor">
+          <Descriptions.Item label={t('statuses.instructor')}>
             {instructor ? `${instructor.name} (${instructor.email})` : '—'}
           </Descriptions.Item>
-          <Descriptions.Item label="Category">
-            {course.category?.name ?? 'Unavailable'}
+          <Descriptions.Item label={t('instructor.colCategory')}>
+            {course.category?.name ?? t('statuses.unavailable')}
           </Descriptions.Item>
-          <Descriptions.Item label="Price">
+          <Descriptions.Item label={t('instructor.colPrice')}>
             {formatEgpPrice(course.priceMinor)}
           </Descriptions.Item>
-          <Descriptions.Item label="Level / Language">
-            {course.level ?? '—'} / {course.language ?? '—'}
+          <Descriptions.Item label={t('admin.levelLanguage')}>
+            {levelDisplay} / {languageDisplay}
           </Descriptions.Item>
         </Descriptions>
 
         <div className="mt-md space-y-xs">
-          <p className="text-[14px] font-semibold text-ink m-0">Short Description</p>
+          <p className="text-[14px] font-semibold text-ink m-0">
+            {t('instructor.shortDescription')}
+          </p>
           <p className="text-[14px] text-ink-secondary m-0">
             {course.shortDescription || '—'}
           </p>
-          <p className="text-[14px] font-semibold text-ink mt-sm mb-0">Description</p>
+          <p className="text-[14px] font-semibold text-ink mt-sm mb-0">
+            {t('instructor.fullDescription')}
+          </p>
           <p className="text-[14px] text-ink-secondary whitespace-pre-line m-0">
             {course.description}
           </p>
@@ -205,11 +228,11 @@ export default function AdminCourseDetailPage() {
       {course.status === 'pending_review' && (
         <Card className="rounded-lg shadow-card border-hairline space-y-md">
           <h2 className="text-[18px] font-semibold text-ink m-0">
-            Publication Review Decision
+            {t('admin.publicationDecisionTitle')}
           </h2>
           <Input.TextArea
             rows={3}
-            placeholder="Rejection reason (5–500 chars, required when rejecting)"
+            placeholder={t('admin.rejectReasonPlaceholderCourse')}
             value={rejectReason}
             onChange={(e) => setRejectReason(e.target.value)}
           />
@@ -219,14 +242,14 @@ export default function AdminCourseDetailPage() {
               loading={isReviewing}
               onClick={handleApprove}
             >
-              Approve &amp; Publish
+              {t('admin.approveAndPublish')}
             </DashboardButton>
             <DashboardButton
               variant="outline"
               loading={isReviewing}
               onClick={handleReject}
             >
-              Reject Submission
+              {t('admin.rejectSubmission')}
             </DashboardButton>
           </Space>
         </Card>
@@ -236,15 +259,15 @@ export default function AdminCourseDetailPage() {
       <Card className="rounded-lg shadow-card border-hairline space-y-md">
         <div>
           <h2 className="text-[18px] font-semibold text-ink m-0">
-            Course Administration
+            {t('admin.courseAdministrationTitle')}
           </h2>
           <p className="text-[13px] text-ink-muted m-0">
-            Independent administrative controls (10–500 character audit reason required).
+            {t('admin.courseAdministrationDesc')}
           </p>
         </div>
         <Input.TextArea
           rows={2}
-          placeholder="Administrative audit reason (10–500 characters)..."
+          placeholder={t('admin.adminReasonPlaceholder')}
           value={adminActionReason}
           onChange={(e) => setAdminActionReason(e.target.value)}
         />
@@ -255,7 +278,7 @@ export default function AdminCourseDetailPage() {
               loading={isArchiving}
               onClick={handleArchive}
             >
-              Archive Course
+              {t('admin.archiveCourse')}
             </DashboardButton>
           )}
           {course.accessStatus === 'blocked' ? (
@@ -264,7 +287,7 @@ export default function AdminCourseDetailPage() {
               loading={isChangingAccess}
               onClick={() => handleAccessPolicy('available')}
             >
-              Restore Access (Unblock)
+              {t('admin.restoreAccess')}
             </DashboardButton>
           ) : (
             <DashboardButton
@@ -272,7 +295,7 @@ export default function AdminCourseDetailPage() {
               loading={isChangingAccess}
               onClick={() => handleAccessPolicy('blocked')}
             >
-              Legal / Security Block
+              {t('admin.legalSecurityBlock')}
             </DashboardButton>
           )}
         </Space>
@@ -280,14 +303,16 @@ export default function AdminCourseDetailPage() {
 
       {/* Curriculum preview */}
       <div className="space-y-sm">
-        <h2 className="text-[18px] font-semibold text-ink m-0">Curriculum</h2>
+        <h2 className="text-[18px] font-semibold text-ink m-0">
+          {t('instructor.curriculum')}
+        </h2>
         {sections.map((section) => (
           <CurriculumSection
             key={section.id}
             title={section.title}
             lessons={section.lessons.map((l) => ({
               id: l.id,
-              title: `${l.title} (${l.videoStatus})`,
+              title: `${l.title} (${t(`statuses.${l.videoStatus}`) || l.videoStatus})`,
               durationSeconds: l.durationSeconds,
               isPreview: l.isPreview,
               hasAttachment: l.attachments.length > 0,
@@ -301,20 +326,26 @@ export default function AdminCourseDetailPage() {
       {reviewEvents.length > 0 && (
         <Card className="rounded-lg shadow-card border-hairline">
           <h2 className="text-[18px] font-semibold text-ink mb-sm">
-            Review Audit Trail
+            {t('admin.reviewAuditTrail')}
           </h2>
-          <ul className="space-y-xs pl-0 list-none m-0 text-[13px]">
+          <ul className="space-y-xs ps-0 list-none m-0 text-[13px]">
             {reviewEvents.map((ev) => (
               <li
                 key={ev.id}
                 className="flex flex-wrap justify-between gap-xs py-xxs border-b border-hairline"
               >
                 <span>
-                  <strong>{ev.action}</strong> ({ev.fromStatus ?? 'none'} → {ev.toStatus})
+                  <strong>{ev.action}</strong> (
+                  {ev.fromStatus
+                    ? t(`statuses.${ev.fromStatus}`) || ev.fromStatus
+                    : t('statuses.none')}{' '}
+                  → {t(`statuses.${ev.toStatus}`) || ev.toStatus})
                   {ev.reason ? ` — ${ev.reason}` : ''}
                 </span>
                 <span className="text-ink-muted">
-                  {new Date(ev.occurredAt).toLocaleString()}
+                  {new Date(ev.occurredAt).toLocaleString(
+                    lang === 'ar' ? 'ar-EG' : undefined,
+                  )}
                 </span>
               </li>
             ))}

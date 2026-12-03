@@ -47,10 +47,12 @@ import {
 } from '@/features/media/mediaApi';
 import { parseApiError } from '@/lib/apiError';
 import { formatDuration } from '@/lib/formatters';
+import { useTranslation } from '@/i18n';
 
 export default function CurriculumEditorPage() {
   const { courseId = '' } = useParams();
   const { message } = useDashboardNotify();
+  const { t } = useTranslation();
 
   const {
     data: courseRes,
@@ -138,8 +140,10 @@ export default function CurriculumEditorPage() {
     return (
       <DashboardErrorState
         message={
-          parseApiError(courseError ?? curriculumError, 'Unable to load curriculum.')
-            .message
+          parseApiError(
+            courseError ?? curriculumError,
+            t('instructor.unableToLoadCurriculum'),
+          ).message
         }
         onRetry={() => refetchCurriculum()}
       />
@@ -150,13 +154,13 @@ export default function CurriculumEditorPage() {
     e.preventDefault();
     const title = newSectionTitle.trim();
     if (title.length < 3) {
-      void message.error('Section title must be at least 3 characters.');
+      void message.error(t('instructor.sectionTitleMinError'));
       return;
     }
     try {
       await createSection({ courseId: course.id, title }).unwrap();
       setNewSectionTitle('');
-      void message.success('Section added.');
+      void message.success(t('instructor.sectionAdded'));
     } catch (err) {
       void message.error(parseApiError(err).message);
     }
@@ -165,13 +169,13 @@ export default function CurriculumEditorPage() {
   const handleSaveSectionEdit = async (sectionId: string) => {
     const title = editingSectionTitle.trim();
     if (title.length < 3) {
-      void message.error('Section title must be at least 3 characters.');
+      void message.error(t('instructor.sectionTitleMinError'));
       return;
     }
     try {
       await updateSection({ courseId: course.id, sectionId, title }).unwrap();
       setEditingSectionId(null);
-      void message.success('Section updated.');
+      void message.success(t('instructor.sectionUpdated'));
     } catch (err) {
       void message.error(parseApiError(err).message);
     }
@@ -240,11 +244,11 @@ export default function CurriculumEditorPage() {
     e.preventDefault();
     const title = lessonTitle.trim();
     if (title.length < 3) {
-      void message.error('Lesson title must be at least 3 characters.');
+      void message.error(t('instructor.lessonTitleMinError'));
       return;
     }
     if (lessonDescription.length > 10000) {
-      void message.error('Lesson description must not exceed 10000 characters.');
+      void message.error(t('instructor.lessonDescMaxError'));
       return;
     }
 
@@ -260,7 +264,7 @@ export default function CurriculumEditorPage() {
           },
         }).unwrap();
         setEditingLesson(null);
-        void message.success('Lesson updated.');
+        void message.success(t('instructor.lessonUpdated'));
       } else if (lessonModalSectionId) {
         await createLesson({
           courseId: course.id,
@@ -270,7 +274,7 @@ export default function CurriculumEditorPage() {
           isPreview: lessonPreview,
         }).unwrap();
         setLessonModalSectionId(null);
-        void message.success('Lesson added.');
+        void message.success(t('instructor.lessonAdded'));
       }
     } catch (err) {
       void message.error(parseApiError(err).message);
@@ -284,7 +288,7 @@ export default function CurriculumEditorPage() {
         [lessonId]: {
           fileName: file.name,
           percent: 5,
-          statusLabel: 'Requesting Mux upload…',
+          statusLabel: t('instructor.requestingMuxUpload'),
         },
       }));
       const res = await requestVideoUpload({
@@ -299,21 +303,24 @@ export default function CurriculumEditorPage() {
           [lessonId]: {
             fileName: file.name,
             percent,
-            statusLabel: percent >= 100 ? 'Processing video…' : `Uploading ${percent}%`,
+            statusLabel:
+              percent >= 100
+                ? t('instructor.processingVideo')
+                : t('profile.uploadingPercent', { percent }),
             isComplete: percent >= 100,
           },
         }));
       });
       void refetchCurriculum();
-      void message.success('Video uploaded. Processing will finish shortly.');
+      void message.success(t('instructor.videoUploadedToast'));
     } catch (err) {
-      const parsed = parseApiError(err, 'Video upload failed.');
+      const parsed = parseApiError(err, t('instructor.videoUploadFailed'));
       setUploadProgressMap((prev) => ({
         ...prev,
         [lessonId]: {
           fileName: file.name,
           percent: 0,
-          statusLabel: 'Upload Failed',
+          statusLabel: t('instructor.uploadFailedLabel'),
           isError: true,
         },
       }));
@@ -329,7 +336,7 @@ export default function CurriculumEditorPage() {
         [`pdf-${lessonId}`]: {
           fileName: file.name,
           percent: 5,
-          statusLabel: 'Preparing PDF upload…',
+          statusLabel: t('instructor.preparingPdf'),
         },
       }));
       const intentRes = await createMediaIntent({
@@ -344,7 +351,9 @@ export default function CurriculumEditorPage() {
           return next;
         });
         void message.error(
-          `PDF exceeds maximum size of ${Math.round(intentRes.data.maxBytes / (1024 * 1024))} MB.`,
+          t('instructor.pdfMaxError', {
+            mb: Math.round(intentRes.data.maxBytes / (1024 * 1024)),
+          }),
         );
         return false;
       }
@@ -355,7 +364,10 @@ export default function CurriculumEditorPage() {
           [`pdf-${lessonId}`]: {
             fileName: file.name,
             percent,
-            statusLabel: percent >= 100 ? 'Confirming…' : `Uploading ${percent}%`,
+            statusLabel:
+              percent >= 100
+                ? t('profile.confirming')
+                : t('profile.uploadingPercent', { percent }),
           },
         }));
       });
@@ -367,19 +379,19 @@ export default function CurriculumEditorPage() {
         [`pdf-${lessonId}`]: {
           fileName: file.name,
           percent: 100,
-          statusLabel: 'PDF Attached',
+          statusLabel: t('instructor.pdfAttached'),
           isComplete: true,
         },
       }));
-      void message.success('PDF attachment confirmed.');
+      void message.success(t('instructor.pdfConfirmedToast'));
     } catch (err) {
-      const parsed = parseApiError(err, 'PDF upload failed.');
+      const parsed = parseApiError(err, t('instructor.pdfFailedToast'));
       setUploadProgressMap((prev) => ({
         ...prev,
         [`pdf-${lessonId}`]: {
           fileName: file.name,
           percent: 0,
-          statusLabel: 'Failed',
+          statusLabel: t('profile.failed'),
           isError: true,
         },
       }));
@@ -396,12 +408,12 @@ export default function CurriculumEditorPage() {
             to={`/instructor/courses/${course.id}/edit`}
             className="inline-flex items-center gap-xs text-[13px] font-semibold text-primary hover:text-primary-light"
           >
-            <ArrowLeftOutlined />
-            <span>Back to Course Details</span>
+            <ArrowLeftOutlined className="rtl:rotate-180" />
+            <span>{t('instructor.backToCourseDetails')}</span>
           </Link>
           <div className="flex items-center gap-sm mt-xxs flex-wrap">
             <h1 className="text-[24px] font-bold text-ink m-0">
-              Curriculum: {course.title}
+              {t('instructor.curriculumHeading', { title: course.title })}
             </h1>
             <StatusBadge label={course.status.replace('_', ' ')} />
           </div>
@@ -412,7 +424,7 @@ export default function CurriculumEditorPage() {
           icon={<ReloadOutlined />}
           onClick={() => void refetchCurriculum()}
         >
-          Refresh Status
+          {t('orders.refreshStatus')}
         </DashboardButton>
       </div>
 
@@ -420,8 +432,8 @@ export default function CurriculumEditorPage() {
         <Alert
           type="info"
           showIcon
-          title="Read-Only Curriculum"
-          description="Curriculum sections, lessons, videos, and attachments can only be edited while the course is in draft state."
+          title={t('instructor.readOnlyCurriculum')}
+          description={t('instructor.readOnlyCurriculumDesc')}
         />
       )}
 
@@ -429,7 +441,7 @@ export default function CurriculumEditorPage() {
         <Card className="rounded-lg shadow-card border-hairline" styles={{ body: { padding: 16 } }}>
           <form onSubmit={handleAddSection} className="flex flex-col sm:flex-row gap-sm">
             <Input
-              placeholder="New section title (e.g. Introduction & Setup)..."
+              placeholder={t('instructor.newSectionPlaceholder')}
               value={newSectionTitle}
               disabled={sections.length >= 200}
               onChange={(e) => setNewSectionTitle(e.target.value)}
@@ -441,7 +453,7 @@ export default function CurriculumEditorPage() {
               loading={isCreatingSection}
               disabled={sections.length >= 200}
             >
-              Add Section
+              {t('instructor.addSection')}
             </DashboardButton>
           </form>
         </Card>
@@ -449,8 +461,8 @@ export default function CurriculumEditorPage() {
 
       {sections.length === 0 ? (
         <DashboardEmptyState
-          title="No sections yet"
-          description="Add your first section above, then populate it with lessons, videos, and PDF attachments."
+          title={t('instructor.noSectionsYet')}
+          description={t('instructor.noSectionsDesc')}
         />
       ) : (
         <div className="space-y-md">
@@ -472,23 +484,29 @@ export default function CurriculumEditorPage() {
                       size="small"
                       onClick={() => handleSaveSectionEdit(section.id)}
                     >
-                      Save
+                      {t('common.save')}
                     </DashboardButton>
                     <DashboardButton
                       variant="secondary"
                       size="small"
                       onClick={() => setEditingSectionId(null)}
                     >
-                      Cancel
+                      {t('common.cancel')}
                     </DashboardButton>
                   </div>
                 ) : (
                   <div className="min-w-0">
                     <h2 className="text-[16px] font-semibold text-ink m-0">
-                      Section {secIndex + 1}: {section.title}
+                      {t('instructor.sectionHeading', {
+                        index: secIndex + 1,
+                        title: section.title,
+                      })}
                     </h2>
                     <span className="text-[12px] text-ink-muted">
-                      {section.lessons.length} {section.lessons.length === 1 ? 'lesson' : 'lessons'}
+                      {section.lessons.length}{' '}
+                      {section.lessons.length === 1
+                        ? t('common.lessonSingular')
+                        : t('common.lessonPlural')}
                     </span>
                   </div>
                 )}
@@ -501,7 +519,7 @@ export default function CurriculumEditorPage() {
                       icon={<ArrowUpOutlined />}
                       disabled={secIndex === 0}
                       onClick={() => handleMoveSection(secIndex, -1)}
-                      aria-label="Move section up"
+                      aria-label={t('instructor.moveSectionUpAria')}
                     />
                     <DashboardButton
                       variant="secondary"
@@ -509,7 +527,7 @@ export default function CurriculumEditorPage() {
                       icon={<ArrowDownOutlined />}
                       disabled={secIndex === sections.length - 1}
                       onClick={() => handleMoveSection(secIndex, 1)}
-                      aria-label="Move section down"
+                      aria-label={t('instructor.moveSectionDownAria')}
                     />
                     <DashboardButton
                       variant="secondary"
@@ -520,7 +538,7 @@ export default function CurriculumEditorPage() {
                         setEditingSectionTitle(section.title);
                       }}
                     >
-                      Rename
+                      {t('instructor.rename')}
                     </DashboardButton>
                     <DashboardButton
                       variant="outline"
@@ -529,7 +547,7 @@ export default function CurriculumEditorPage() {
                       disabled={section.lessons.length >= 200}
                       onClick={() => openCreateLessonModal(section.id)}
                     >
-                      Add Lesson
+                      {t('instructor.addLesson')}
                     </DashboardButton>
                     <DashboardButton
                       variant="secondary"
@@ -541,12 +559,12 @@ export default function CurriculumEditorPage() {
                             courseId: course.id,
                             sectionId: section.id,
                           }).unwrap();
-                          void message.success('Section deleted.');
+                          void message.success(t('instructor.sectionDeleted'));
                         } catch (err) {
                           void message.error(parseApiError(err).message);
                         }
                       }}
-                      aria-label="Delete section"
+                      aria-label={t('instructor.deleteSectionAria')}
                     />
                   </Space>
                 )}
@@ -555,7 +573,7 @@ export default function CurriculumEditorPage() {
               <div className="divide-y divide-hairline">
                 {section.lessons.length === 0 ? (
                   <div className="p-md text-[13px] text-ink-muted">
-                    No lessons in this section yet.
+                    {t('instructor.noLessonsInSection')}
                   </div>
                 ) : (
                   section.lessons.map((lesson, lessonIdx) => {
@@ -566,6 +584,14 @@ export default function CurriculumEditorPage() {
                       lesson.videoStatus !== 'pending' &&
                       lesson.videoStatus !== 'processing' &&
                       lesson.videoStatus !== 'ready';
+                    const videoTone =
+                      lesson.videoStatus === 'ready'
+                        ? 'success'
+                        : lesson.videoStatus === 'unavailable'
+                          ? 'error'
+                          : lesson.videoStatus === 'none'
+                            ? 'muted'
+                            : 'teal';
 
                     return (
                       <div key={lesson.id} className="p-md space-y-sm bg-surface">
@@ -576,9 +602,16 @@ export default function CurriculumEditorPage() {
                                 {lessonIdx + 1}. {lesson.title}
                               </span>
                               {lesson.isPreview && (
-                                <StatusBadge label="Preview" tone="teal" />
+                                <StatusBadge label={t('common.preview')} tone="teal" />
                               )}
-                              <StatusBadge label={`Video: ${lesson.videoStatus}`} />
+                              <StatusBadge
+                                label={t('instructor.videoBadge', {
+                                  status:
+                                    t(`statuses.${lesson.videoStatus}`) ||
+                                    lesson.videoStatus,
+                                })}
+                                tone={videoTone}
+                              />
                               {typeof lesson.durationSeconds === 'number' &&
                                 lesson.durationSeconds > 0 && (
                                   <span className="text-[12px] text-ink-muted">
@@ -603,7 +636,7 @@ export default function CurriculumEditorPage() {
                                     -1,
                                   )
                                 }
-                                aria-label="Move lesson up"
+                                aria-label={t('instructor.moveLessonUpAria')}
                               />
                               <DashboardButton
                                 variant="secondary"
@@ -618,7 +651,7 @@ export default function CurriculumEditorPage() {
                                     1,
                                   )
                                 }
-                                aria-label="Move lesson down"
+                                aria-label={t('instructor.moveLessonDownAria')}
                               />
                               <DashboardButton
                                 variant="secondary"
@@ -626,7 +659,7 @@ export default function CurriculumEditorPage() {
                                 icon={<EditOutlined />}
                                 onClick={() => openEditLessonModal(lesson)}
                               >
-                                Edit
+                                {t('common.edit')}
                               </DashboardButton>
 
                               {canUploadVideo && (
@@ -642,7 +675,7 @@ export default function CurriculumEditorPage() {
                                     size="small"
                                     icon={<VideoCameraAddOutlined />}
                                   >
-                                    Upload Video
+                                    {t('instructor.uploadVideo')}
                                   </DashboardButton>
                                 </Upload>
                               )}
@@ -660,7 +693,7 @@ export default function CurriculumEditorPage() {
                                     size="small"
                                     icon={<FilePdfOutlined />}
                                   >
-                                    Attach PDF
+                                    {t('instructor.attachPdf')}
                                   </DashboardButton>
                                 </Upload>
                               ) : (
@@ -672,13 +705,13 @@ export default function CurriculumEditorPage() {
                                     try {
                                       await deleteMedia(lesson.attachments[0]).unwrap();
                                       void refetchCurriculum();
-                                      void message.success('PDF removed.');
+                                      void message.success(t('instructor.pdfRemovedToast'));
                                     } catch (err) {
                                       void message.error(parseApiError(err).message);
                                     }
                                   }}
                                 >
-                                  Remove PDF
+                                  {t('instructor.removePdf')}
                                 </DashboardButton>
                               )}
 
@@ -692,12 +725,12 @@ export default function CurriculumEditorPage() {
                                       courseId: course.id,
                                       lessonId: lesson.id,
                                     }).unwrap();
-                                    void message.success('Lesson deleted.');
+                                    void message.success(t('instructor.lessonDeleted'));
                                   } catch (err) {
                                     void message.error(parseApiError(err).message);
                                   }
                                 }}
-                                aria-label="Delete lesson"
+                                aria-label={t('instructor.deleteLessonAria')}
                               />
                             </Space>
                           )}
@@ -707,7 +740,7 @@ export default function CurriculumEditorPage() {
                           <Alert
                             type="error"
                             showIcon
-                            title="Video unavailable on Mux — upload a replacement video or delete this lesson."
+                            title={t('instructor.videoUnavailableMux')}
                           />
                         )}
 
@@ -747,33 +780,37 @@ export default function CurriculumEditorPage() {
           setLessonModalSectionId(null);
           setEditingLesson(null);
         }}
-        title={editingLesson ? 'Edit Lesson' : 'Add Lesson'}
+        title={
+          editingLesson ? t('instructor.editLesson') : t('instructor.addLesson')
+        }
       >
         <form onSubmit={handleSaveLessonModal} className="space-y-md pt-sm">
           <DashboardInput
-            label="Lesson Title"
+            label={t('instructor.lessonTitleLabel')}
             value={lessonTitle}
             onChange={(e) => setLessonTitle(e.target.value)}
-            placeholder="e.g. Installing Node.js and TypeScript"
+            placeholder={t('instructor.lessonTitlePlaceholder')}
           />
 
           <div className="space-y-xxs">
             <label className="block text-[14px] font-semibold text-ink">
-              Lesson Notes (Optional)
+              {t('instructor.lessonNotesOptional')}
             </label>
             <Input.TextArea
               rows={4}
               value={lessonDescription}
               onChange={(e) => setLessonDescription(e.target.value)}
-              placeholder="Up to 10,000 characters"
+              placeholder={t('instructor.lessonNotesPlaceholder')}
             />
           </div>
 
           <div className="flex items-center justify-between gap-sm rounded-md bg-surface-subtle p-sm border border-border">
             <div>
-              <p className="text-[14px] font-semibold text-ink m-0">Free Preview</p>
+              <p className="text-[14px] font-semibold text-ink m-0">
+                {t('instructor.freePreview')}
+              </p>
               <p className="text-[12px] text-ink-muted m-0">
-                Allow anonymous visitors to watch this lesson on the course details page.
+                {t('instructor.freePreviewDesc')}
               </p>
             </div>
             <Switch checked={lessonPreview} onChange={setLessonPreview} />
@@ -787,14 +824,16 @@ export default function CurriculumEditorPage() {
                 setEditingLesson(null);
               }}
             >
-              Cancel
+              {t('common.cancel')}
             </DashboardButton>
             <DashboardButton
               htmlType="submit"
               variant="primary"
               loading={isCreatingLesson}
             >
-              {editingLesson ? 'Save Lesson' : 'Add Lesson'}
+              {editingLesson
+                ? t('instructor.saveLesson')
+                : t('instructor.addLesson')}
             </DashboardButton>
           </div>
         </form>

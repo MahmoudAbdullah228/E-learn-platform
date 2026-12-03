@@ -1,5 +1,6 @@
 import { ChevronDown, ChevronRight, FileText, PlayCircle } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { formatDuration } from '@/lib/formatters';
 
@@ -28,6 +29,7 @@ export function PublicCurriculumOutline({
   onPreviewLesson,
   defaultExpandedAll = true,
 }: PublicCurriculumOutlineProps) {
+  const { t } = useTranslation();
   const [openIds, setOpenIds] = useState<Record<string, boolean>>(() => {
     const initial: Record<string, boolean> = {};
     sections.forEach((section, index) => {
@@ -74,7 +76,7 @@ export function PublicCurriculumOutline({
               </div>
 
               <span className="text-[12px] text-ink-muted shrink-0">
-                {section.lessons.length} {section.lessons.length === 1 ? 'Lesson' : 'Lessons'}
+                {section.lessons.length} {section.lessons.length === 1 ? t('common.lessonSingular') : t('common.lessonPlural')}
                 {totalSectionSeconds !== null ? ` • ${formatDuration(totalSectionSeconds)}` : ''}
               </span>
             </button>
@@ -110,7 +112,7 @@ export function PublicCurriculumOutline({
                               canPreview ? 'hover:text-primary-light cursor-pointer' : '',
                             )}
                           >
-                            Preview
+                            {t('common.preview')}
                           </button>
                         )}
                         <span className="text-[12px] text-ink-muted">

@@ -40,6 +40,7 @@ import {
 } from '@/features/media/mediaApi';
 import { parseApiError } from '@/lib/apiError';
 import { formatEgpPrice } from '@/lib/formatters';
+import { useTranslation } from '@/i18n';
 import { InstructorCoupons } from '../components/InstructorCoupons';
 import { courseDraftSchema } from '@/lib/validation';
 
@@ -57,6 +58,7 @@ function CourseEditorForm({
   onRefreshCourse,
 }: CourseEditorFormProps) {
   const { message } = useDashboardNotify();
+  const { t } = useTranslation();
 
   const [createCourse, { isLoading: isCreating }] = useCreateInstructorCourseMutation();
   const [updateCourse, { isLoading: isUpdating }] = useUpdateInstructorCourseMutation();
@@ -132,21 +134,21 @@ function CourseEditorForm({
         if (!nextErrors[key]) nextErrors[key] = issue.message;
       }
       setFieldErrors(nextErrors);
-      setFormError(parsed.error.issues[0]?.message ?? 'Please check the form fields.');
+      setFormError(parsed.error.issues[0]?.message ?? t('instructor.checkFormFields'));
       return;
     }
 
     try {
       if (isCreateMode) {
         const res = await createCourse(parsed.data).unwrap();
-        void message.success('Draft course created!');
+        void message.success(t('instructor.draftCreatedToast'));
         onCreated(res.data.course.id);
       } else {
         await updateCourse({
           courseId: course.id,
           patch: parsed.data,
         }).unwrap();
-        void message.success('Draft saved.');
+        void message.success(t('instructor.draftSavedToast'));
       }
     } catch (err) {
       const apiErr = parseApiError(err);
@@ -168,7 +170,7 @@ function CourseEditorForm({
       setCoverUploadState({
         fileName: file.name,
         percent: 5,
-        statusLabel: 'Preparing upload…',
+        statusLabel: t('profile.preparingUpload'),
       });
       const intentRes = await createMediaIntent({
         purpose: 'course_cover',
@@ -178,7 +180,9 @@ function CourseEditorForm({
       if (file.size > intentRes.data.maxBytes) {
         setCoverUploadState(null);
         void message.error(
-          `Cover image exceeds ${Math.round(intentRes.data.maxBytes / (1024 * 1024))} MB.`,
+          t('instructor.coverSizeError', {
+            mb: Math.round(intentRes.data.maxBytes / (1024 * 1024)),
+          }),
         );
         return false;
       }
@@ -187,7 +191,10 @@ function CourseEditorForm({
         setCoverUploadState({
           fileName: file.name,
           percent,
-          statusLabel: percent >= 100 ? 'Confirming…' : `Uploading ${percent}%`,
+          statusLabel:
+            percent >= 100
+              ? t('profile.confirming')
+              : t('profile.uploadingPercent', { percent }),
         });
       });
 
@@ -196,16 +203,16 @@ function CourseEditorForm({
       setCoverUploadState({
         fileName: file.name,
         percent: 100,
-        statusLabel: 'Confirmed',
+        statusLabel: t('instructor.coverConfirmed'),
         isComplete: true,
       });
-      void message.success('Course cover uploaded and confirmed.');
+      void message.success(t('instructor.coverConfirmedToast'));
     } catch (err) {
-      const parsed = parseApiError(err, 'Cover upload failed.');
+      const parsed = parseApiError(err, t('instructor.coverFailedToast'));
       setCoverUploadState({
         fileName: file.name,
         percent: 0,
-        statusLabel: 'Failed',
+        statusLabel: t('profile.failed'),
         isError: true,
       });
       void message.error(parsed.message);
@@ -219,7 +226,7 @@ function CourseEditorForm({
       await deleteMedia(course.coverAssetId).unwrap();
       onRefreshCourse();
       setCoverUploadState(null);
-      void message.success('Cover image removed.');
+      void message.success(t('instructor.coverRemovedToast'));
     } catch (err) {
       void message.error(parseApiError(err).message);
     }
@@ -230,7 +237,7 @@ function CourseEditorForm({
     setFormError(null);
     try {
       await submitReview(course.id).unwrap();
-      void message.success('Course submitted for admin review!');
+      void message.success(t('instructor.submittedReviewToast'));
     } catch (err) {
       const parsed = parseApiError(err);
       const hint = parsed.details[0]?.message;
@@ -244,7 +251,7 @@ function CourseEditorForm({
     if (!course) return;
     try {
       await reopenCourse(course.id).unwrap();
-      void message.success('Course reopened as a draft.');
+      void message.success(t('instructor.reopenedDraftToast'));
     } catch (err) {
       void message.error(parseApiError(err).message);
     }
@@ -258,12 +265,12 @@ function CourseEditorForm({
             to="/instructor/courses"
             className="inline-flex items-center gap-xs text-[13px] font-semibold text-primary hover:text-primary-light"
           >
-            <ArrowLeftOutlined />
-            <span>Back to Courses</span>
+            <ArrowLeftOutlined className="rtl:rotate-180" />
+            <span>{t('instructor.backToCourses')}</span>
           </Link>
           <div className="flex items-center gap-sm mt-xxs flex-wrap">
             <h1 className="text-[24px] font-bold text-ink m-0">
-              {isCreateMode ? 'Create Draft Course' : course.title}
+              {isCreateMode ? t('instructor.createDraftTitle') : course.title}
             </h1>
             {course && <StatusBadge label={course.status.replace('_', ' ')} />}
           </div>
@@ -272,7 +279,9 @@ function CourseEditorForm({
         {course && (
           <Space wrap>
             <Link to={`/instructor/courses/${course.id}/curriculum`}>
-              <DashboardButton variant="outline">Curriculum Editor</DashboardButton>
+              <DashboardButton variant="outline">
+                {t('instructor.curriculumEditor')}
+              </DashboardButton>
             </Link>
             {course.status === 'draft' && (
               <DashboardButton
@@ -281,7 +290,7 @@ function CourseEditorForm({
                 loading={isSubmittingReview}
                 onClick={handleSubmitForReview}
               >
-                Submit for Review
+                {t('instructor.submitForReview')}
               </DashboardButton>
             )}
             {(course.status === 'rejected' || course.status === 'unavailable') && (
@@ -290,7 +299,7 @@ function CourseEditorForm({
                 loading={isReopening}
                 onClick={handleReopen}
               >
-                Reopen as Draft
+                {t('instructor.reopenAsDraft')}
               </DashboardButton>
             )}
             {course.status === 'published' && (
@@ -308,7 +317,7 @@ function CourseEditorForm({
                   }
                 }}
               >
-                Create Published Revision
+                {t('instructor.createPublishedRevision')}
               </DashboardButton>
             )}
           </Space>
@@ -319,10 +328,9 @@ function CourseEditorForm({
         <Alert
           type="error"
           showIcon
-          title="Course Rejected"
+          title={t('instructor.courseRejectedAlert')}
           description={
-            course.rejectionReason ??
-            'No rejection reason provided. Reopen as draft to make changes and resubmit.'
+            course.rejectionReason ?? t('instructor.courseRejectedFallback')
           }
         />
       )}
@@ -331,8 +339,8 @@ function CourseEditorForm({
         <Alert
           type="warning"
           showIcon
-          title="Course Marked Unavailable"
-          description="A video asset in this published course became unavailable on Mux. Reopen the course as a draft, replace or repair the affected lesson video, and resubmit."
+          title={t('instructor.courseUnavailableAlert')}
+          description={t('instructor.courseUnavailableDesc')}
         />
       )}
 
@@ -340,11 +348,13 @@ function CourseEditorForm({
         <Alert
           type="info"
           showIcon
-          title="Read-Only Course State"
+          title={t('instructor.readOnlyCourseState')}
           description={
             course.status === 'published'
-              ? 'Published courses cannot be edited via the draft endpoint. Use the Course Revisions workflow (Phase 8) to edit a published course.'
-              : `This course is currently ${course.status.replace('_', ' ')} and cannot be edited right now.`
+              ? t('instructor.publishedReadOnlyDesc')
+              : t('instructor.otherReadOnlyDesc', {
+                  status: t(`statuses.${course.status}`, undefined) || course.status.replace('_', ' '),
+                })
           }
         />
       )}
@@ -358,8 +368,8 @@ function CourseEditorForm({
         <Alert
           type="warning"
           showIcon
-          title="Original Category Deleted"
-          description="Please select an active category before submitting this course for review."
+          title={t('instructor.originalCategoryDeleted')}
+          description={t('instructor.originalCategoryDeletedDesc')}
         />
       )}
 
@@ -372,10 +382,15 @@ function CourseEditorForm({
         <Card className="rounded-xxl shadow-card border-hairline" styles={{ body: { padding: 24 } }}>
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-md">
             <div>
-              <h2 className="text-[18px] font-semibold text-ink m-0">Course Cover</h2>
+              <h2 className="text-[18px] font-semibold text-ink m-0">
+                {t('instructor.courseCover')}
+              </h2>
               <p className="text-[13px] text-ink-muted m-0">
-                Required before submitting for review. Current status:{' '}
-                {course.coverAssetId ? 'Cover confirmed' : 'No cover uploaded'}
+                {t('instructor.coverStatusLine', {
+                  status: course.coverAssetId
+                    ? t('instructor.coverConfirmed')
+                    : t('instructor.noCoverUploaded'),
+                })}
               </p>
             </div>
             {isEditable && (
@@ -386,7 +401,9 @@ function CourseEditorForm({
                   beforeUpload={handleCoverUpload}
                 >
                   <DashboardButton variant="outline" icon={<UploadOutlined />}>
-                    {course.coverAssetId ? 'Replace Cover' : 'Upload Cover'}
+                    {course.coverAssetId
+                      ? t('instructor.replaceCover')
+                      : t('instructor.uploadCover')}
                   </DashboardButton>
                 </Upload>
                 {course.coverAssetId && (
@@ -396,7 +413,7 @@ function CourseEditorForm({
                     loading={isRemovingCover}
                     onClick={handleRemoveCover}
                   >
-                    Remove
+                    {t('common.remove')}
                   </DashboardButton>
                 )}
               </Space>
@@ -420,8 +437,8 @@ function CourseEditorForm({
       <Card className="rounded-xxl shadow-card border-hairline" styles={{ body: { padding: 24 } }}>
         <form onSubmit={handleSave} className="space-y-lg">
           <DashboardInput
-            label="Course Title"
-            placeholder="e.g. Modern React & TypeScript Masterclass"
+            label={t('instructor.courseTitleLabel')}
+            placeholder={t('instructor.courseTitlePlaceholder')}
             value={title}
             disabled={!isEditable}
             onChange={(e) => setTitle(e.target.value)}
@@ -431,11 +448,11 @@ function CourseEditorForm({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-md">
             <div className="space-y-xxs">
               <label className="block text-[14px] font-semibold text-ink">
-                Category (Active Only)
+                {t('instructor.categoryActiveOnly')}
               </label>
               <Select
                 className="w-full"
-                placeholder="Select a category"
+                placeholder={t('instructor.selectCategory')}
                 value={categoryId || undefined}
                 disabled={!isEditable}
                 status={fieldErrors.categoryId ? 'error' : undefined}
@@ -449,7 +466,7 @@ function CourseEditorForm({
 
             <div className="space-y-xxs">
               <label className="block text-[14px] font-semibold text-ink">
-                Price (EGP)
+                {t('instructor.priceEgp')}
               </label>
               <InputNumber
                 className="w-full"
@@ -458,53 +475,59 @@ function CourseEditorForm({
                 value={priceEgp}
                 disabled={!isEditable}
                 onChange={(val) => setPriceEgp(typeof val === 'number' ? val : 0)}
-                addonAfter="EGP"
+                addonAfter={t('common.egp')}
               />
               <p className="text-[12px] text-ink-muted m-0">
-                Displayed as: {formatEgpPrice(Math.max(0, Math.trunc(priceEgp)) * 100)}
+                {t('instructor.displayedAs', {
+                  price: formatEgpPrice(Math.max(0, Math.trunc(priceEgp)) * 100),
+                })}
               </p>
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-md">
             <div className="space-y-xxs">
-              <label className="block text-[14px] font-semibold text-ink">Level</label>
+              <label className="block text-[14px] font-semibold text-ink">
+                {t('instructor.levelLabel')}
+              </label>
               <Select
                 className="w-full"
                 allowClear
-                placeholder="Select level"
+                placeholder={t('instructor.selectLevel')}
                 value={level ?? undefined}
                 disabled={!isEditable}
                 onChange={(val) => setLevel(val ?? null)}
                 options={[
-                  { label: 'Beginner', value: 'beginner' },
-                  { label: 'Intermediate', value: 'intermediate' },
-                  { label: 'Advanced', value: 'advanced' },
-                  { label: 'All Levels', value: 'all_levels' },
+                  { label: t('public.beginner'), value: 'beginner' },
+                  { label: t('public.intermediate'), value: 'intermediate' },
+                  { label: t('public.advanced'), value: 'advanced' },
+                  { label: t('public.allLevels'), value: 'all_levels' },
                 ]}
               />
             </div>
 
             <div className="space-y-xxs">
-              <label className="block text-[14px] font-semibold text-ink">Language</label>
+              <label className="block text-[14px] font-semibold text-ink">
+                {t('instructor.languageLabel')}
+              </label>
               <Select
                 className="w-full"
                 allowClear
-                placeholder="Select language"
+                placeholder={t('instructor.selectLanguage')}
                 value={language ?? undefined}
                 disabled={!isEditable}
                 onChange={(val) => setLanguage(val ?? null)}
                 options={[
-                  { label: 'Arabic (ar)', value: 'ar' },
-                  { label: 'English (en)', value: 'en' },
+                  { label: t('instructor.arabicOption'), value: 'ar' },
+                  { label: t('instructor.englishOption'), value: 'en' },
                 ]}
               />
             </div>
           </div>
 
           <DashboardInput
-            label="Short Description"
-            placeholder="A clear one-sentence summary (10–300 chars required for review)"
+            label={t('instructor.shortDescription')}
+            placeholder={t('instructor.shortDescriptionPlaceholder')}
             value={shortDescription}
             disabled={!isEditable}
             onChange={(e) => setShortDescription(e.target.value)}
@@ -513,7 +536,7 @@ function CourseEditorForm({
 
           <div className="space-y-xxs">
             <label className="block text-[14px] font-semibold text-ink">
-              Full Description
+              {t('instructor.fullDescription')}
             </label>
             <Input.TextArea
               rows={5}
@@ -530,12 +553,14 @@ function CourseEditorForm({
           {/* Learning Outcomes */}
           <div className="space-y-xs">
             <label className="block text-[14px] font-semibold text-ink">
-              Learning Outcomes ({learningOutcomes.length}/30)
+              {t('instructor.learningOutcomesCount', {
+                count: learningOutcomes.length,
+              })}
             </label>
             {isEditable && (
               <div className="flex gap-xs">
                 <Input
-                  placeholder="Add an outcome (2–300 chars)..."
+                  placeholder={t('instructor.addOutcomePlaceholder')}
                   value={newOutcome}
                   onChange={(e) => setNewOutcome(e.target.value)}
                 />
@@ -556,11 +581,11 @@ function CourseEditorForm({
                     }
                   }}
                 >
-                  Add
+                  {t('instructor.add')}
                 </DashboardButton>
               </div>
             )}
-            <ul className="space-y-xxs pl-0 list-none m-0">
+            <ul className="space-y-xxs ps-0 list-none m-0">
               {learningOutcomes.map((item, idx) => (
                 <li
                   key={item}
@@ -574,7 +599,7 @@ function CourseEditorForm({
                         setLearningOutcomes((prev) => prev.filter((_, i) => i !== idx))
                       }
                     >
-                      Remove
+                      {t('common.remove')}
                     </DashboardButton>
                   )}
                 </li>
@@ -585,12 +610,14 @@ function CourseEditorForm({
           {/* Prerequisites */}
           <div className="space-y-xs">
             <label className="block text-[14px] font-semibold text-ink">
-              Prerequisites ({requirements.length}/30)
+              {t('instructor.prerequisitesCount', {
+                count: requirements.length,
+              })}
             </label>
             {isEditable && (
               <div className="flex gap-xs">
                 <Input
-                  placeholder="Add a prerequisite (2–300 chars)..."
+                  placeholder={t('instructor.addPrerequisitePlaceholder')}
                   value={newRequirement}
                   onChange={(e) => setNewRequirement(e.target.value)}
                 />
@@ -611,11 +638,11 @@ function CourseEditorForm({
                     }
                   }}
                 >
-                  Add
+                  {t('instructor.add')}
                 </DashboardButton>
               </div>
             )}
-            <ul className="space-y-xxs pl-0 list-none m-0">
+            <ul className="space-y-xxs ps-0 list-none m-0">
               {requirements.map((item, idx) => (
                 <li
                   key={item}
@@ -629,7 +656,7 @@ function CourseEditorForm({
                         setRequirements((prev) => prev.filter((_, i) => i !== idx))
                       }
                     >
-                      Remove
+                      {t('common.remove')}
                     </DashboardButton>
                   )}
                 </li>
@@ -644,7 +671,9 @@ function CourseEditorForm({
                 variant="primary-lg"
                 loading={isCreating || isUpdating}
               >
-                {isCreateMode ? 'Create Draft Course' : 'Save Draft Changes'}
+                {isCreateMode
+                  ? t('instructor.createDraftTitle')
+                  : t('instructor.saveDraftChanges')}
               </DashboardButton>
             </div>
           )}
@@ -657,6 +686,7 @@ function CourseEditorForm({
 export default function CourseEditorPage() {
   const { courseId } = useParams();
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const { data: categoriesRes, isLoading: isCategoriesLoading } =
     useListPublicCategoriesQuery({ page: 1, limit: 100 });
@@ -677,7 +707,7 @@ export default function CourseEditorPage() {
   if (courseId && (isError || !courseRes?.data?.course)) {
     return (
       <DashboardErrorState
-        message={parseApiError(error, 'Course was not found.').message}
+        message={parseApiError(error, t('public.courseWasNotFound')).message}
         onRetry={() => refetch()}
       />
     );

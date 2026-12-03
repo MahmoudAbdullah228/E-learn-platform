@@ -12,11 +12,13 @@ import {
 import { useGetMyLearningCourseQuery } from '@/features/library/libraryApi';
 import { EstimatedFinish } from '@/features/learningStreak/EstimatedFinish';
 import { useLearningStreak } from '@/features/learningStreak/learningStreakApi';
+import { useTranslation } from '@/i18n';
 import { parseApiError } from '@/lib/apiError';
 
 export default function CourseOutlinePage() {
   const { courseId = '' } = useParams();
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const { data: streakData } = useLearningStreak();
 
   const { data, isLoading, isError, error, refetch } = useGetMyLearningCourseQuery(
@@ -31,19 +33,19 @@ export default function CourseOutlinePage() {
   const payload = data?.data;
 
   if (isError || !payload) {
-    const parsed = parseApiError(error, 'This course is not available.');
+    const parsed = parseApiError(error, t('student.courseNotAvailable'));
     return (
       <DashboardErrorState
-        title={parsed.status === 404 ? 'Course Not Available' : 'Unable to Load Course'}
+        title={parsed.status === 404 ? t('student.courseNotAvailable') : t('student.unableToLoadCourse')}
         message={
           parsed.status === 404
-            ? 'This course was not found in your active enrollments.'
+            ? t('student.courseNotEnrolled')
             : parsed.message
         }
         onRetry={
           parsed.status === 404 ? () => navigate('/app/my-courses') : () => refetch()
         }
-        retryLabel={parsed.status === 404 ? 'Back to My Courses' : 'Try Again'}
+        retryLabel={parsed.status === 404 ? t('student.backToMyCourses') : t('common.retry')}
       />
     );
   }
@@ -65,8 +67,8 @@ export default function CourseOutlinePage() {
         to="/app/my-courses"
         className="inline-flex items-center gap-xs text-[14px] font-semibold text-primary hover:text-primary-light"
       >
-        <ArrowLeftOutlined />
-        <span>Back to My Courses</span>
+        <ArrowLeftOutlined className="rtl:rotate-180" />
+        <span>{t('student.backToMyCourses')}</span>
       </Link>
 
       <Card className="rounded-xxl shadow-card border-hairline" styles={{ body: { padding: 24 } }}>
@@ -96,18 +98,18 @@ export default function CourseOutlinePage() {
                 navigate(`/app/my-courses/${course.id}/learn/${resumeLessonId}`)
               }
             >
-              {enrollment.lastLessonId ? 'Resume Learning' : 'Start Learning'}
+              {enrollment.lastLessonId ? t('student.resumeLearning') : t('public.startLearning')}
             </DashboardButton>
           )}
         </div>
       </Card>
 
       <section className="space-y-md">
-        <h2 className="text-[20px] font-bold text-ink m-0">Course Curriculum</h2>
+        <h2 className="text-[20px] font-bold text-ink m-0">{t('public.courseCurriculum')}</h2>
         {course.sections.length === 0 ? (
           <DashboardEmptyState
-            title="No lessons available yet"
-            description="Check back soon for curriculum updates."
+            title={t('student.noLessonsAvailable')}
+            description={t('student.checkBackCurriculum')}
           />
         ) : (
           <div className="space-y-sm">

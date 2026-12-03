@@ -27,10 +27,12 @@ import {
   type InstructorPayoutDto,
   type InstructorSaleDto,
 } from '@/features/instructorFinance/instructorFinanceApi';
+import { useTranslation } from '@/i18n';
 import { parseApiError } from '@/lib/apiError';
 import { formatEgpAmount } from '@/lib/formatters';
 
 export default function InstructorFinancePage() {
+  const { t } = useTranslation();
   const [salesCursor, setSalesCursor] = useState<string | undefined>();
   const [earningsCursor, setEarningsCursor] = useState<string | undefined>();
   const [payoutsCursor, setPayoutsCursor] = useState<string | undefined>();
@@ -58,7 +60,7 @@ export default function InstructorFinancePage() {
     return (
       <DashboardErrorState
         message={
-          parseApiError(summaryQuery.error, 'Unable to load instructor finance.').message
+          parseApiError(summaryQuery.error, t('instructor.unableToLoadFinance')).message
         }
         onRetry={() => summaryQuery.refetch()}
       />
@@ -69,19 +71,19 @@ export default function InstructorFinancePage() {
 
   const salesColumns: ColumnsType<InstructorSaleDto> = [
     {
-      title: 'Course',
+      title: t('orders.course'),
       dataIndex: 'courseTitle',
       key: 'courseTitle',
       render: (val: string) => <span className="font-semibold text-ink">{val}</span>,
     },
     {
-      title: 'Gross',
+      title: t('instructor.colGross'),
       dataIndex: 'amountMinor',
       key: 'amountMinor',
       render: (val: number) => formatEgpAmount(val),
     },
     {
-      title: 'Platform Fee',
+      title: t('instructor.colPlatformFee'),
       dataIndex: 'platformCommissionMinor',
       key: 'platformCommissionMinor',
       render: (val: number) => (
@@ -89,7 +91,7 @@ export default function InstructorFinancePage() {
       ),
     },
     {
-      title: 'Your Share',
+      title: t('instructor.colYourShare'),
       dataIndex: 'instructorEarnedMinor',
       key: 'instructorEarnedMinor',
       render: (val: number) => (
@@ -97,13 +99,13 @@ export default function InstructorFinancePage() {
       ),
     },
     {
-      title: 'Status',
+      title: t('orders.status'),
       dataIndex: 'status',
       key: 'status',
       render: (val: string) => <StatusBadge label={val} />,
     },
     {
-      title: 'Paid At',
+      title: t('orders.paidAt'),
       dataIndex: 'paidAt',
       key: 'paidAt',
       render: (val: string) => new Date(val).toLocaleDateString(),
@@ -112,7 +114,7 @@ export default function InstructorFinancePage() {
 
   const earningsColumns: ColumnsType<InstructorEarningDto> = [
     {
-      title: 'Type',
+      title: t('instructor.colType'),
       dataIndex: 'type',
       key: 'type',
       render: (val: string) => (
@@ -120,7 +122,7 @@ export default function InstructorFinancePage() {
       ),
     },
     {
-      title: 'Amount',
+      title: t('orders.amount'),
       dataIndex: 'amountMinor',
       key: 'amountMinor',
       render: (val: number) => (
@@ -128,20 +130,20 @@ export default function InstructorFinancePage() {
       ),
     },
     {
-      title: 'Status',
+      title: t('orders.status'),
       dataIndex: 'status',
       key: 'status',
       render: (val: string) => <StatusBadge label={val.replace(/_/g, ' ')} />,
     },
     {
-      title: 'Eligible At',
+      title: t('instructor.colEligibleAt'),
       dataIndex: 'eligibleAt',
       key: 'eligibleAt',
       render: (val: string | null) =>
         val ? new Date(val).toLocaleDateString() : '—',
     },
     {
-      title: 'Created',
+      title: t('orders.created'),
       dataIndex: 'createdAt',
       key: 'createdAt',
       render: (val: string) => new Date(val).toLocaleDateString(),
@@ -150,7 +152,7 @@ export default function InstructorFinancePage() {
 
   const payoutsColumns: ColumnsType<InstructorPayoutDto> = [
     {
-      title: 'Payout ID',
+      title: t('instructor.colPayoutId'),
       dataIndex: 'id',
       key: 'id',
       render: (id: string) => (
@@ -158,7 +160,7 @@ export default function InstructorFinancePage() {
       ),
     },
     {
-      title: 'Amount',
+      title: t('orders.amount'),
       dataIndex: 'amountMinor',
       key: 'amountMinor',
       render: (val: number) => (
@@ -166,31 +168,31 @@ export default function InstructorFinancePage() {
       ),
     },
     {
-      title: 'Lines',
+      title: t('instructor.colLines'),
       dataIndex: 'lineCount',
       key: 'lineCount',
     },
     {
-      title: 'Status',
+      title: t('orders.status'),
       dataIndex: 'status',
       key: 'status',
       render: (val: string) => <StatusBadge label={val} />,
     },
     {
-      title: 'Period',
+      title: t('instructor.colPeriod'),
       key: 'period',
       render: (_v, r) =>
         `${new Date(r.periodStart).toLocaleDateString()} – ${new Date(r.periodEnd).toLocaleDateString()}`,
     },
     {
-      title: 'Action',
+      title: t('orders.action'),
       key: 'action',
       render: (_v, r) => (
         <DashboardButton
           variant="link-action"
           onClick={() => setSelectedPayoutId(r.id)}
         >
-          View Details
+          {t('student.viewDetails')}
         </DashboardButton>
       ),
     },
@@ -202,10 +204,10 @@ export default function InstructorFinancePage() {
     <div className="space-y-xl">
       <div>
         <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-primary">
-          Revenue &amp; Settlements
+          {t('instructor.revenueEyebrow')}
         </span>
         <h1 className="text-[24px] font-bold text-ink mt-xxs">
-          Instructor Finance
+          {t('instructor.instructorFinanceTitle')}
         </h1>
       </div>
 
@@ -213,32 +215,32 @@ export default function InstructorFinancePage() {
         <Alert
           type="warning"
           showIcon
-          title={`You have ${summary.activeHoldCount} active financial hold(s)`}
-          description="Eligible payouts are temporarily held while open refund or payment disputes are resolved."
+          title={t('instructor.activeHoldsTitle', { count: summary.activeHoldCount })}
+          description={t('instructor.activeHoldsDesc')}
         />
       )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-md">
         <MetricCard
-          label="Net Earned (30d)"
+          label={t('instructor.netEarned30d')}
           value={formatEgpAmount(summary.instructorEarnedNetMinor)}
           icon={<DollarOutlined />}
           iconTone="teal"
         />
         <MetricCard
-          label="Pending (In Refund Window)"
+          label={t('instructor.pendingRefundWindow')}
           value={formatEgpAmount(summary.pendingMinor)}
           icon={<ClockCircleOutlined />}
           iconTone="blue"
         />
         <MetricCard
-          label="Eligible Available"
+          label={t('instructor.eligibleAvailable')}
           value={formatEgpAmount(summary.eligibleAvailableMinor)}
           icon={<WalletOutlined />}
           iconTone="green"
         />
         <MetricCard
-          label="Paid Settlements (30d)"
+          label={t('instructor.paidSettlements30d')}
           value={formatEgpAmount(summary.paidPayoutsMinor)}
           icon={<CheckCircleOutlined />}
           iconTone="green"
@@ -249,7 +251,7 @@ export default function InstructorFinancePage() {
         items={[
           {
             key: 'sales',
-            label: 'Sales',
+            label: t('instructor.tabSales'),
             children: salesQuery.isLoading ? (
               <DashboardSkeleton rows={5} />
             ) : salesQuery.isError ? (
@@ -258,7 +260,7 @@ export default function InstructorFinancePage() {
                 onRetry={() => salesQuery.refetch()}
               />
             ) : (salesQuery.data?.data?.sales ?? []).length === 0 ? (
-              <DashboardEmptyState title="No sales recorded yet" />
+              <DashboardEmptyState title={t('instructor.noSalesYet')} />
             ) : (
               <div className="space-y-sm">
                 <DataTable<InstructorSaleDto>
@@ -273,7 +275,7 @@ export default function InstructorFinancePage() {
                       variant="secondary"
                       onClick={() => setSalesCursor(undefined)}
                     >
-                      First Page
+                      {t('common.firstPage')}
                     </DashboardButton>
                   )}
                   {salesQuery.data?.data?.pagination.hasMore &&
@@ -286,7 +288,7 @@ export default function InstructorFinancePage() {
                           )
                         }
                       >
-                        Next Page
+                        {t('common.nextPage')}
                       </DashboardButton>
                     )}
                 </div>
@@ -295,7 +297,7 @@ export default function InstructorFinancePage() {
           },
           {
             key: 'earnings',
-            label: 'Earnings Ledger',
+            label: t('instructor.tabEarningsLedger'),
             children: earningsQuery.isLoading ? (
               <DashboardSkeleton rows={5} />
             ) : earningsQuery.isError ? (
@@ -304,7 +306,7 @@ export default function InstructorFinancePage() {
                 onRetry={() => earningsQuery.refetch()}
               />
             ) : (earningsQuery.data?.data?.earnings ?? []).length === 0 ? (
-              <DashboardEmptyState title="No earnings ledger entries yet" />
+              <DashboardEmptyState title={t('instructor.noEarningsYet')} />
             ) : (
               <div className="space-y-sm">
                 <DataTable<InstructorEarningDto>
@@ -319,7 +321,7 @@ export default function InstructorFinancePage() {
                       variant="secondary"
                       onClick={() => setEarningsCursor(undefined)}
                     >
-                      First Page
+                      {t('common.firstPage')}
                     </DashboardButton>
                   )}
                   {earningsQuery.data?.data?.pagination.hasMore &&
@@ -333,7 +335,7 @@ export default function InstructorFinancePage() {
                           )
                         }
                       >
-                        Next Page
+                        {t('common.nextPage')}
                       </DashboardButton>
                     )}
                 </div>
@@ -342,7 +344,7 @@ export default function InstructorFinancePage() {
           },
           {
             key: 'payouts',
-            label: 'Payout History',
+            label: t('instructor.tabPayoutHistory'),
             children: payoutsQuery.isLoading ? (
               <DashboardSkeleton rows={5} />
             ) : payoutsQuery.isError ? (
@@ -351,7 +353,7 @@ export default function InstructorFinancePage() {
                 onRetry={() => payoutsQuery.refetch()}
               />
             ) : (payoutsQuery.data?.data?.payouts ?? []).length === 0 ? (
-              <DashboardEmptyState title="No payouts yet" />
+              <DashboardEmptyState title={t('instructor.noPayoutsYet')} />
             ) : (
               <div className="space-y-sm">
                 <DataTable<InstructorPayoutDto>
@@ -366,7 +368,7 @@ export default function InstructorFinancePage() {
                       variant="secondary"
                       onClick={() => setPayoutsCursor(undefined)}
                     >
-                      First Page
+                      {t('common.firstPage')}
                     </DashboardButton>
                   )}
                   {payoutsQuery.data?.data?.pagination.hasMore &&
@@ -380,7 +382,7 @@ export default function InstructorFinancePage() {
                           )
                         }
                       >
-                        Next Page
+                        {t('common.nextPage')}
                       </DashboardButton>
                     )}
                 </div>
@@ -393,7 +395,7 @@ export default function InstructorFinancePage() {
       <DashboardModal
         open={Boolean(selectedPayoutId)}
         onCancel={() => setSelectedPayoutId(null)}
-        title="Payout Statement"
+        title={t('instructor.payoutStatement')}
         width={640}
       >
         {payoutDetailQuery.isLoading || !payoutDetail ? (
@@ -401,18 +403,18 @@ export default function InstructorFinancePage() {
         ) : (
           <div className="space-y-md pt-sm">
             <Descriptions column={2} bordered size="small">
-              <Descriptions.Item label="Status">
+              <Descriptions.Item label={t('orders.status')}>
                 <StatusBadge label={payoutDetail.status} />
               </Descriptions.Item>
-              <Descriptions.Item label="Total Amount">
+              <Descriptions.Item label={t('instructor.totalAmount')}>
                 <span className="font-bold">
                   {formatEgpAmount(payoutDetail.amountMinor)}
                 </span>
               </Descriptions.Item>
-              <Descriptions.Item label="Lines">
+              <Descriptions.Item label={t('instructor.colLines')}>
                 {payoutDetail.lineCount}
               </Descriptions.Item>
-              <Descriptions.Item label="Paid At">
+              <Descriptions.Item label={t('orders.paidAt')}>
                 {payoutDetail.paidAt
                   ? new Date(payoutDetail.paidAt).toLocaleString()
                   : '—'}
@@ -421,7 +423,7 @@ export default function InstructorFinancePage() {
 
             <div className="space-y-xs">
               <p className="text-[13px] font-semibold text-ink m-0">
-                Included Ledger Items
+                {t('instructor.includedLedgerItems')}
               </p>
               {payoutDetail.items.map((item) => (
                 <div

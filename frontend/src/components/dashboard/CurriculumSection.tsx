@@ -7,6 +7,7 @@ import {
   RightOutlined,
 } from '@ant-design/icons';
 import { useState } from 'react';
+import { useTranslation } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { formatDuration } from '@/lib/formatters';
 
@@ -36,6 +37,7 @@ export function CurriculumSection({
   defaultOpen = true,
   className,
 }: CurriculumSectionProps) {
+  const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(defaultOpen);
 
   const hasKnownDurations = lessons.some(
@@ -68,7 +70,7 @@ export function CurriculumSection({
         </div>
 
         <span className="text-[12px] text-ink-muted shrink-0">
-          {lessons.length} {lessons.length === 1 ? 'Lesson' : 'Lessons'}
+          {lessons.length} {lessons.length === 1 ? t('common.lessonSingular') : t('common.lessonPlural')}
           {totalSeconds !== null ? ` • ${formatDuration(totalSeconds)}` : ''}
         </span>
       </button>
@@ -111,7 +113,7 @@ export function CurriculumSection({
                   </div>
                   <div className="flex items-center gap-sm shrink-0">
                     {lesson.isPreview && (
-                      <span className="text-[11px] font-semibold text-primary">Preview</span>
+                      <span className="text-[11px] font-semibold text-primary">{t('common.preview')}</span>
                     )}
                     <span className="text-[12px] text-ink-muted">
                       {typeof lesson.durationSeconds === 'number' &&

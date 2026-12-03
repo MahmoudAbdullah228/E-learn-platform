@@ -1,4 +1,10 @@
 import type { ThemeConfig } from 'antd';
+import type { AppLanguage } from '@/i18n';
+
+const LATIN_FONT =
+  "'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+const ARABIC_FONT =
+  "'Almarai', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
 
 /**
  * Ant Design theme mapped strictly to 04-design-system.md tokens.
@@ -30,8 +36,7 @@ export const pathlyAntdTheme: ThemeConfig = {
     colorBgElevated: '#ffffff',
     colorBorder: '#e5e7eb',
     colorBorderSecondary: '#f1f3f5',
-    fontFamily:
-      "'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+    fontFamily: LATIN_FONT,
     fontSize: 14,
     borderRadius: 8,
     borderRadiusSM: 6,
@@ -132,3 +137,14 @@ export const pathlyAntdTheme: ThemeConfig = {
     },
   },
 };
+
+export function getAntdTheme(lang: AppLanguage): ThemeConfig {
+  if (lang !== 'ar') return pathlyAntdTheme;
+  return {
+    ...pathlyAntdTheme,
+    token: {
+      ...pathlyAntdTheme.token,
+      fontFamily: ARABIC_FONT,
+    },
+  };
+}

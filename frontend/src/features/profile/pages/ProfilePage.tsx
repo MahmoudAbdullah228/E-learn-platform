@@ -21,11 +21,13 @@ import {
   useCreateUploadIntentMutation,
   useDeleteMediaAssetMutation,
 } from '@/features/media/mediaApi';
+import { useTranslation } from '@/i18n';
 import { parseApiError } from '@/lib/apiError';
 import { nameSchema } from '@/lib/validation';
 
 export default function ProfilePage() {
   const { message } = useDashboardNotify();
+  const { t } = useTranslation();
   const token = useAppSelector((state) => state.auth.accessToken);
   const { data, isLoading, isError, error, refetch } = useGetMeQuery(undefined, {
     skip: !token,
@@ -63,7 +65,7 @@ export default function ProfilePage() {
   }
 
   if (isError || !user) {
-    const parsed = parseApiError(error, 'Unable to load your profile.');
+    const parsed = parseApiError(error, t('profile.unableToLoad'));
     return <DashboardErrorState message={parsed.message} onRetry={() => refetch()} />;
   }
 
@@ -71,14 +73,14 @@ export default function ProfilePage() {
     event.preventDefault();
     const validation = nameSchema.safeParse(nameValue);
     if (!validation.success) {
-      setNameError(validation.error.issues[0]?.message ?? 'Invalid name');
+      setNameError(validation.error.issues[0]?.message ?? t('profile.invalidName'));
       return;
     }
     setNameError(undefined);
 
     try {
       await updateMe({ name: validation.data }).unwrap();
-      void message.success('Profile updated.');
+      void message.success(t('profile.profileUpdated'));
     } catch (err) {
       const parsed = parseApiError(err);
       if (parsed.code === 'VALIDATION_ERROR' && parsed.details[0]?.message) {
@@ -94,7 +96,7 @@ export default function ProfilePage() {
       setUploadState({
         fileName: file.name,
         percent: 5,
-        statusLabel: 'Preparing upload…',
+        statusLabel: t('profile.preparingUpload'),
       });
       const intentRes = await createIntent({
         purpose: 'avatar',
@@ -104,7 +106,9 @@ export default function ProfilePage() {
       if (file.size > intentRes.data.maxBytes) {
         setUploadState(null);
         void message.error(
-          `Image exceeds the maximum size of ${Math.round(intentRes.data.maxBytes / (1024 * 1024))} MB.`,
+          t('profile.imageExceedsMax', {
+            mb: Math.round(intentRes.data.maxBytes / (1024 * 1024)),
+          }),
         );
         return false;
       }
@@ -112,14 +116,14 @@ export default function ProfilePage() {
       setUploadState({
         fileName: file.name,
         percent: 15,
-        statusLabel: 'Uploading…',
+        statusLabel: t('profile.uploading'),
       });
 
       await uploadDirectToCloudinary(intentRes.data.upload, file, (percent) => {
         setUploadState({
           fileName: file.name,
           percent,
-          statusLabel: percent >= 100 ? 'Confirming…' : `Uploading ${percent}%`,
+          statusLabel: percent >= 100 ? t('profile.confirming') : t('profile.uploadingPercent', { percent }),
         });
       });
 
@@ -129,16 +133,16 @@ export default function ProfilePage() {
       setUploadState({
         fileName: file.name,
         percent: 100,
-        statusLabel: 'Updated',
+        statusLabel: t('profile.updated'),
         isComplete: true,
       });
-      void message.success('Profile photo updated.');
+      void message.success(t('profile.photoUpdated'));
     } catch (err) {
-      const parsed = parseApiError(err, 'Failed to upload avatar.');
+      const parsed = parseApiError(err, t('profile.uploadFailed'));
       setUploadState({
         fileName: file.name,
         percent: 0,
-        statusLabel: 'Failed',
+        statusLabel: t('profile.failed'),
         isError: true,
       });
       void message.error(parsed.message);
@@ -152,7 +156,7 @@ export default function ProfilePage() {
       await deleteAsset(user.avatarAssetId).unwrap();
       await refetch();
       setUploadState(null);
-      void message.success('Profile photo removed.');
+      void message.success(t('profile.photoRemoved'));
     } catch (err) {
       void message.error(parseApiError(err).message);
     }
@@ -162,9 +166,9 @@ export default function ProfilePage() {
     <div className="space-y-lg max-w-[820px]">
       <div>
         <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-primary">
-          Account Settings
+          {t('profile.eyebrow')}
         </span>
-        <h1 className="text-[24px] font-bold text-ink mt-xxs">My Profile</h1>
+        <h1 className="text-[24px] font-bold text-ink mt-xxs">{t('profile.title')}</h1>
       </div>
 
       {/* Avatar card */}
@@ -184,10 +188,6 @@ export default function ProfilePage() {
                 {user.roles.map((role) => (
                   <StatusBadge key={role} label={role} tone="teal" />
                 ))}
-                <StatusBadge
-                  label={user.emailVerified ? 'Verified' : 'Unverified'}
-                  tone={user.emailVerified ? 'success' : 'muted'}
-                />
               </div>
             </div>
           </div>
@@ -199,7 +199,7 @@ export default function ProfilePage() {
               beforeUpload={handleAvatarUpload}
             >
               <DashboardButton variant="outline" icon={<UploadOutlined />}>
-                Change Photo
+                {t('profile.changePhoto')}
               </DashboardButton>
             </Upload>
             {user.avatarAssetId && (
@@ -209,7 +209,7 @@ export default function ProfilePage() {
                 loading={isRemovingAvatar}
                 onClick={handleRemoveAvatar}
               >
-                Remove
+                {t('common.remove')}
               </DashboardButton>
             )}
           </Space>
@@ -232,21 +232,21 @@ export default function ProfilePage() {
 
       {/* Profile edit card — PATCH /users/me sends ONLY { name } */}
       <Card className="rounded-lg shadow-card border-hairline">
-        <h2 className="text-[18px] font-semibold text-ink mb-md">Personal Information</h2>
+        <h2 className="text-[18px] font-semibold text-ink mb-md">{t('profile.personalInfo')}</h2>
         <form onSubmit={handleSaveName} className="space-y-md max-w-[460px]">
           <DashboardInput
-            label="Full Name"
+            label={t('auth.fullName')}
             value={nameValue}
             onChange={(e) => setDraftName(e.target.value)}
             error={nameError}
-            helperText="2 to 100 characters."
+            helperText={t('profile.nameHelper')}
           />
 
           <DashboardInput
-            label="Email Address"
+            label={t('auth.emailAddress')}
             value={user.email}
             disabled
-            helperText="Email address cannot be changed."
+            helperText={t('profile.emailHelper')}
           />
 
           <DashboardButton
@@ -254,16 +254,16 @@ export default function ProfilePage() {
             variant="primary"
             loading={isUpdating}
           >
-            Save Changes
+            {t('common.saveChanges')}
           </DashboardButton>
         </form>
       </Card>
 
       {/* Sessions & security card */}
       <Card className="rounded-lg shadow-card border-hairline">
-        <h2 className="text-[18px] font-semibold text-ink mb-xs">Session Management</h2>
+        <h2 className="text-[18px] font-semibold text-ink mb-xs">{t('profile.sessionManagement')}</h2>
         <p className="text-[14px] text-ink-secondary mb-md">
-          Sign out of this device or revoke all active sessions across every browser and device.
+          {t('profile.sessionDesc')}
         </p>
         <Space wrap>
           <DashboardButton
@@ -271,14 +271,14 @@ export default function ProfilePage() {
             loading={isLoggingOut}
             onClick={handleLogout}
           >
-            Log Out
+            {t('profile.logOut')}
           </DashboardButton>
           <DashboardButton
             variant="outline"
             loading={isLoggingOutAll}
             onClick={handleLogoutAll}
           >
-            Log Out From All Devices
+            {t('profile.logOutAll')}
           </DashboardButton>
         </Space>
       </Card>

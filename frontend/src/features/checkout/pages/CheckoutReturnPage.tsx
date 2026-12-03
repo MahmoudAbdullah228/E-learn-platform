@@ -13,6 +13,7 @@ import {
 } from '@/components/dashboard';
 import { PENDING_ORDER_STORAGE_KEY } from '@/features/courseDetails/pages/CourseDetailsPage';
 import { useLiveOrderDetail } from '@/features/orders/ordersApi';
+import { useTranslation } from '@/i18n';
 import { parseApiError } from '@/lib/apiError';
 import { formatEgpAmount } from '@/lib/formatters';
 
@@ -22,6 +23,7 @@ interface CheckoutReturnPageProps {
 
 export default function CheckoutReturnPage({ mode }: CheckoutReturnPageProps) {
   const dispatch = useAppDispatch();
+  const { t } = useTranslation();
   const [searchParams] = useSearchParams();
   const [orderId] = useState<string | null>(() => {
     const fromQuery = searchParams.get('orderId');
@@ -52,11 +54,11 @@ export default function CheckoutReturnPage({ mode }: CheckoutReturnPageProps) {
       <DashboardEmptyState
         title={
           mode === 'cancel'
-            ? 'You left checkout'
-            : 'No pending order found'
+            ? t('orders.youLeftCheckout')
+            : t('orders.noPendingOrder')
         }
-        description="Check your Order History to inspect any recent purchases."
-        actionLabel="View Order History"
+        description={t('orders.checkOrderHistoryDesc')}
+        actionLabel={t('orders.viewOrderHistory')}
         onAction={() => {
           window.location.assign('/app/orders');
         }}
@@ -69,7 +71,7 @@ export default function CheckoutReturnPage({ mode }: CheckoutReturnPageProps) {
   }
 
   if (!order) {
-    const parsed = parseApiError(error, 'Unable to check order status.');
+    const parsed = parseApiError(error, t('orders.unableToCheckOrder'));
     return <DashboardErrorState message={parsed.message} onRetry={() => refetch()} />;
   }
 
@@ -80,16 +82,16 @@ export default function CheckoutReturnPage({ mode }: CheckoutReturnPageProps) {
           <div className="flex items-start justify-between gap-md flex-wrap">
             <div className="space-y-xs">
               <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-primary">
-                Order Verification
+                {t('orders.orderVerification')}
               </span>
               <h1 className="text-[24px] font-bold text-ink m-0">
                 {order.status === 'paid'
-                  ? 'Payment Confirmed!'
+                  ? t('orders.paymentConfirmed')
                   : mode === 'cancel' && order.status === 'pending'
-                    ? 'You left checkout. Your order is still pending.'
+                    ? t('orders.leftCheckoutPending')
                     : order.status === 'pending'
-                      ? 'Confirming Your Payment…'
-                      : 'Order Status Updated'}
+                      ? t('orders.confirmingPayment')
+                      : t('orders.orderStatusUpdated')}
               </h1>
             </div>
             <StatusBadge label={order.status} />
@@ -97,15 +99,15 @@ export default function CheckoutReturnPage({ mode }: CheckoutReturnPageProps) {
 
           <div className="rounded-lg bg-surface-subtle border border-border p-md space-y-xs text-[14px]">
             <div className="flex justify-between gap-md">
-              <span className="text-ink-muted">Course</span>
-              <span className="font-semibold text-ink text-right">{order.courseTitle}</span>
+              <span className="text-ink-muted">{t('orders.course')}</span>
+              <span className="font-semibold text-ink text-end">{order.courseTitle}</span>
             </div>
             <div className="flex justify-between gap-md">
-              <span className="text-ink-muted">Order ID</span>
+              <span className="text-ink-muted">{t('orders.orderId')}</span>
               <span className="font-mono text-[13px] text-ink">{order.id}</span>
             </div>
             <div className="flex justify-between gap-md">
-              <span className="text-ink-muted">Amount</span>
+              <span className="text-ink-muted">{t('orders.amount')}</span>
               <span className="font-bold text-ink">{formatEgpAmount(order.amountMinor)}</span>
             </div>
           </div>
@@ -114,14 +116,14 @@ export default function CheckoutReturnPage({ mode }: CheckoutReturnPageProps) {
             <div className="space-y-md">
               <div className="flex items-center gap-xs text-[14px] text-success-strong font-medium">
                 <CheckCircleOutlined />
-                <span>Your enrollment is active and ready to start.</span>
+                <span>{t('orders.enrollmentActiveReady')}</span>
               </div>
               <Space wrap>
                 <Link to={`/app/my-courses/${order.courseId}`}>
-                  <DashboardButton variant="primary">Open Course</DashboardButton>
+                  <DashboardButton variant="primary">{t('orders.openCourse')}</DashboardButton>
                 </Link>
                 <Link to="/app/my-courses">
-                  <DashboardButton variant="secondary">Go to My Courses</DashboardButton>
+                  <DashboardButton variant="secondary">{t('nav.myCourses')}</DashboardButton>
                 </Link>
               </Space>
             </div>
@@ -131,8 +133,8 @@ export default function CheckoutReturnPage({ mode }: CheckoutReturnPageProps) {
                 <ClockCircleOutlined className="text-primary mt-1" />
                 <span>
                   {pollingPaused
-                    ? 'Confirmation is taking longer than usual. Use Refresh Status to check again.'
-                    : 'We’re checking your payment. If you’ve already paid, you can leave this page and check My Courses later.'}
+                    ? t('orders.confirmationLongerCheckout')
+                    : t('orders.checkingPaymentNote')}
                 </span>
               </div>
               <Space wrap>
@@ -142,24 +144,24 @@ export default function CheckoutReturnPage({ mode }: CheckoutReturnPageProps) {
                   loading={isFetching}
                   onClick={() => void refetch()}
                 >
-                  Refresh Status
+                  {t('orders.refreshStatus')}
                 </DashboardButton>
                 <Link to="/app/orders">
-                  <DashboardButton variant="secondary">Order History</DashboardButton>
+                  <DashboardButton variant="secondary">{t('orders.orderHistory')}</DashboardButton>
                 </Link>
               </Space>
             </div>
           ) : (
             <div className="space-y-md">
               <p className="text-[14px] text-ink-secondary m-0">
-                This order is currently marked as <strong>{order.status}</strong>. Check your Order History or return to the course catalog if you wish to try again.
+                {t('orders.orderMarkedAs', { status: t(`statuses.${order.status.toLowerCase()}`) })}
               </p>
               <Space wrap>
                 <Link to={`/app/orders/${order.id}`}>
-                  <DashboardButton variant="primary">View Order Details</DashboardButton>
+                  <DashboardButton variant="primary">{t('orders.viewOrderDetails')}</DashboardButton>
                 </Link>
                 <Link to="/courses">
-                  <DashboardButton variant="secondary">Browse Courses</DashboardButton>
+                  <DashboardButton variant="secondary">{t('public.browseCourses')}</DashboardButton>
                 </Link>
               </Space>
             </div>

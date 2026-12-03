@@ -20,12 +20,14 @@ import {
   useUpdateRevisionMetadataMutation,
 } from '@/features/instructorCourses/courseRevisionsApi';
 import type { CourseLanguage, CourseLevel } from '@/features/instructorCourses/instructorCoursesApi';
+import { useTranslation } from '@/i18n';
 import { parseApiError } from '@/lib/apiError';
 import { formatEgpPrice } from '@/lib/formatters';
 
 export default function InstructorRevisionEditorPage() {
   const { courseId = '', revisionId = '' } = useParams();
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const { message } = useDashboardNotify();
 
   const revisionQuery = useGetPublishedCourseRevisionQuery(
@@ -66,7 +68,7 @@ export default function InstructorRevisionEditorPage() {
   if (revisionQuery.isError || !rev) {
     return (
       <DashboardErrorState
-        message={parseApiError(revisionQuery.error, 'Revision not found.').message}
+        message={parseApiError(revisionQuery.error, t('instructor.revisionNotFound')).message}
         onRetry={() => revisionQuery.refetch()}
       />
     );
@@ -110,7 +112,7 @@ export default function InstructorRevisionEditorPage() {
           categoryId: resolvedCatId,
         },
       }).unwrap();
-      void message.success('Revision draft saved. Live course remains unchanged until approved.');
+      void message.success(t('instructor.revisionSavedToast'));
     } catch (err) {
       setFormError(parseApiError(err).message);
     }
@@ -124,7 +126,7 @@ export default function InstructorRevisionEditorPage() {
         revisionId,
         expectedRevision: rev.revision,
       }).unwrap();
-      void message.success('Revision submitted for admin review.');
+      void message.success(t('instructor.revisionSubmittedToast'));
     } catch (err) {
       setFormError(parseApiError(err).message);
     }
@@ -138,7 +140,7 @@ export default function InstructorRevisionEditorPage() {
         revisionId,
         expectedRevision: rev.revision,
       }).unwrap();
-      void message.success('Revision reopened for editing.');
+      void message.success(t('instructor.revisionReopenedToast'));
     } catch (err) {
       setFormError(parseApiError(err).message);
     }
@@ -152,7 +154,7 @@ export default function InstructorRevisionEditorPage() {
         revisionId,
         expectedRevision: rev.revision,
       }).unwrap();
-      void message.success('Revision discarded.');
+      void message.success(t('instructor.revisionDiscardedToast'));
       navigate(`/instructor/courses/${courseId}/edit`);
     } catch (err) {
       setFormError(parseApiError(err).message);
@@ -165,21 +167,21 @@ export default function InstructorRevisionEditorPage() {
         to={`/instructor/courses/${courseId}/edit`}
         className="inline-flex items-center gap-xs text-[13px] font-semibold text-primary hover:text-primary-light"
       >
-        <ArrowLeftOutlined />
-        <span>Back to Course</span>
+        <ArrowLeftOutlined className="rtl:rotate-180" />
+        <span>{t('instructor.backToCourse')}</span>
       </Link>
 
       <div className="flex flex-wrap items-center justify-between gap-md">
         <div>
           <div className="flex items-center gap-xs flex-wrap">
-            <StatusBadge label={`Revision #${rev.number}`} tone="teal" />
+            <StatusBadge label={t('instructor.revisionNumber', { number: rev.number })} tone="teal" />
             <StatusBadge label={rev.status.replace('_', ' ')} />
           </div>
           <h1 className="text-[24px] font-bold text-ink mt-xs mb-0">
-            Edit Published Course (Isolated Revision)
+            {t('instructor.editPublishedRevisionTitle')}
           </h1>
           <p className="text-[13px] text-ink-secondary mt-xxs mb-0">
-            Your live published course stays available to enrolled students while this revision is edited and reviewed.
+            {t('instructor.editPublishedRevisionDesc')}
           </p>
         </div>
 
@@ -192,14 +194,14 @@ export default function InstructorRevisionEditorPage() {
                 loading={isSubmitting}
                 onClick={handleSubmitForReview}
               >
-                Submit Revision for Review
+                {t('instructor.submitRevisionReview')}
               </DashboardButton>
               <DashboardButton
                 variant="secondary"
                 loading={isDiscarding}
                 onClick={handleDiscard}
               >
-                Discard Revision
+                {t('instructor.discardRevision')}
               </DashboardButton>
             </>
           )}
@@ -209,7 +211,7 @@ export default function InstructorRevisionEditorPage() {
               loading={isReopening}
               onClick={handleReopen}
             >
-              Reopen Revision
+              {t('instructor.reopenRevision')}
             </DashboardButton>
           )}
         </Space>
@@ -219,7 +221,7 @@ export default function InstructorRevisionEditorPage() {
         <Alert
           type="error"
           showIcon
-          title="Revision Rejected"
+          title={t('instructor.revisionRejected')}
           description={rev.rejectionReason}
         />
       )}
@@ -229,7 +231,7 @@ export default function InstructorRevisionEditorPage() {
       <Card className="rounded-xxl shadow-card border-hairline" styles={{ body: { padding: 24 } }}>
         <form onSubmit={handleSaveMetadata} className="space-y-md">
           <DashboardInput
-            label="Title"
+            label={t('instructor.colTitle')}
             value={resolvedTitle}
             disabled={!isEditable}
             onChange={(e) => setTitle(e.target.value)}
@@ -238,7 +240,7 @@ export default function InstructorRevisionEditorPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-md">
             <div className="space-y-xxs">
               <label className="block text-[14px] font-semibold text-ink">
-                Category
+                {t('instructor.colCategory')}
               </label>
               <Select
                 className="w-full"
@@ -251,7 +253,7 @@ export default function InstructorRevisionEditorPage() {
 
             <div className="space-y-xxs">
               <label className="block text-[14px] font-semibold text-ink">
-                Price (EGP)
+                {t('instructor.priceEgp')}
               </label>
               <InputNumber
                 className="w-full"
@@ -260,17 +262,17 @@ export default function InstructorRevisionEditorPage() {
                 value={resolvedPriceEgp}
                 disabled={!isEditable}
                 onChange={(val) => setPriceEgp(typeof val === 'number' ? val : 0)}
-                addonAfter="EGP"
+                addonAfter={t('common.egp')}
               />
               <p className="text-[12px] text-ink-muted m-0">
-                Preview: {formatEgpPrice(Math.max(0, Math.trunc(resolvedPriceEgp)) * 100)}
+                {t('common.preview')}: {formatEgpPrice(Math.max(0, Math.trunc(resolvedPriceEgp)) * 100)}
               </p>
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-md">
             <div className="space-y-xxs">
-              <label className="block text-[14px] font-semibold text-ink">Level</label>
+              <label className="block text-[14px] font-semibold text-ink">{t('instructor.levelLabel')}</label>
               <Select
                 className="w-full"
                 allowClear
@@ -278,15 +280,15 @@ export default function InstructorRevisionEditorPage() {
                 disabled={!isEditable}
                 onChange={(val) => setLevel(val ?? null)}
                 options={[
-                  { label: 'Beginner', value: 'beginner' },
-                  { label: 'Intermediate', value: 'intermediate' },
-                  { label: 'Advanced', value: 'advanced' },
-                  { label: 'All Levels', value: 'all_levels' },
+                  { label: t('public.beginner'), value: 'beginner' },
+                  { label: t('public.intermediate'), value: 'intermediate' },
+                  { label: t('public.advanced'), value: 'advanced' },
+                  { label: t('public.allLevels'), value: 'all_levels' },
                 ]}
               />
             </div>
             <div className="space-y-xxs">
-              <label className="block text-[14px] font-semibold text-ink">Language</label>
+              <label className="block text-[14px] font-semibold text-ink">{t('instructor.languageLabel')}</label>
               <Select
                 className="w-full"
                 allowClear
@@ -294,15 +296,15 @@ export default function InstructorRevisionEditorPage() {
                 disabled={!isEditable}
                 onChange={(val) => setLanguage(val ?? null)}
                 options={[
-                  { label: 'Arabic (ar)', value: 'ar' },
-                  { label: 'English (en)', value: 'en' },
+                  { label: t('instructor.arabicOption'), value: 'ar' },
+                  { label: t('instructor.englishOption'), value: 'en' },
                 ]}
               />
             </div>
           </div>
 
           <DashboardInput
-            label="Short Description"
+            label={t('instructor.shortDescription')}
             value={resolvedShort}
             disabled={!isEditable}
             onChange={(e) => setShortDescription(e.target.value)}
@@ -310,7 +312,7 @@ export default function InstructorRevisionEditorPage() {
 
           <div className="space-y-xxs">
             <label className="block text-[14px] font-semibold text-ink">
-              Full Description
+              {t('instructor.fullDescription')}
             </label>
             <Input.TextArea
               rows={5}
@@ -326,7 +328,7 @@ export default function InstructorRevisionEditorPage() {
               variant="primary-lg"
               loading={isUpdating}
             >
-              Save Revision Changes
+              {t('instructor.saveRevisionChanges')}
             </DashboardButton>
           )}
         </form>
@@ -334,7 +336,7 @@ export default function InstructorRevisionEditorPage() {
 
       <Card className="rounded-lg shadow-card border-hairline">
         <h2 className="text-[16px] font-semibold text-ink mb-xs">
-          Revision Curriculum Snapshot ({sections.length} sections)
+          {t('instructor.revisionCurriculumSnapshot', { count: sections.length })}
         </h2>
         <ul className="space-y-xxs pl-0 list-none m-0 text-[13px] text-ink-secondary">
           {sections.map((sec, idx) => (

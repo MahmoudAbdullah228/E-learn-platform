@@ -10,11 +10,13 @@ import {
 } from '@/components/dashboard';
 import { authApi } from '@/features/auth/authApi';
 import { useGetMyInstructorApplicationQuery } from '@/features/instructorApplication/instructorApplicationApi';
+import { useTranslation } from '@/i18n';
 import { parseApiError } from '@/lib/apiError';
 
 export default function ApplicationStatusPage() {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
+  const { t } = useTranslation();
 
   const { data, isLoading, isError, error, refetch } =
     useGetMyInstructorApplicationQuery(undefined, {
@@ -39,9 +41,9 @@ export default function ApplicationStatusPage() {
   if (!application) {
     return (
       <DashboardEmptyState
-        title="No instructor application yet"
-        description="Apply to become an instructor to start creating and selling courses on Pathly."
-        actionLabel="Apply Now"
+        title={t('instructor.noApplicationTitle')}
+        description={t('instructor.noApplicationDesc')}
+        actionLabel={t('instructor.applyNow')}
         onAction={() => navigate('/instructor/apply')}
       />
     );
@@ -58,10 +60,10 @@ export default function ApplicationStatusPage() {
     <div className="max-w-[780px] space-y-lg">
       <div>
         <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-primary">
-          Instructor Onboarding
+          {t('instructor.onboardingEyebrow')}
         </span>
         <h1 className="text-[24px] font-bold text-ink mt-xxs">
-          Application Status
+          {t('instructor.applicationStatusTitle')}
         </h1>
       </div>
 
@@ -70,7 +72,7 @@ export default function ApplicationStatusPage() {
           <div className="flex flex-wrap items-center justify-between gap-md">
             <div>
               <p className="text-[12px] text-ink-muted m-0">
-                Submitted {new Date(application.createdAt).toLocaleDateString()}
+                {t('instructor.submittedDate', { date: new Date(application.createdAt).toLocaleDateString() })}
               </p>
               <h2 className="text-[18px] font-semibold text-ink mt-xxs mb-0">
                 {application.expertise}
@@ -85,19 +87,19 @@ export default function ApplicationStatusPage() {
 
           {application.status === 'pending' && (
             <div className="rounded-md bg-primary-wash border border-primary-soft p-md text-[14px] text-ink">
-              Your application is currently under review by an administrator.
+              {t('instructor.applicationUnderReview')}
             </div>
           )}
 
           {application.status === 'rejected' && (
             <div className="space-y-md">
               <div className="rounded-md bg-error-bg border border-error/30 p-md text-[14px] text-error">
-                <strong>Rejection reason:</strong>{' '}
-                {application.rejectionReason ?? 'No reason provided.'}
+                <strong>{t('instructor.rejectionReasonPrefix')}</strong>{' '}
+                {application.rejectionReason ?? t('instructor.noReasonProvided')}
               </div>
               <Link to="/instructor/apply">
                 <DashboardButton variant="primary">
-                  Submit a New Application
+                  {t('instructor.submitNewApplication')}
                 </DashboardButton>
               </Link>
             </div>
@@ -106,7 +108,7 @@ export default function ApplicationStatusPage() {
           {application.status === 'approved' && (
             <Space wrap>
               <DashboardButton variant="primary" onClick={handleEnterStudio}>
-                Go to Instructor Studio
+                {t('public.goToStudio')}
               </DashboardButton>
             </Space>
           )}

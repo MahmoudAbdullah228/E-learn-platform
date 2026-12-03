@@ -19,10 +19,12 @@ import {
 } from '@/features/adminUsers/adminUsersApi';
 import { AdminAccessDialog } from '@/features/adminUsers/components/AdminAccessDialog';
 import { parseApiError } from '@/lib/apiError';
+import { useTranslation } from '@/i18n';
 import type { AccountStatus, UserRole } from '@/types/api';
 
 export default function AdminUsersPage() {
   const { message } = useDashboardNotify();
+  const { t } = useTranslation();
   const [searchDraft, setSearchDraft] = useState('');
   const [appliedQ, setAppliedQ] = useState('');
   const [roleFilter, setRoleFilter] = useState<UserRole | 'all'>('all');
@@ -74,7 +76,7 @@ export default function AdminUsersPage() {
 
     const trimmedReason = reason.trim();
     if (trimmedReason.length < 10 || trimmedReason.length > 500) {
-      setModalError('Audit reason must be 10 to 500 characters.');
+      setModalError(t('admin.auditReasonLengthError'));
       return;
     }
 
@@ -93,8 +95,8 @@ export default function AdminUsersPage() {
       setReason('');
       void message.success(
         nextStatus === 'suspended'
-          ? 'User suspended and active sessions revoked.'
-          : 'User account reactivated.',
+          ? t('admin.userSuspendedToast')
+          : t('admin.userReactivatedToast'),
       );
     } catch (err) {
       const parsed = parseApiError(err);
@@ -108,7 +110,7 @@ export default function AdminUsersPage() {
 
   const columns: ColumnsType<AdminUserDto> = [
     {
-      title: 'User',
+      title: t('admin.colUser'),
       key: 'user',
       render: (_v, r) => (
         <div>
@@ -118,7 +120,7 @@ export default function AdminUsersPage() {
       ),
     },
     {
-      title: 'Roles',
+      title: t('admin.colRoles'),
       dataIndex: 'roles',
       key: 'roles',
       render: (roles: UserRole[]) => (
@@ -130,29 +132,33 @@ export default function AdminUsersPage() {
       ),
     },
     {
-      title: 'Status',
+      title: t('orders.status'),
       dataIndex: 'status',
       key: 'status',
       render: (status: AccountStatus) => <StatusBadge label={status} />,
     },
     {
-      title: 'Instructor Status',
+      title: t('admin.colInstructorStatus'),
       dataIndex: 'instructorStatus',
       key: 'instructorStatus',
       render: (val: string) => <StatusBadge label={val} />,
     },
     {
-      title: 'Account Actions',
+      title: t('admin.colAccountActions'),
       key: 'action',
       render: (_v, r) => r.adminAccessProtected && r.status === 'active' ? (
-        <span className="text-[13px] text-ink-muted">Protected account</span>
+        <span className="text-[13px] text-ink-muted">
+          {t('admin.protectedAccount')}
+        </span>
       ) : (
         <DashboardButton variant="link-action" onClick={() => {
           setSelectedUser(r);
           setReason('');
           setModalError(null);
         }}>
-          {r.status === 'active' ? 'Suspend / Revoke Sessions' : 'Reactivate'}
+          {r.status === 'active'
+            ? t('admin.suspendRevoke')
+            : t('admin.reactivate')}
         </DashboardButton>
       ),
     },
@@ -160,18 +166,20 @@ export default function AdminUsersPage() {
 
   if (canManageAdmins) {
     columns.push({
-      title: 'Admin Access',
+      title: t('admin.colAdminAccess'),
       key: 'adminAccess',
       render: (_v, user) => {
         if (user.adminAccessProtected) return <StatusBadge label="Admin manager" tone="teal" />;
         const isAdmin = user.roles.includes('admin');
         if (!isAdmin && (user.status !== 'active' || !user.emailVerified)) {
           return <span className="text-[13px] text-ink-muted">
-            {user.status !== 'active' ? 'Reactivate account to grant access' : 'Email verification required'}
+            {user.status !== 'active'
+              ? t('admin.reactivateToGrant')
+              : t('admin.emailVerificationRequired')}
           </span>;
         }
         return <DashboardButton variant="link-action" onClick={() => setAdminAccessUser(user)}>
-          {isAdmin ? 'Revoke Admin Access' : 'Grant Admin Access'}
+          {isAdmin ? t('admin.revokeAdminAccess') : t('admin.grantAdminAccess')}
         </DashboardButton>;
       },
     });
@@ -181,17 +189,23 @@ export default function AdminUsersPage() {
     <div className="space-y-xl">
       <div>
         <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-primary">
-          Security &amp; Accounts
+          {t('admin.securityAccountsEyebrow')}
         </span>
-        <h1 className="text-[24px] font-bold text-ink mt-xxs">User Management</h1>
+        <h1 className="text-[24px] font-bold text-ink mt-xxs">
+          {t('admin.userManagementTitle')}
+        </h1>
       </div>
 
       {canManageAdmins !== true && (
-        <Alert type="info" showIcon title="Admin access management unavailable"
+        <Alert type="info" showIcon title={t('admin.adminAccessUnavailableTitle')}
           description={canManageAdmins === undefined
-            ? 'The connected API did not report admin management permissions.'
-            : 'Use an account configured as an admin manager to grant or revoke admin access.'}
-          action={<DashboardButton variant="link-action" onClick={() => void refetch()}>Check access again</DashboardButton>}
+            ? t('admin.adminAccessNotReported')
+            : t('admin.adminAccessUseManager')}
+          action={
+            <DashboardButton variant="link-action" onClick={() => void refetch()}>
+              {t('admin.checkAccessAgain')}
+            </DashboardButton>
+          }
         />
       )}
 
@@ -202,20 +216,20 @@ export default function AdminUsersPage() {
         locale={{
           emptyText: (
             <DashboardEmptyState
-              title="No matching users"
-              description="Try adjusting your search query or filters."
+              title={t('admin.noMatchingUsers')}
+              description={t('admin.adjustSearchOrFilters')}
             />
           ),
         }}
         toolbarLeft={
           <form onSubmit={handleApplySearch} className="flex gap-xs max-w-[360px]">
             <DashboardSearchField
-              placeholder="Search name or email prefix..."
+              placeholder={t('admin.searchNameEmailPlaceholder')}
               value={searchDraft}
               onChange={(e) => setSearchDraft(e.target.value)}
             />
             <DashboardButton htmlType="submit" variant="primary">
-              Search
+              {t('common.search')}
             </DashboardButton>
           </form>
         }
@@ -229,10 +243,10 @@ export default function AdminUsersPage() {
               }}
               style={{ width: 140 }}
               options={[
-                { label: 'All Roles', value: 'all' },
-                { label: 'Student', value: 'student' },
-                { label: 'Instructor', value: 'instructor' },
-                { label: 'Admin', value: 'admin' },
+                { label: t('common.allRoles'), value: 'all' },
+                { label: t('statuses.student'), value: 'student' },
+                { label: t('statuses.instructor'), value: 'instructor' },
+                { label: t('statuses.admin'), value: 'admin' },
               ]}
             />
             <Select
@@ -243,9 +257,9 @@ export default function AdminUsersPage() {
               }}
               style={{ width: 140 }}
               options={[
-                { label: 'All Statuses', value: 'all' },
-                { label: 'Active', value: 'active' },
-                { label: 'Suspended', value: 'suspended' },
+                { label: t('common.allStatuses'), value: 'all' },
+                { label: t('statuses.active'), value: 'active' },
+                { label: t('statuses.suspended'), value: 'suspended' },
               ]}
             />
           </Space>
@@ -259,7 +273,7 @@ export default function AdminUsersPage() {
             variant="secondary"
             onClick={() => setCursor(undefined)}
           >
-            Back to First Page
+            {t('admin.backToFirstPage')}
           </DashboardButton>
         )}
         {pagination?.hasMore && pagination.nextCursor && (
@@ -267,7 +281,7 @@ export default function AdminUsersPage() {
             variant="primary"
             onClick={() => setCursor(pagination.nextCursor ?? undefined)}
           >
-            Next Page
+            {t('common.nextPage')}
           </DashboardButton>
         )}
       </div>
@@ -280,8 +294,8 @@ export default function AdminUsersPage() {
         onCancel={() => setSelectedUser(null)}
         title={
           selectedUser?.status === 'active'
-            ? 'Suspend User & Revoke Sessions'
-            : 'Reactivate User Account'
+            ? t('admin.suspendModalTitle')
+            : t('admin.reactivateModalTitle')
         }
       >
         {selectedUser && (
@@ -290,19 +304,25 @@ export default function AdminUsersPage() {
 
             <p className="text-[14px] text-ink-secondary m-0">
               {selectedUser.status === 'active'
-                ? `Suspending ${selectedUser.name} (${selectedUser.email}) immediately blocks login and revokes all active refresh sessions.`
-                : `Reactivating ${selectedUser.name} (${selectedUser.email}) restores account access.`}
+                ? t('admin.suspendModalDesc', {
+                    name: selectedUser.name,
+                    email: selectedUser.email,
+                  })
+                : t('admin.reactivateModalDesc', {
+                    name: selectedUser.name,
+                    email: selectedUser.email,
+                  })}
             </p>
 
             <div className="space-y-xxs">
               <label className="block text-[13px] font-semibold text-ink">
-                Audit Reason (10–500 characters)
+                {t('admin.auditReasonLabel')}
               </label>
               <Input.TextArea
                 rows={3}
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
-                placeholder="Provide a clear reason for this administrative action..."
+                placeholder={t('admin.auditReasonPlaceholder')}
               />
             </div>
 
@@ -311,7 +331,7 @@ export default function AdminUsersPage() {
                 variant="secondary"
                 onClick={() => setSelectedUser(null)}
               >
-                Cancel
+                {t('common.cancel')}
               </DashboardButton>
               <DashboardButton
                 variant="primary"
@@ -319,8 +339,8 @@ export default function AdminUsersPage() {
                 onClick={handleToggleUserStatus}
               >
                 {selectedUser.status === 'active'
-                  ? 'Confirm Suspend & Revoke'
-                  : 'Confirm Reactivate'}
+                  ? t('admin.confirmSuspend')
+                  : t('admin.confirmReactivate')}
               </DashboardButton>
             </div>
           </div>

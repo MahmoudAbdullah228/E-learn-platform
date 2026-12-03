@@ -1,6 +1,7 @@
 import { Play } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { PublicButton } from '@/components/public/Button';
+import { useTranslation } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { formatEgpPrice } from '@/lib/formatters';
 
@@ -33,10 +34,13 @@ export function PurchaseCard({
   ctaDisabled = false,
   onPreviewClick,
   hasPreview = false,
-  termsText = 'Access on desktop and mobile.',
+  termsText,
   footerExtra,
   className,
 }: PurchaseCardProps) {
+  const { t } = useTranslation();
+  const resolvedTermsText = termsText === undefined ? t('public.accessDesktopMobile') : termsText;
+
   return (
     <aside
       className={cn(
@@ -56,19 +60,19 @@ export function PurchaseCard({
           <button
             type="button"
             onClick={onPreviewClick}
-            aria-label="Play preview lesson"
+            aria-label={t('public.playPreviewAria')}
             className="absolute inset-0 flex flex-col items-center justify-center gap-xs bg-black/25 hover:bg-black/35 transition-colors cursor-pointer"
           >
             <span className="h-14 w-14 rounded-full bg-primary-tint text-primary flex items-center justify-center shadow-raised">
               <Play className="h-6 w-6 fill-current ml-0.5" />
             </span>
             <span className="text-[12px] font-semibold text-on-primary">
-              Preview this course
+              {t('public.previewThisCourse')}
             </span>
           </button>
         ) : (
           !coverUrl && (
-            <span className="text-[13px] text-on-primary/70">Course Preview</span>
+            <span className="text-[13px] text-on-primary/70">{t('public.coursePreview')}</span>
           )
         )}
       </div>
@@ -90,9 +94,9 @@ export function PurchaseCard({
           {ctaLabel}
         </PublicButton>
 
-        {termsText && (
+        {resolvedTermsText && (
           <p className="text-[12px] leading-[1.4] text-ink-muted text-center">
-            {termsText}
+            {resolvedTermsText}
           </p>
         )}
 

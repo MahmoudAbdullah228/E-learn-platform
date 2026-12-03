@@ -19,11 +19,13 @@ import { useListMyCoursesQuery } from '@/features/library/libraryApi';
 import { EstimatedFinish } from '@/features/learningStreak/EstimatedFinish';
 import { LearningStreakCard } from '@/features/learningStreak/LearningStreakCard';
 import { useLearningStreak } from '@/features/learningStreak/learningStreakApi';
+import { useTranslation } from '@/i18n';
 import { parseApiError } from '@/lib/apiError';
 import { formatEgpPrice } from '@/lib/formatters';
 
 export default function StudentDashboardPage() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const user = useAppSelector((state) => state.auth.user);
   const streakQuery = useLearningStreak();
   const streak = streakQuery.data?.data?.streak;
@@ -82,35 +84,40 @@ export default function StudentDashboardPage() {
     <div className="space-y-xl">
       <div>
         <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-primary">
-          Student Workspace
+          {t('student.workspaceEyebrow')}
         </span>
         <h1 className="text-[24px] font-bold text-ink mt-xxs">
-          Welcome back{user?.name ? `, ${user.name}` : ''}!
+          {user?.name
+            ? t('student.welcomeBackNamed', { name: user.name })
+            : t('student.welcomeBack')}
         </h1>
       </div>
 
       {/* 4 Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-md">
         <MetricCard
-          label="Enrolled Courses"
+          label={t('student.enrolledCourses')}
           value={availableEntries.length}
           icon={<BookOutlined />}
           iconTone="teal"
+          to="/app/my-courses?tab=all"
         />
         <MetricCard
-          label="In Progress"
+          label={t('student.inProgress')}
           value={inProgressEntries.length}
           icon={<ClockCircleOutlined />}
           iconTone="blue"
+          to="/app/my-courses?tab=in_progress"
         />
         <MetricCard
-          label="Completed"
+          label={t('student.completed')}
           value={completedCount}
           icon={<CheckCircleOutlined />}
           iconTone="green"
+          to="/app/my-courses?tab=completed"
         />
         <MetricCard
-          label="Overall Progress"
+          label={t('student.overallProgress')}
           value={`${averageProgress}%`}
           progressPercent={averageProgress}
         />
@@ -118,8 +125,8 @@ export default function StudentDashboardPage() {
 
       {streak ? <LearningStreakCard streak={streak} /> : streakQuery.isError ? (
         <DashboardErrorState
-          title="Learning streak is unavailable"
-          message="Your streak and daily goal couldn’t be loaded."
+          title={t('student.streakUnavailableTitle')}
+          message={t('student.streakUnavailableDesc')}
           onRetry={() => void streakQuery.refetch()}
         />
       ) : <DashboardSkeleton rows={2} />}
@@ -127,20 +134,20 @@ export default function StudentDashboardPage() {
       {/* Continue Learning */}
       <section className="space-y-md">
         <div className="flex items-center justify-between gap-md">
-          <h2 className="text-[20px] font-bold text-ink m-0">Continue Learning</h2>
+          <h2 className="text-[20px] font-bold text-ink m-0">{t('student.continueLearningHeading')}</h2>
           <Link
             to="/app/my-courses"
             className="text-[14px] font-semibold text-primary hover:text-primary-light"
           >
-            View All →
+            {t('common.viewAll')}
           </Link>
         </div>
 
         {inProgressEntries.length === 0 ? (
           <DashboardEmptyState
-            title="No courses in progress"
-            description="Explore the catalog to enroll in your next course."
-            actionLabel="Explore Courses"
+            title={t('student.noCoursesInProgressTitle')}
+            description={t('student.noCoursesInProgressDesc')}
+            actionLabel={t('nav.exploreCourses')}
             onAction={() => navigate('/courses')}
           />
         ) : (
@@ -154,7 +161,7 @@ export default function StudentDashboardPage() {
                 <LearningCourseRow
                   key={entry.enrollment.id}
                   title={course.title}
-                  instructorName={course.instructorName ?? 'Pathly Instructor'}
+                  instructorName={course.instructorName ?? t('common.pathlyInstructor')}
                   coverUrl={course.coverUrl}
                   progressPercent={entry.progress?.percentage ?? 0}
                   completedLessons={entry.progress?.completedLessons ?? 0}
@@ -172,12 +179,12 @@ export default function StudentDashboardPage() {
       {recommendedCourses.length > 0 && (
         <section className="space-y-md">
           <div className="flex items-center justify-between gap-md">
-            <h2 className="text-[20px] font-bold text-ink m-0">Recommended for You</h2>
+            <h2 className="text-[20px] font-bold text-ink m-0">{t('student.recommendedForYou')}</h2>
             <Link
               to="/courses"
               className="text-[14px] font-semibold text-primary hover:text-primary-light"
             >
-              Browse Catalog →
+              {t('public.browseCatalog')}
             </Link>
           </div>
 
@@ -205,7 +212,7 @@ export default function StudentDashboardPage() {
                       {course.title}
                     </h3>
                     <p className="text-[12px] text-ink-muted mt-xxs mb-0">
-                      By {course.instructor?.name ?? 'Pathly Instructor'}
+                      {t('common.byInstructor', { name: course.instructor?.name ?? t('common.pathlyInstructor') })}
                     </p>
                   </div>
                   <div className="flex items-center justify-between gap-xs pt-xs border-t border-hairline">
@@ -214,7 +221,7 @@ export default function StudentDashboardPage() {
                     </span>
                     <Link to={`/courses/${course.slug}`}>
                       <DashboardButton variant="outline" size="small">
-                        View Details
+                        {t('student.viewDetails')}
                       </DashboardButton>
                     </Link>
                   </div>

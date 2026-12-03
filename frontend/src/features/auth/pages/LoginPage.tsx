@@ -14,6 +14,7 @@ import {
   useLoginMutation,
   useResendVerificationMutation,
 } from '@/features/auth/authApi';
+import { useTranslation } from '@/i18n';
 import { parseApiError } from '@/lib/apiError';
 import { applyValidationDetails, sanitizeRedirectPath } from '@/lib/formErrors';
 import { useCooldown } from '@/lib/useCooldown';
@@ -27,6 +28,7 @@ export function LoginPage() {
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const { showToast } = usePublicToast();
+  const { t } = useTranslation();
   const [login, { isLoading }] = useLoginMutation();
   const [resendVerification, { isLoading: isResending }] =
     useResendVerificationMutation();
@@ -75,7 +77,7 @@ export function LoginPage() {
   const handleResend = async (email: string) => {
     try {
       await resendVerification({ email }).unwrap();
-      showToast('If an eligible account exists, a verification email has been queued.', 'success');
+      showToast(t('auth.verificationQueuedToast'), 'success');
     } catch (err) {
       const parsed = parseApiError(err);
       if (parsed.status === 429) {
@@ -107,17 +109,17 @@ export function LoginPage() {
 
       if (parsed.code === 'EMAIL_NOT_VERIFIED') {
         setUnverifiedEmail(values.email);
-        setFormError('Your email is not verified yet. Please verify your email before logging in.');
+        setFormError(t('auth.emailNotVerifiedError'));
         return;
       }
 
       if (parsed.code === 'ACCOUNT_SUSPENDED') {
-        setFormError('Your account has been suspended. Please contact Pathly support.');
+        setFormError(t('auth.accountSuspendedError'));
         return;
       }
 
       if (parsed.code === 'INVALID_CREDENTIALS') {
-        setFormError('Invalid email or password.');
+        setFormError(t('auth.invalidCredentialsError'));
         return;
       }
 
@@ -125,9 +127,7 @@ export function LoginPage() {
         parsed.code === 'REQUEST_ORIGIN_DENIED' ||
         parsed.code === 'CORS_ORIGIN_DENIED'
       ) {
-        setFormError(
-          'This frontend origin is not allowed by the API. Check CORS_ORIGINS configuration.',
-        );
+        setFormError(t('auth.corsOriginError'));
         return;
       }
 
@@ -145,20 +145,20 @@ export function LoginPage() {
 
   return (
     <AuthShell
-      panelHeadline="Welcome back to Pathly"
-      panelSubtitle="Pick up right where you left off and keep building momentum."
-      quote="“Small consistent sessions every day turn ambitious skills into second nature.”"
+      panelHeadline={t('auth.loginPanelHeadline')}
+      panelSubtitle={t('auth.loginPanelSubtitle')}
+      quote={t('auth.loginQuote')}
     >
       <div className="space-y-lg">
         <div className="space-y-xxs">
-          <h1 className="text-[32px] font-bold leading-[1.25] text-ink">Log In</h1>
+          <h1 className="text-[32px] font-bold leading-[1.25] text-ink">{t('auth.loginTitle')}</h1>
           <p className="text-[14px] text-ink-secondary">
-            New to Pathly?{' '}
+            {t('auth.newToPathly')}{' '}
             <Link
               to="/register"
               className="font-semibold text-primary hover:text-primary-light"
             >
-              Create an account
+              {t('auth.createAccountLink')}
             </Link>
           </p>
         </div>
@@ -185,8 +185,8 @@ export function LoginPage() {
                 onClick={() => handleResend(unverifiedEmail)}
               >
                 {isCoolingDown
-                  ? `Resend available in ${secondsLeft}s`
-                  : 'Resend verification email'}
+                  ? t('auth.resendAvailableIn', { seconds: secondsLeft })
+                  : t('auth.resendVerificationEmail')}
               </PublicButton>
             )}
           </div>
@@ -198,9 +198,9 @@ export function LoginPage() {
         {usePassword && (
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-md" noValidate>
             <PublicInput
-              label="Email Address"
+              label={t('auth.emailAddress')}
               type="email"
-              placeholder="you@example.com"
+              placeholder={t('auth.emailPlaceholder')}
               autoComplete="email"
               error={errors.email?.message}
               {...register('email')}
@@ -208,9 +208,9 @@ export function LoginPage() {
 
             <div className="space-y-xs">
               <PublicInput
-                label="Password"
+                label={t('auth.password')}
                 type="password"
-                placeholder="Enter your password"
+                placeholder={t('auth.passwordPlaceholder')}
                 autoComplete="current-password"
                 error={errors.password?.message}
                 {...register('password')}
@@ -220,7 +220,7 @@ export function LoginPage() {
                   to="/forgot-password"
                   className="text-[13px] font-semibold text-primary hover:text-primary-light"
                 >
-                  Forgot password?
+                  {t('auth.forgotPassword')}
                 </Link>
               </div>
             </div>
@@ -232,10 +232,10 @@ export function LoginPage() {
               loading={isLoading}
               disabled={isCoolingDown}
             >
-              {isCoolingDown ? `Please wait ${secondsLeft}s` : 'Log In'}
+              {isCoolingDown ? t('common.pleaseWait', { seconds: secondsLeft }) : t('nav.logIn')}
             </PublicButton>
             <PublicButton variant="link-action" disabled={isLoading} onClick={switchToCode}>
-              Use an email code instead
+              {t('auth.useCodeInstead')}
             </PublicButton>
           </form>
         )}

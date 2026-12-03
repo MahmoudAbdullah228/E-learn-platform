@@ -15,6 +15,7 @@ import {
 } from '@/features/catalog/catalogApi';
 import type { InstructorLinkDto } from '@/features/instructorApplication/instructorApplicationApi';
 import { useUpdateInstructorProfileMutation } from '@/features/instructorCourses/instructorCoursesApi';
+import { useTranslation } from '@/i18n';
 import { parseApiError } from '@/lib/apiError';
 import { instructorApplicationSchema } from '@/lib/validation';
 
@@ -24,6 +25,7 @@ function InstructorProfileForm({
   profile: PublicInstructorProfile | null;
 }) {
   const { message } = useDashboardNotify();
+  const { t } = useTranslation();
   const [updateProfile, { isLoading }] = useUpdateInstructorProfileMutation();
 
   const [expertise, setExpertise] = useState(profile?.expertise ?? '');
@@ -60,7 +62,7 @@ function InstructorProfileForm({
 
     try {
       await updateProfile(parsed.data).unwrap();
-      void message.success('Public instructor profile updated.');
+      void message.success(t('instructor.publicProfileUpdated'));
     } catch (err) {
       const apiErr = parseApiError(err);
       setFormError(apiErr.message);
@@ -80,14 +82,14 @@ function InstructorProfileForm({
 
       <form onSubmit={handleSave} className="space-y-lg">
         <DashboardInput
-          label="Expertise"
+          label={t('instructor.expertise')}
           value={expertise}
           onChange={(e) => setExpertise(e.target.value)}
           error={fieldErrors.expertise}
         />
 
         <div className="space-y-xxs">
-          <label className="block text-[14px] font-semibold text-ink">Bio</label>
+          <label className="block text-[14px] font-semibold text-ink">{t('instructor.bio')}</label>
           <Input.TextArea
             rows={5}
             value={bio}
@@ -102,7 +104,7 @@ function InstructorProfileForm({
         <div className="space-y-sm">
           <div className="flex items-center justify-between">
             <span className="text-[14px] font-semibold text-ink">
-              Links ({links.length}/5)
+              {t('instructor.linksCount', { count: links.length })}
             </span>
             <DashboardButton
               variant="outline"
@@ -113,7 +115,7 @@ function InstructorProfileForm({
                 setLinks((prev) => [...prev, { label: '', url: '' }])
               }
             >
-              Add Link
+              {t('instructor.addLink')}
             </DashboardButton>
           </div>
           {links.map((link, index) => (
@@ -123,7 +125,7 @@ function InstructorProfileForm({
             >
               <div className="sm:col-span-4">
                 <Input
-                  placeholder="Label"
+                  placeholder={t('instructor.labelPlaceholder')}
                   value={link.label}
                   onChange={(e) =>
                     setLinks((prev) =>
@@ -162,7 +164,7 @@ function InstructorProfileForm({
         </div>
 
         <DashboardButton htmlType="submit" variant="primary-lg" loading={isLoading}>
-          Save Instructor Profile
+          {t('instructor.saveInstructorProfile')}
         </DashboardButton>
       </form>
     </Card>
@@ -170,6 +172,7 @@ function InstructorProfileForm({
 }
 
 export default function InstructorProfilePage() {
+  const { t } = useTranslation();
   const user = useAppSelector((state) => state.auth.user);
 
   const { data, isLoading, isError, error, refetch } =
@@ -185,7 +188,7 @@ export default function InstructorProfilePage() {
   if (isError && parsedError?.status !== 404) {
     return (
       <DashboardErrorState
-        message={parsedError?.message ?? 'Unable to load instructor profile.'}
+        message={parsedError?.message ?? t('instructor.unableToLoadProfile')}
         onRetry={() => refetch()}
       />
     );
@@ -197,13 +200,13 @@ export default function InstructorProfilePage() {
     <div className="max-w-[780px] space-y-lg">
       <div>
         <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-primary">
-          Public Presence
+          {t('instructor.publicPresenceEyebrow')}
         </span>
         <h1 className="text-[24px] font-bold text-ink mt-xxs">
-          Instructor Profile
+          {t('instructor.instructorProfileTitle')}
         </h1>
         <p className="text-[14px] text-ink-secondary mt-xxs">
-          This information appears on your published courses and public instructor profile.
+          {t('instructor.instructorProfileSubtitle')}
         </p>
       </div>
 

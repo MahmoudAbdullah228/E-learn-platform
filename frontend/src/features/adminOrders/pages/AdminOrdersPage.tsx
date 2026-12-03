@@ -17,8 +17,10 @@ import {
 } from '@/features/adminOrders/adminOrdersApi';
 import { parseApiError } from '@/lib/apiError';
 import { formatEgpAmount } from '@/lib/formatters';
+import { useTranslation } from '@/i18n';
 
 export default function AdminOrdersPage() {
+  const { t } = useTranslation();
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [page, setPage] = useState(1);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
@@ -53,7 +55,7 @@ export default function AdminOrdersPage() {
 
   const columns: ColumnsType<AdminOrderDto> = [
     {
-      title: 'Order ID',
+      title: t('orders.orderId'),
       dataIndex: 'id',
       key: 'id',
       render: (id: string) => (
@@ -61,13 +63,13 @@ export default function AdminOrdersPage() {
       ),
     },
     {
-      title: 'Course',
+      title: t('orders.course'),
       dataIndex: 'courseTitle',
       key: 'courseTitle',
       render: (title: string) => <span className="font-semibold text-ink">{title}</span>,
     },
     {
-      title: 'Gross',
+      title: t('instructor.colGross'),
       dataIndex: 'amountMinor',
       key: 'amountMinor',
       render: (val: number) => (
@@ -75,7 +77,7 @@ export default function AdminOrdersPage() {
       ),
     },
     {
-      title: 'Platform / Instructor',
+      title: t('admin.colPlatformInstructor'),
       key: 'split',
       render: (_v, r) => (
         <span className="text-[12px] text-ink-secondary">
@@ -85,20 +87,20 @@ export default function AdminOrdersPage() {
       ),
     },
     {
-      title: 'Status',
+      title: t('orders.status'),
       dataIndex: 'status',
       key: 'status',
       render: (val: string) => <StatusBadge label={val} />,
     },
     {
-      title: 'Action',
+      title: t('orders.action'),
       key: 'action',
       render: (_v, r) => (
         <DashboardButton
           variant="link-action"
           onClick={() => setSelectedOrderId(r.id)}
         >
-          Inspect
+          {t('admin.inspect')}
         </DashboardButton>
       ),
     },
@@ -108,13 +110,15 @@ export default function AdminOrdersPage() {
     <div className="space-y-xl">
       <div>
         <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-primary">
-          Financial Oversight (Read-Only)
+          {t('admin.financialOversightEyebrow')}
         </span>
-        <h1 className="text-[24px] font-bold text-ink mt-xxs">Orders</h1>
+        <h1 className="text-[24px] font-bold text-ink mt-xxs">
+          {t('admin.ordersTitle')}
+        </h1>
       </div>
 
       {orders.length === 0 && statusFilter === 'all' ? (
-        <DashboardEmptyState title="No orders recorded yet" />
+        <DashboardEmptyState title={t('admin.noOrdersRecorded')} />
       ) : (
         <DataTable<AdminOrderDto>
           rowKey="id"
@@ -129,11 +133,11 @@ export default function AdminOrdersPage() {
               }}
               style={{ width: 160 }}
               options={[
-                { label: 'All Statuses', value: 'all' },
-                { label: 'Paid', value: 'paid' },
-                { label: 'Pending', value: 'pending' },
-                { label: 'Failed', value: 'failed' },
-                { label: 'Refunded', value: 'refunded' },
+                { label: t('common.allStatuses'), value: 'all' },
+                { label: t('statuses.paid'), value: 'paid' },
+                { label: t('statuses.pending'), value: 'pending' },
+                { label: t('statuses.failed'), value: 'failed' },
+                { label: t('statuses.refunded'), value: 'refunded' },
               ]}
             />
           }
@@ -153,7 +157,7 @@ export default function AdminOrdersPage() {
       <DashboardModal
         open={Boolean(selectedOrderId)}
         onCancel={() => setSelectedOrderId(null)}
-        title="Admin Order Snapshot"
+        title={t('admin.adminOrderSnapshot')}
         width={680}
       >
         {isDetailLoading || !detail ? (
@@ -161,37 +165,37 @@ export default function AdminOrdersPage() {
         ) : (
           <div className="space-y-md pt-sm">
             <Descriptions column={{ xs: 1, sm: 2 }} bordered size="small">
-              <Descriptions.Item label="Order ID">
+              <Descriptions.Item label={t('orders.orderId')}>
                 <span className="font-mono text-[12px]">{detail.order.id}</span>
               </Descriptions.Item>
-              <Descriptions.Item label="Status">
+              <Descriptions.Item label={t('orders.status')}>
                 <StatusBadge label={detail.order.status} />
               </Descriptions.Item>
-              <Descriptions.Item label="Course">
+              <Descriptions.Item label={t('orders.course')}>
                 {detail.order.courseTitle}
               </Descriptions.Item>
-              <Descriptions.Item label="Gross Amount">
+              <Descriptions.Item label={t('admin.grossAmount')}>
                 {formatEgpAmount(detail.order.amountMinor)}
               </Descriptions.Item>
-              <Descriptions.Item label="Platform Commission">
+              <Descriptions.Item label={t('admin.platformCommission')}>
                 {formatEgpAmount(detail.order.platformAmountMinor)} (
                 {detail.order.commissionBps / 100}%)
               </Descriptions.Item>
-              <Descriptions.Item label="Instructor Share">
+              <Descriptions.Item label={t('admin.instructorShare')}>
                 {formatEgpAmount(detail.order.instructorAmountMinor)}
               </Descriptions.Item>
-              <Descriptions.Item label="Student ID">
+              <Descriptions.Item label={t('admin.studentId')}>
                 <span className="font-mono text-[12px]">{detail.order.studentId}</span>
               </Descriptions.Item>
-              <Descriptions.Item label="Instructor ID">
+              <Descriptions.Item label={t('admin.instructorId')}>
                 <span className="font-mono text-[12px]">{detail.order.instructorId}</span>
               </Descriptions.Item>
-              <Descriptions.Item label="Stripe PaymentIntent">
+              <Descriptions.Item label={t('admin.stripePaymentIntent')}>
                 <span className="font-mono text-[12px]">
                   {detail.payment?.paymentIntentId ?? '—'}
                 </span>
               </Descriptions.Item>
-              <Descriptions.Item label="Stripe Session">
+              <Descriptions.Item label={t('admin.stripeSession')}>
                 <span className="font-mono text-[12px]">
                   {detail.payment?.checkoutSessionId ?? '—'}
                 </span>
@@ -201,7 +205,7 @@ export default function AdminOrdersPage() {
             {detail.refunds.length > 0 && (
               <div className="space-y-xs">
                 <p className="text-[13px] font-semibold text-ink m-0">
-                  Refund History
+                  {t('admin.refundHistory')}
                 </p>
                 {detail.refunds.map((r) => (
                   <div

@@ -2,7 +2,7 @@ import { PlusOutlined } from '@ant-design/icons';
 import { Space } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   DashboardButton,
   DashboardEmptyState,
@@ -17,12 +17,27 @@ import {
   type CourseStatus,
   type InstructorCourseDto,
 } from '@/features/instructorCourses/instructorCoursesApi';
+import { useTranslation } from '@/i18n';
 import { parseApiError } from '@/lib/apiError';
 import { formatEgpPrice } from '@/lib/formatters';
 
+const VALID_STATUSES: CourseStatus[] = [
+  'draft',
+  'pending_review',
+  'published',
+  'rejected',
+  'unavailable',
+  'archived',
+];
+
 export default function InstructorCoursesPage() {
   const navigate = useNavigate();
-  const [status, setStatus] = useState<CourseStatus>('draft');
+  const { t } = useTranslation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const rawStatus = searchParams.get('status');
+  const status: CourseStatus = VALID_STATUSES.includes(rawStatus as CourseStatus)
+    ? (rawStatus as CourseStatus)
+    : 'draft';
   const [page, setPage] = useState(1);
 
   const { data, isLoading, isError, error, refetch } =
@@ -46,7 +61,7 @@ export default function InstructorCoursesPage() {
 
   const columns: ColumnsType<InstructorCourseDto> = [
     {
-      title: 'Title',
+      title: t('instructor.colTitle'),
       dataIndex: 'title',
       key: 'title',
       render: (title: string, record) => (
@@ -57,12 +72,12 @@ export default function InstructorCoursesPage() {
       ),
     },
     {
-      title: 'Category',
+      title: t('instructor.colCategory'),
       key: 'category',
-      render: (_v, record) => record.category?.name ?? 'Unavailable category',
+      render: (_v, record) => record.category?.name ?? t('instructor.unavailableCategory'),
     },
     {
-      title: 'Price',
+      title: t('instructor.colPrice'),
       dataIndex: 'priceMinor',
       key: 'priceMinor',
       render: (priceMinor: number) => (
@@ -70,13 +85,13 @@ export default function InstructorCoursesPage() {
       ),
     },
     {
-      title: 'Status',
+      title: t('instructor.colStatus'),
       dataIndex: 'status',
       key: 'status',
       render: (val: string) => <StatusBadge label={val.replace('_', ' ')} />,
     },
     {
-      title: 'Actions',
+      title: t('instructor.colActions'),
       key: 'actions',
       render: (_v, record) => (
         <Space size="middle">
@@ -84,13 +99,13 @@ export default function InstructorCoursesPage() {
             to={`/instructor/courses/${record.id}/edit`}
             className="text-[14px] font-semibold text-primary hover:text-primary-light"
           >
-            {record.status === 'draft' ? 'Edit Details' : 'View / Manage'}
+            {record.status === 'draft' ? t('instructor.editDetails') : t('instructor.viewManage')}
           </Link>
           <Link
             to={`/instructor/courses/${record.id}/curriculum`}
             className="text-[14px] font-semibold text-ink-nav hover:text-primary"
           >
-            Curriculum
+            {t('instructor.curriculum')}
           </Link>
         </Space>
       ),
@@ -102,16 +117,16 @@ export default function InstructorCoursesPage() {
       <div className="flex flex-wrap items-center justify-between gap-md">
         <div>
           <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-primary">
-            Course Authoring
+            {t('instructor.courseAuthoringEyebrow')}
           </span>
-          <h1 className="text-[24px] font-bold text-ink mt-xxs">My Courses</h1>
+          <h1 className="text-[24px] font-bold text-ink mt-xxs">{t('instructor.myCoursesTitle')}</h1>
         </div>
         <DashboardButton
           variant="primary"
           icon={<PlusOutlined />}
           onClick={() => navigate('/instructor/courses/new')}
         >
-          New Draft Course
+          {t('instructor.newDraftCourse')}
         </DashboardButton>
       </div>
 
@@ -119,29 +134,33 @@ export default function InstructorCoursesPage() {
         <SegmentedFilter<CourseStatus>
           value={status}
           onChange={(val) => {
-            setStatus(val);
+            setSearchParams((prev) => {
+              const next = new URLSearchParams(prev);
+              next.set('status', val);
+              return next;
+            });
             setPage(1);
           }}
           options={[
-            { label: 'Drafts', value: 'draft' },
-            { label: 'Pending Review', value: 'pending_review' },
-            { label: 'Published', value: 'published' },
-            { label: 'Rejected', value: 'rejected' },
-            { label: 'Unavailable', value: 'unavailable' },
-            { label: 'Archived', value: 'archived' },
+            { label: t('instructor.tabDrafts'), value: 'draft' },
+            { label: t('instructor.tabPendingReview'), value: 'pending_review' },
+            { label: t('instructor.tabPublished'), value: 'published' },
+            { label: t('instructor.tabRejected'), value: 'rejected' },
+            { label: t('instructor.tabUnavailable'), value: 'unavailable' },
+            { label: t('instructor.tabArchived'), value: 'archived' },
           ]}
         />
       </div>
 
       {courses.length === 0 ? (
         <DashboardEmptyState
-          title={`No ${status.replace('_', ' ')} courses`}
+          title={t('instructor.noCoursesStatus', { status: t(`statuses.${status}`) })}
           description={
             status === 'draft'
-              ? 'Create your first draft course to start building your curriculum.'
-              : 'Courses with this status will appear here.'
+              ? t('instructor.noDraftsDesc')
+              : t('instructor.noOtherStatusDesc')
           }
-          actionLabel={status === 'draft' ? 'Create Draft Course' : undefined}
+          actionLabel={status === 'draft' ? t('instructor.createDraftCourse') : undefined}
           onAction={
             status === 'draft' ? () => navigate('/instructor/courses/new') : undefined
           }

@@ -51,8 +51,10 @@ it('updates the finish estimate after a successful goal change and keeps it on f
     expect(screen.getByText('1 of 2 available')).toBeInTheDocument();
     expect(screen.getByText('Nov 28, 2026')).toBeInTheDocument();
     expect(screen.getByText('Getting Started')).toBeInTheDocument();
+    expect(screen.getByText('1 / 4 earned')).toBeInTheDocument();
     expect(screen.getByText('3-day streak · Earned')).toBeInTheDocument();
     expect(screen.getByText('7-day streak · Locked')).toBeInTheDocument();
+    expect(document.querySelectorAll('section[aria-labelledby="streak-badges-heading"] svg[viewBox="0 0 64 64"]')).toHaveLength(4);
     expect(screen.getByText('Dec 1, 2026')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '60 min' }));
     expect(await screen.findByText('Today')).toBeInTheDocument();

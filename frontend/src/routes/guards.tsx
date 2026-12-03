@@ -6,6 +6,7 @@ import { useGetMeQuery, useRefreshSessionMutation } from '@/features/auth/authAp
 import { clearAuth } from '@/features/auth/authSlice';
 import { parseApiError } from '@/lib/apiError';
 import { sanitizeRedirectPath } from '@/lib/formErrors';
+import { translate } from '@/i18n';
 import { ForbiddenPage } from '@/pages/ForbiddenPage';
 import type { UserRole } from '@/types/api';
 
@@ -78,8 +79,8 @@ export function RequireAuth() {
           state={{
             notice:
               parsed.code === 'ACCOUNT_SUSPENDED'
-                ? 'Your account has been suspended. Please contact support.'
-                : 'Your session has expired. Please log in again.',
+                ? translate('pages.accountSuspendedNotice')
+                : translate('pages.sessionExpiredNotice'),
           }}
         />
       );
@@ -105,7 +106,7 @@ export function RequireAuth() {
       <Navigate
         to="/login"
         replace
-        state={{ notice: 'Your account has been suspended. Please contact support.' }}
+        state={{ notice: translate('pages.accountSuspendedNotice') }}
       />
     );
   }
@@ -127,8 +128,10 @@ export function RequireRole({ requiredRole }: RoleGuardProps) {
   if (!user.roles.includes(requiredRole)) {
     return (
       <ForbiddenPage
-        title="Permission Required"
-        description={`This area requires ${requiredRole} permissions.`}
+        title={translate('pages.permissionRequired')}
+        description={translate('pages.requiresRole', {
+          role: translate(`statuses.${requiredRole}`),
+        })}
       />
     );
   }

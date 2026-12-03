@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { usePublicToast } from '@/components/public/publicToastContext';
+import { translate } from '@/i18n';
 import { parseApiError } from '@/lib/apiError';
 import { wishlistApi } from './wishlistApi';
 import { takeWishlistIntent } from './wishlistIntent';
@@ -17,11 +18,11 @@ export function WishlistLoginContinuation() {
     const courseId = takeWishlistIntent(`${pathname}${search}${hash}`);
     if (!courseId) return;
     if (!user.roles.includes('student')) {
-      showToast('Saved courses are available to student accounts.', 'info');
+      showToast(translate('public.savedCoursesOnlyToast'), 'info');
       return;
     }
     const save = dispatch(wishlistApi.endpoints.setCourseSaved.initiate({ accountId: user.id, courseId, saved: true }, { track: false }));
-    void save.unwrap().then(() => showToast('Course saved.', 'success'), error => showToast(parseApiError(error).message, 'error'));
+    void save.unwrap().then(() => showToast(translate('public.courseSavedToast'), 'success'), error => showToast(parseApiError(error).message, 'error'));
   }, [dispatch, hash, pathname, search, showToast, user]);
   return null;
 }

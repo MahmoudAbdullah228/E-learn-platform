@@ -21,11 +21,13 @@ import {
 } from '@/features/adminCategories/adminCategoriesApi';
 import type { CategoryDto } from '@/features/catalog/catalogApi';
 import { parseApiError } from '@/lib/apiError';
+import { useTranslation } from '@/i18n';
 
 type CategoryFilter = 'all' | 'active' | 'archived';
 
 export default function AdminCategoriesPage() {
   const { message } = useDashboardNotify();
+  const { t } = useTranslation();
   const [filter, setFilter] = useState<CategoryFilter>('all');
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<CategoryDto | null>(null);
@@ -81,7 +83,7 @@ export default function AdminCategoriesPage() {
     const trimmedName = name.trim();
     const trimmedSlug = slug.trim().toLowerCase();
     if (trimmedName.length < 2 || trimmedSlug.length < 2) {
-      setModalError('Name and lowercase slug are required (minimum 2 characters).');
+      setModalError(t('admin.categoryValidationError'));
       return;
     }
 
@@ -91,10 +93,10 @@ export default function AdminCategoriesPage() {
           categoryId: editing.id,
           patch: { name: trimmedName, slug: trimmedSlug },
         }).unwrap();
-        void message.success('Category updated.');
+        void message.success(t('admin.categoryUpdatedToast'));
       } else {
         await createCategory({ name: trimmedName, slug: trimmedSlug }).unwrap();
-        void message.success('Category created.');
+        void message.success(t('admin.categoryCreatedToast'));
       }
       setModalOpen(false);
     } catch (err) {
@@ -109,7 +111,9 @@ export default function AdminCategoriesPage() {
         patch: { isActive: !category.isActive },
       }).unwrap();
       void message.success(
-        category.isActive ? 'Category archived.' : 'Category restored to active.',
+        category.isActive
+          ? t('admin.categoryArchivedToast')
+          : t('admin.categoryRestoredToast'),
       );
     } catch (err) {
       void message.error(parseApiError(err).message);
@@ -118,19 +122,19 @@ export default function AdminCategoriesPage() {
 
   const columns: ColumnsType<CategoryDto> = [
     {
-      title: 'Name',
+      title: t('admin.colName'),
       dataIndex: 'name',
       key: 'name',
       render: (val: string) => <span className="font-semibold text-ink">{val}</span>,
     },
     {
-      title: 'Slug',
+      title: t('admin.colSlug'),
       dataIndex: 'slug',
       key: 'slug',
       render: (val: string) => <span className="font-mono text-[13px]">{val}</span>,
     },
     {
-      title: 'Status',
+      title: t('orders.status'),
       dataIndex: 'isActive',
       key: 'isActive',
       render: (isActive: boolean) => (
@@ -141,18 +145,18 @@ export default function AdminCategoriesPage() {
       ),
     },
     {
-      title: 'Actions',
+      title: t('instructor.colActions'),
       key: 'actions',
       render: (_v, record) => (
         <Space size="middle">
           <DashboardButton variant="link-action" onClick={() => openEdit(record)}>
-            Edit
+            {t('common.edit')}
           </DashboardButton>
           <DashboardButton
             variant="link-action"
             onClick={() => handleToggleArchive(record)}
           >
-            {record.isActive ? 'Archive' : 'Activate'}
+            {record.isActive ? t('admin.archive') : t('admin.activate')}
           </DashboardButton>
         </Space>
       ),
@@ -164,16 +168,18 @@ export default function AdminCategoriesPage() {
       <div className="flex flex-wrap items-center justify-between gap-md">
         <div>
           <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-primary">
-            Taxonomy
+            {t('admin.taxonomyEyebrow')}
           </span>
-          <h1 className="text-[24px] font-bold text-ink mt-xxs">Categories</h1>
+          <h1 className="text-[24px] font-bold text-ink mt-xxs">
+            {t('admin.categoriesTitle')}
+          </h1>
         </div>
         <DashboardButton
           variant="primary"
           icon={<PlusOutlined />}
           onClick={openCreate}
         >
-          Create Category
+          {t('admin.createCategory')}
         </DashboardButton>
       </div>
 
@@ -181,16 +187,16 @@ export default function AdminCategoriesPage() {
         value={filter}
         onChange={setFilter}
         options={[
-          { label: 'All', value: 'all' },
-          { label: 'Active', value: 'active' },
-          { label: 'Archived', value: 'archived' },
+          { label: t('admin.allFilter'), value: 'all' },
+          { label: t('statuses.active'), value: 'active' },
+          { label: t('statuses.archived'), value: 'archived' },
         ]}
       />
 
       {categories.length === 0 ? (
         <DashboardEmptyState
-          title="No categories found"
-          actionLabel="Create Category"
+          title={t('admin.noCategoriesFound')}
+          actionLabel={t('admin.createCategory')}
           onAction={openCreate}
         />
       ) : (
@@ -205,33 +211,33 @@ export default function AdminCategoriesPage() {
       <DashboardModal
         open={modalOpen}
         onCancel={() => setModalOpen(false)}
-        title={editing ? 'Edit Category' : 'Create Category'}
+        title={editing ? t('admin.editCategory') : t('admin.createCategory')}
       >
         <form onSubmit={handleSave} className="space-y-md pt-sm">
           {modalError && <Alert type="error" showIcon title={modalError} />}
           <DashboardInput
-            label="Category Name"
+            label={t('admin.categoryNameLabel')}
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="e.g. Web Development"
+            placeholder={t('admin.categoryNamePlaceholder')}
           />
           <DashboardInput
-            label="Normalized Slug"
+            label={t('admin.normalizedSlugLabel')}
             value={slug}
             onChange={(e) => setSlug(e.target.value)}
-            placeholder="e.g. web-development"
-            helperText="Lowercase letters/numbers separated by hyphens."
+            placeholder={t('admin.normalizedSlugPlaceholder')}
+            helperText={t('admin.normalizedSlugHelp')}
           />
           <div className="flex justify-end gap-xs pt-xs">
             <DashboardButton variant="secondary" onClick={() => setModalOpen(false)}>
-              Cancel
+              {t('common.cancel')}
             </DashboardButton>
             <DashboardButton
               htmlType="submit"
               variant="primary"
               loading={isCreating || isUpdating}
             >
-              {editing ? 'Save Changes' : 'Create'}
+              {editing ? t('common.saveChanges') : t('admin.create')}
             </DashboardButton>
           </div>
         </form>

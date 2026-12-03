@@ -13,6 +13,7 @@ import {
   useListCatalogCoursesQuery,
   useListPublicCategoriesQuery,
 } from '@/features/catalog/catalogApi';
+import { useTranslation } from '@/i18n';
 import { parseApiError } from '@/lib/apiError';
 import { CourseSaveButton } from '@/features/wishlist/CourseSaveButton';
 import { useCourseSaveStatuses } from '@/features/wishlist/wishlistApi';
@@ -20,6 +21,7 @@ import { useCourseSaveStatuses } from '@/features/wishlist/wishlistApi';
 const CATEGORY_ICONS = [Code2, Palette, LineChart, Globe, Layers, BookOpen];
 
 export function LandingPage() {
+  const { t } = useTranslation();
   const user = useAppSelector((state) => state.auth.user);
 
   const {
@@ -49,23 +51,23 @@ export function LandingPage() {
         <div className="mx-auto max-w-[1200px] px-md md:px-xxl py-section grid grid-cols-1 lg:grid-cols-2 gap-xxl items-center">
           <div className="space-y-lg">
             <span className="inline-block text-[12px] font-bold uppercase tracking-[0.06em] text-primary">
-              Egyptian E-Learning Marketplace
+              {t('public.heroEyebrow')}
             </span>
             <h1 className="text-[36px] md:text-[44px] font-bold leading-[1.15] text-ink">
-              Learn New Skills.
+              {t('public.heroTitleLine1')}
               <br />
-              <span className="text-primary">Build Your Future.</span>
+              <span className="text-primary">{t('public.heroTitleLine2')}</span>
             </h1>
             <p className="text-[16px] leading-[1.6] text-ink-secondary max-w-[520px]">
-              Discover practical courses taught by vetted Egyptian instructors in Arabic and English. Track your progress lesson by lesson and learn at your own pace.
+              {t('public.heroDescription')}
             </p>
             <div className="flex flex-wrap items-center gap-md pt-xs">
-              <PublicButton variant="primary" rightIcon={<ArrowRight className="h-4 w-4" />} asChild>
-                <Link to="/courses">Explore Courses</Link>
+              <PublicButton variant="primary" rightIcon={<ArrowRight className="h-4 w-4 rtl:rotate-180" />} asChild>
+                <Link to="/courses">{t('nav.exploreCourses')}</Link>
               </PublicButton>
               <PublicButton variant="secondary" asChild>
                 <Link to={user ? '/app/my-courses' : '/register'}>
-                  {user ? 'My Courses' : 'Start Learning'}
+                  {user ? t('nav.myCourses') : t('public.startLearning')}
                 </Link>
               </PublicButton>
             </div>
@@ -77,32 +79,32 @@ export function LandingPage() {
                 <div className="h-10 w-10 rounded-full bg-primary-tint text-primary flex items-center justify-center">
                   <BookOpen className="h-5 w-5" />
                 </div>
-                <p className="text-[16px] font-semibold text-ink">Structured Curricula</p>
+                <p className="text-[16px] font-semibold text-ink">{t('public.feature1Title')}</p>
                 <p className="text-[13px] text-ink-secondary">
-                  Organized sections, video lessons, and downloadable PDF resources.
+                  {t('public.feature1Body')}
                 </p>
               </div>
               <div className="bg-surface rounded-lg p-md shadow-card space-y-xs">
                 <div className="h-10 w-10 rounded-full bg-primary-tint text-primary flex items-center justify-center">
                   <Code2 className="h-5 w-5" />
                 </div>
-                <p className="text-[16px] font-semibold text-ink">Verified Instructors</p>
+                <p className="text-[16px] font-semibold text-ink">{t('public.feature2Title')}</p>
                 <p className="text-[13px] text-ink-secondary">
-                  Every instructor and published course is reviewed for clarity and quality.
+                  {t('public.feature2Body')}
                 </p>
               </div>
               <div className="sm:col-span-2 bg-surface rounded-lg p-md shadow-card flex items-center justify-between gap-md">
                 <div>
-                  <p className="text-[14px] font-semibold text-ink">Ready to explore?</p>
+                  <p className="text-[14px] font-semibold text-ink">{t('public.readyToExplore')}</p>
                   <p className="text-[13px] text-ink-muted">
-                    Browse free and paid courses with transparent EGP pricing.
+                    {t('public.readyToExploreBody')}
                   </p>
                 </div>
                 <Link
                   to="/courses"
                   className="text-[14px] font-semibold text-primary hover:text-primary-light shrink-0"
                 >
-                  Browse Catalog →
+                  {t('public.browseCatalog')}
                 </Link>
               </div>
             </div>
@@ -116,17 +118,17 @@ export function LandingPage() {
           <div className="flex items-center justify-between gap-md">
             <div>
               <h2 className="text-[24px] font-bold leading-[1.3] text-ink">
-                Popular Categories
+                {t('public.popularCategories')}
               </h2>
               <p className="text-[14px] text-ink-secondary mt-xxs">
-                Explore subjects tailored for your next career step.
+                {t('public.popularCategoriesSubtitle')}
               </p>
             </div>
             <Link
               to="/courses"
               className="text-[14px] font-semibold text-primary hover:text-primary-light"
             >
-              View All →
+              {t('common.viewAll')}
             </Link>
           </div>
 
@@ -143,8 +145,8 @@ export function LandingPage() {
             />
           ) : categories.length === 0 ? (
             <PublicEmptyStateCard
-              title="No categories available yet"
-              description="Categories will appear here once published."
+              title={t('public.noCategoriesTitle')}
+              description={t('public.noCategoriesDesc')}
             />
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-md">
@@ -170,17 +172,17 @@ export function LandingPage() {
           <div className="flex items-center justify-between gap-md">
             <div>
               <h2 className="text-[24px] font-bold leading-[1.3] text-ink">
-                Popular Courses
+                {t('public.popularCourses')}
               </h2>
               <p className="text-[14px] text-ink-secondary mt-xxs">
-                Recently published courses ready to start today.
+                {t('public.popularCoursesSubtitle')}
               </p>
             </div>
             <Link
               to="/courses"
               className="text-[14px] font-semibold text-primary hover:text-primary-light"
             >
-              View All →
+              {t('common.viewAll')}
             </Link>
           </div>
 
@@ -197,8 +199,8 @@ export function LandingPage() {
             />
           ) : courses.length === 0 ? (
             <PublicEmptyStateCard
-              title="No courses published yet"
-              description="Check back soon as instructors publish their first courses."
+              title={t('public.noCoursesPublishedTitle')}
+              description={t('public.noCoursesPublishedDesc')}
             />
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-lg">
@@ -208,7 +210,7 @@ export function LandingPage() {
                   saveAction={<CourseSaveButton courseId={course.id} title={course.title} saved={wishlist.saved.has(course.id)} loading={wishlist.loading} />}
                   slug={course.slug}
                   title={course.title}
-                  instructorName={course.instructor?.name ?? 'Pathly Instructor'}
+                  instructorName={course.instructor?.name ?? t('common.pathlyInstructor')}
                   categoryName={course.category?.name}
                   priceMinor={course.priceMinor}
                   coverUrl={course.coverUrl}
@@ -225,25 +227,25 @@ export function LandingPage() {
           <div className="bg-surface rounded-xxl p-xxxl shadow-raised border border-hairline flex flex-col md:flex-row items-center justify-between gap-xl">
             <div className="space-y-sm max-w-[600px]">
               <span className="inline-block text-[12px] font-bold uppercase tracking-[0.06em] text-primary">
-                Teach on Pathly
+                {t('public.teachEyebrow')}
               </span>
               <h2 className="text-[24px] font-bold leading-[1.3] text-ink">
-                Share Your Expertise with Thousands of Learners
+                {t('public.teachTitle')}
               </h2>
               <p className="text-[16px] leading-[1.6] text-ink-secondary">
-                Build structured video courses, attach study resources, and earn 80% of every sale with transparent settlement tracking.
+                {t('public.teachBody')}
               </p>
             </div>
             <PublicButton
               variant="primary"
-              rightIcon={<ArrowRight className="h-4 w-4" />}
+              rightIcon={<ArrowRight className="h-4 w-4 rtl:rotate-180" />}
               asChild
               className="shrink-0"
             >
               <Link to={user?.roles.includes('instructor') ? '/instructor/dashboard' : '/instructor/apply'}>
                 {user?.roles.includes('instructor')
-                  ? 'Go to Instructor Studio'
-                  : 'Become an Instructor'}
+                  ? t('public.goToStudio')
+                  : t('nav.becomeInstructor')}
               </Link>
             </PublicButton>
           </div>

@@ -17,8 +17,10 @@ import {
   useRejectAdminCourseRevisionMutation,
 } from '@/features/adminCourses/adminCoursesApi';
 import { parseApiError } from '@/lib/apiError';
+import { useTranslation } from '@/i18n';
 
 export default function AdminCourseRevisionsPage() {
+  const { t } = useTranslation();
   const { courseId } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const { message } = useDashboardNotify();
@@ -79,7 +81,7 @@ export default function AdminCourseRevisionsPage() {
         expectedRevision: detail.revision,
         baseContentRevision: detail.baseContentRevision,
       }).unwrap();
-      void message.success('Published-course revision approved and applied live.');
+      void message.success(t('admin.revisionApprovedToast'));
       setSearchParams({});
       void refetchList();
     } catch (err) {
@@ -92,7 +94,7 @@ export default function AdminCourseRevisionsPage() {
     setActionError(null);
     const trimmed = rejectReason.trim();
     if (trimmed.length < 10 || trimmed.length > 500) {
-      setActionError('Rejection reason must be 10 to 500 characters.');
+      setActionError(t('admin.rejectionReasonLengthError'));
       return;
     }
     try {
@@ -103,7 +105,7 @@ export default function AdminCourseRevisionsPage() {
         reason: trimmed,
       }).unwrap();
       setRejectReason('');
-      void message.success('Revision rejected. Live course remains untouched.');
+      void message.success(t('admin.revisionRejectedToast'));
       setSearchParams({});
       void refetchList();
     } catch (err) {
@@ -117,8 +119,8 @@ export default function AdminCourseRevisionsPage() {
         to="/admin/courses"
         className="inline-flex items-center gap-xs text-[13px] font-semibold text-primary hover:text-primary-light"
       >
-        <ArrowLeftOutlined />
-        <span>Back to Courses &amp; Revisions</span>
+        <ArrowLeftOutlined className="rtl:rotate-180" />
+        <span>{t('admin.backToCoursesAndRevisions')}</span>
       </Link>
 
       <div>
@@ -126,20 +128,20 @@ export default function AdminCourseRevisionsPage() {
           <StatusBadge label="Revision of Published Course" tone="teal" />
         </div>
         <h1 className="text-[24px] font-bold text-ink mt-xs mb-0">
-          Published-Course Revision Review
+          {t('admin.revisionReviewTitle')}
         </h1>
         <p className="text-[14px] text-ink-secondary mt-xxs">
-          Reviewing an update to an already-published course. The current published version remains live to students until you approve.
+          {t('admin.revisionReviewSubtitle')}
         </p>
       </div>
 
       {items.length === 0 ? (
         <DashboardEmptyState
-          title="No pending revisions"
+          title={t('admin.noPendingRevisionsShort')}
           description={
             courseId
-              ? 'This published course has no pending revision awaiting review.'
-              : 'There are currently no pending revisions across published courses.'
+              ? t('admin.noPendingRevisionCourseDesc')
+              : t('admin.noPendingRevisionsAllDesc')
           }
         />
       ) : (
@@ -154,14 +156,14 @@ export default function AdminCourseRevisionsPage() {
                     key={item.id}
                     type="button"
                     onClick={() => setSearchParams({ revisionId: item.id })}
-                    className={`w-full text-left rounded-md p-sm border transition-colors cursor-pointer ${
+                    className={`w-full text-start rounded-md p-sm border transition-colors cursor-pointer ${
                       isSelected
                         ? 'bg-primary-wash border-primary text-primary'
                         : 'bg-surface border-border text-ink hover:border-primary'
                     }`}
                   >
                     <p className="font-semibold text-[14px] m-0">
-                      Revision #{item.number}
+                      {t('instructor.revisionNumber', { number: item.number })}
                     </p>
                     <p className="text-[12px] text-ink-muted m-0 truncate">
                       {typeof item.metadata.title === 'string'
@@ -180,7 +182,7 @@ export default function AdminCourseRevisionsPage() {
               <DashboardSkeleton rows={6} />
             ) : isDetailError || !detail ? (
               <DashboardErrorState
-                message={parseApiError(detailError, 'Revision not found.').message}
+                message={parseApiError(detailError, t('instructor.revisionNotFound')).message}
                 onRetry={() => refetchDetail()}
               />
             ) : (
@@ -191,11 +193,16 @@ export default function AdminCourseRevisionsPage() {
                   <div className="flex flex-wrap items-center justify-between gap-sm">
                     <div>
                       <h2 className="text-[18px] font-semibold text-ink m-0">
-                        Revision #{detail.number} Changes ({detail.changes.length})
+                        {t('admin.revisionChangesCount', {
+                          number: detail.number,
+                          count: detail.changes.length,
+                        })}
                       </h2>
                       <p className="text-[12px] text-ink-muted m-0">
-                        Base content rev {detail.baseContentRevision} • Live rev{' '}
-                        {detail.currentContentRevision}
+                        {t('admin.revisionMetaLine', {
+                          base: detail.baseContentRevision,
+                          live: detail.currentContentRevision,
+                        })}
                       </p>
                     </div>
                     <StatusBadge label={detail.status.replace('_', ' ')} />
@@ -218,18 +225,22 @@ export default function AdminCourseRevisionsPage() {
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-sm">
                           <div className="bg-surface p-xs rounded-sm border border-hairline">
                             <p className="text-[11px] font-bold text-ink-muted uppercase m-0 mb-xxs">
-                              Before
+                              {t('admin.before')}
                             </p>
                             <pre className="text-[11px] whitespace-pre-wrap break-all m-0 text-ink-secondary">
-                              {change.before ? JSON.stringify(change.before, null, 2) : 'None (New)'}
+                              {change.before
+                                ? JSON.stringify(change.before, null, 2)
+                                : t('admin.noneNew')}
                             </pre>
                           </div>
                           <div className="bg-surface p-xs rounded-sm border border-hairline">
                             <p className="text-[11px] font-bold text-primary uppercase m-0 mb-xxs">
-                              After
+                              {t('admin.after')}
                             </p>
                             <pre className="text-[11px] whitespace-pre-wrap break-all m-0 text-ink">
-                              {change.after ? JSON.stringify(change.after, null, 2) : 'Removed'}
+                              {change.after
+                                ? JSON.stringify(change.after, null, 2)
+                                : t('admin.removed')}
                             </pre>
                           </div>
                         </div>
@@ -241,11 +252,11 @@ export default function AdminCourseRevisionsPage() {
                 {detail.status === 'pending_review' && (
                   <Card className="rounded-lg shadow-card border-hairline space-y-md">
                     <h3 className="text-[16px] font-semibold text-ink m-0">
-                      Revision Decision
+                      {t('admin.revisionDecision')}
                     </h3>
                     <Input.TextArea
                       rows={3}
-                      placeholder="Rejection reason (10–500 chars, required only when rejecting)"
+                      placeholder={t('admin.revisionRejectPlaceholder')}
                       value={rejectReason}
                       onChange={(e) => setRejectReason(e.target.value)}
                     />
@@ -255,14 +266,14 @@ export default function AdminCourseRevisionsPage() {
                         loading={isApproving}
                         onClick={handleApprove}
                       >
-                        Approve &amp; Publish Revision
+                        {t('admin.approveAndPublishRevision')}
                       </DashboardButton>
                       <DashboardButton
                         variant="outline"
                         loading={isRejecting}
                         onClick={handleReject}
                       >
-                        Reject Revision
+                        {t('admin.rejectRevision')}
                       </DashboardButton>
                     </Space>
                   </Card>

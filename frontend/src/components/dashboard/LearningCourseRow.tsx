@@ -1,9 +1,10 @@
 import { BookOutlined } from '@ant-design/icons';
 import { Card } from 'antd';
+import type { ReactNode } from 'react';
 import { DashboardButton } from '@/components/dashboard/DashboardButton';
 import { ProgressBar } from '@/components/dashboard/ProgressBar';
+import { useTranslation } from '@/i18n';
 import { cn } from '@/lib/cn';
-import type { ReactNode } from 'react';
 
 interface LearningCourseRowProps {
   title: string;
@@ -27,9 +28,11 @@ export function LearningCourseRow({
   totalLessons,
   progressDetail,
   onContinue,
-  ctaLabel = 'Continue Learning',
+  ctaLabel,
   className,
 }: LearningCourseRowProps) {
+  const { t } = useTranslation();
+
   return (
     <Card
       className={cn('rounded-lg shadow-card border-hairline', className)}
@@ -49,7 +52,7 @@ export function LearningCourseRow({
             <h3 className="text-[16px] font-semibold leading-[1.4] text-ink truncate">
               {title}
             </h3>
-            <p className="text-[12px] text-ink-muted">By {instructorName}</p>
+            <p className="text-[12px] text-ink-muted">{t('common.byInstructor', { name: instructorName })}</p>
           </div>
           <ProgressBar
             percent={progressPercent}
@@ -61,7 +64,7 @@ export function LearningCourseRow({
 
         <div className="shrink-0">
           <DashboardButton variant="primary" onClick={onContinue}>
-            {ctaLabel}
+            {ctaLabel ?? t('public.continueLearning')}
           </DashboardButton>
         </div>
       </div>

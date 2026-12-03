@@ -1,6 +1,7 @@
 import Hls from 'hls.js';
 import { Maximize, Minimize } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { translate, useTranslation } from '@/i18n';
 import { cn } from '@/lib/cn';
 
 interface MuxVideoPlayerProps {
@@ -28,6 +29,7 @@ export function MuxVideoPlayer({
   onEnded,
   className,
 }: MuxVideoPlayerProps) {
+  const { t } = useTranslation();
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const playerRef = useRef<HTMLDivElement>(null);
   const [playbackError, setPlaybackError] = useState<string | null>(null);
@@ -62,13 +64,13 @@ export function MuxVideoPlayer({
       hls.attachMedia(video);
       hls.on(Hls.Events.ERROR, (_event, data) => {
         if (data.fatal) {
-          setPlaybackError('Unable to stream this video right now. Please try again.');
+          setPlaybackError(translate('public.playbackStreamError'));
         }
       });
     } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
       video.src = sourceUrl;
     } else {
-      setPlaybackError('Your browser does not support HLS video playback.');
+      setPlaybackError(translate('public.hlsNotSupported'));
     }
 
     return () => {
@@ -138,7 +140,7 @@ export function MuxVideoPlayer({
             disableRemotePlayback={Boolean(watermark)}
             onLoadedMetadata={() => changeSpeed(speed)}
             onEnded={onEnded}
-            aria-label={title ?? 'Course video player'}
+            aria-label={title ?? t('public.courseVideoPlayerAria')}
             className="h-full w-full"
           />
           {watermark && (
@@ -150,18 +152,18 @@ export function MuxVideoPlayer({
             </span>
           )}
           <div className="absolute top-2 right-2 flex items-center gap-1">
-            <select aria-label="Playback speed" value={speed} onChange={event => changeSpeed(Number(event.target.value))}
+            <select aria-label={t('public.playbackSpeedAria')} value={speed} onChange={event => changeSpeed(Number(event.target.value))}
               className="h-10 rounded-md bg-black/75 px-2 text-sm text-white focus-visible:outline-2 focus-visible:outline-white">
               {playbackSpeeds.map(value => <option key={value} value={value}>{value}x</option>)}
             </select>
             {watermark && document.fullscreenEnabled && (
-              <button type="button" aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+              <button type="button" aria-label={isFullscreen ? t('public.exitFullscreen') : t('public.enterFullscreen')}
                 onClick={() => void toggleFullscreen()} className="grid size-10 place-items-center rounded-md bg-black/75 text-white focus-visible:outline-2 focus-visible:outline-white">
                 {isFullscreen ? <Minimize aria-hidden="true" className="size-4" /> : <Maximize aria-hidden="true" className="size-4" />}
               </button>
             )}
           </div>
-          {fullscreenError && <p role="status" className="absolute top-14 right-2 rounded bg-black/75 px-2 py-1 text-xs text-white">Fullscreen is unavailable.</p>}
+          {fullscreenError && <p role="status" className="absolute top-14 right-2 rounded bg-black/75 px-2 py-1 text-xs text-white">{t('public.fullscreenUnavailable')}</p>}
         </>
       )}
     </div>

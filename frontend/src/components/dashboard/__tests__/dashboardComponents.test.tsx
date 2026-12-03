@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { DashboardThemeProvider } from '@/layouts/DashboardThemeProvider';
 import {
@@ -114,5 +115,16 @@ describe('Dashboard UI Kit (Ant Design themed)', () => {
     expect(screen.getByText('lesson1.mp4')).toBeInTheDocument();
     expect(screen.getByText('Nothing here yet')).toBeInTheDocument();
     expect(screen.getByText('Server error')).toBeInTheDocument();
+  });
+
+  it('renders MetricCard as a router link when `to` is provided', () => {
+    renderDashboard(
+      <MemoryRouter>
+        <MetricCard label="Draft Courses" value={3} to="/instructor/courses?status=draft" />
+      </MemoryRouter>,
+    );
+
+    const link = screen.getByRole('link', { name: /Draft Courses/i });
+    expect(link).toHaveAttribute('href', '/instructor/courses?status=draft');
   });
 });

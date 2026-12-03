@@ -34,6 +34,7 @@ import { useGetMyCourseEnrollmentQuery } from '@/features/library/libraryApi';
 import { REFUND_POLICY_PATH } from '@/features/policies/policyLinks';
 import { CourseSaveButton } from '@/features/wishlist/CourseSaveButton';
 import { useCourseSaveStatuses } from '@/features/wishlist/wishlistApi';
+import { useTranslation } from '@/i18n';
 import { parseApiError } from '@/lib/apiError';
 import { formatDuration } from '@/lib/formatters';
 import { useCooldown } from '@/lib/useCooldown';
@@ -47,6 +48,7 @@ const MuxVideoPlayer = lazy(() =>
 export const PENDING_ORDER_STORAGE_KEY = 'pathly_pending_order_id';
 
 export function CourseDetailsPage() {
+  const { t } = useTranslation();
   const { slug = '' } = useParams();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -111,7 +113,7 @@ export function CourseDetailsPage() {
   );
   const isQuoting = couponQuery.isFetching;
   const activeCoupon = !isQuoting && !couponQuery.isError ? couponQuery.currentData?.data.quote : undefined;
-  const couponError = couponQuery.isError ? parseApiError(couponQuery.error, 'Unable to apply this code.').message
+  const couponError = couponQuery.isError ? parseApiError(couponQuery.error, t('public.unableToApplyCode')).message
     : couponCheckoutError?.scope === couponScope ? couponCheckoutError.message : undefined;
 
   if (isFetching && !course) {
@@ -130,14 +132,14 @@ export function CourseDetailsPage() {
   }
 
   if (isError || !course) {
-    const parsed = parseApiError(error, 'Course was not found.');
+    const parsed = parseApiError(error, t('public.courseWasNotFound'));
     return (
       <div className="mx-auto max-w-[720px] px-md py-section">
         <PublicErrorStateCard
-          title={parsed.status === 404 ? 'Course Not Found' : 'Unable to load course'}
+          title={parsed.status === 404 ? t('public.courseNotFound') : t('public.unableToLoadCourse')}
           message={parsed.message}
           onRetry={parsed.status === 404 ? () => navigate('/courses') : () => refetch()}
-          retryLabel={parsed.status === 404 ? 'Browse Catalog' : 'Try Again'}
+          retryLabel={parsed.status === 404 ? t('public.browseCourses') : t('common.retry')}
         />
       </div>
     );
@@ -165,7 +167,7 @@ export function CourseDetailsPage() {
 
   const loadPreviewPlayback = async (lesson: PublicOutlineLesson) => {
     if (!lesson.isPreview) {
-      showToast('This lesson requires enrollment to watch.', 'info');
+      showToast(t('public.lessonRequiresEnrollment'), 'info');
       return;
     }
 
@@ -180,10 +182,10 @@ export function CourseDetailsPage() {
     } catch (err) {
       const parsed = parseApiError(err);
       if (parsed.code === 'PLAYBACK_PREPARING' || parsed.status === 503) {
-        setPlaybackError('This preview video is still preparing. Please try again in a moment.');
+        setPlaybackError(t('public.previewPreparing'));
       } else if (parsed.status === 429 && parsed.retryAfterSeconds) {
         setPlaybackError(
-          `Too many preview requests. Please wait ${parsed.retryAfterSeconds} seconds and retry.`,
+          t('public.tooManyPreviewRequests', { seconds: parsed.retryAfterSeconds }),
         );
       } else {
         setPlaybackError(parsed.message);
@@ -209,7 +211,7 @@ export function CourseDetailsPage() {
     if (course.priceMinor === 0) {
       try {
         await enrollFree(course.id).unwrap();
-        showToast('Enrolled! Opening your course.', 'success');
+        showToast(t('public.enrolledSuccessToast'), 'success');
         navigate(`/app/my-courses/${course.id}`);
       } catch (err) {
         const parsed = parseApiError(err);
@@ -223,7 +225,7 @@ export function CourseDetailsPage() {
 
     const mobile = phoneNumber.trim();
     if (paymentMarket === 'egypt' && !/^(?:\+20|0)1[0125]\d{8}$/.test(mobile)) {
-      showToast('Enter a valid Egyptian mobile number for Paymob checkout.', 'error');
+      showToast(t('public.invalidEgyptianPhone'), 'error');
       return;
     }
     try {
@@ -249,23 +251,17 @@ export function CourseDetailsPage() {
         if (refreshed.data?.data.enrolled === true) {
           navigate(`/app/my-courses/${course.id}`);
         } else {
-          showToast('Check your Order History for access to this purchase.', 'info');
+          showToast(t('public.alreadyEnrolledOrderHint'), 'info');
         }
       } else if (parsed.code === 'PAYMENT_PENDING') {
-        showToast(
-          'An existing purchase attempt for this course is in progress. Please wait or check Order History.',
-          'info',
-        );
+        showToast(t('public.paymentPendingHint'), 'info');
       } else if (parsed.code === 'CHECKOUT_PROVIDER_MISMATCH') {
         const originalMarket = paymentMarket === 'egypt' ? 'international' : 'egypt';
         const originalProvider = originalMarket === 'egypt' ? 'Paymob' : 'Stripe';
         setSelectedMarket(originalMarket);
-        showToast(`Your earlier checkout for this course used ${originalProvider}. If you already paid, check Order History. Otherwise, continue with ${originalProvider} to check that attempt.`, 'info');
+        showToast(t('public.checkoutProviderMismatch', { provider: originalProvider }), 'info');
       } else if (parsed.code === 'PAYMENT_RECONCILIATION_REQUIRED') {
-        showToast(
-          'A prior payment attempt requires reconciliation. Please check your Order History before retrying.',
-          'error',
-        );
+        showToast(t('public.reconciliationRequired'), 'error');
       } else {
         showToast(parsed.message, 'error');
       }
@@ -273,45 +269,45 @@ export function CourseDetailsPage() {
   };
 
   const levelLabels: Record<string, string> = {
-    beginner: 'Beginner',
-    intermediate: 'Intermediate',
-    advanced: 'Advanced',
-    all_levels: 'All Levels',
+    beginner: t('public.beginner'),
+    intermediate: t('public.intermediate'),
+    advanced: t('public.advanced'),
+    all_levels: t('public.allLevels'),
   };
 
   const languageLabels: Record<string, string> = {
-    ar: 'Arabic',
-    en: 'English',
+    ar: t('public.arabic'),
+    en: t('public.english'),
   };
 
   const durationText =
     course.totalDurationSeconds === null
-      ? 'Duration unavailable'
+      ? t('common.durationUnavailable')
       : formatDuration(course.totalDurationSeconds);
 
   const purchaseLabel = isCoolingDown
-    ? `Please wait ${secondsLeft}s`
+    ? t('common.pleaseWait', { seconds: secondsLeft })
     : course.priceMinor === 0
-      ? 'Enroll for Free'
-      : 'Purchase Course';
-  const ctaLabel = checkingAccess ? 'Checking course access…'
-    : accessUnavailable ? 'Retry access check'
-      : isEnrolled ? 'Continue Learning' : purchaseLabel;
+      ? t('public.enrollForFree')
+      : t('public.purchaseCourse');
+  const ctaLabel = checkingAccess ? t('public.checkingAccess')
+    : accessUnavailable ? t('public.retryAccessCheck')
+      : isEnrolled ? t('public.continueLearning') : purchaseLabel;
 
   return (
     <div className="mx-auto max-w-[1200px] px-md md:px-xxl py-xxl space-y-xl">
       {/* Breadcrumb */}
-      <nav aria-label="Breadcrumb" className="flex items-center gap-xs text-[13px] text-ink-muted flex-wrap">
+      <nav aria-label={t('public.breadcrumbAria')} className="flex items-center gap-xs text-[13px] text-ink-muted flex-wrap">
         <Link to="/" className="hover:text-primary transition-colors">
-          Home
+          {t('nav.home')}
         </Link>
-        <ChevronRight className="h-3.5 w-3.5" />
+        <ChevronRight className="h-3.5 w-3.5 rtl:rotate-180" />
         <Link to="/courses" className="hover:text-primary transition-colors">
-          Courses
+          {t('nav.courses')}
         </Link>
         {course.category && (
           <>
-            <ChevronRight className="h-3.5 w-3.5" />
+            <ChevronRight className="h-3.5 w-3.5 rtl:rotate-180" />
             <Link
               to={`/courses?categoryId=${encodeURIComponent(course.category.id)}`}
               className="hover:text-primary transition-colors"
@@ -320,7 +316,7 @@ export function CourseDetailsPage() {
             </Link>
           </>
         )}
-        <ChevronRight className="h-3.5 w-3.5" />
+        <ChevronRight className="h-3.5 w-3.5 rtl:rotate-180" />
         <span className="text-ink font-medium truncate max-w-[260px]">{course.title}</span>
       </nav>
 
@@ -355,8 +351,8 @@ export function CourseDetailsPage() {
             <div className="flex flex-wrap items-center gap-lg pt-xs text-[13px] text-ink-muted border-t border-hairline">
               <span className="inline-flex items-center gap-xs">
                 <Layers className="h-4 w-4 text-primary" />
-                {course.sectionCount} {course.sectionCount === 1 ? 'Section' : 'Sections'} •{' '}
-                {course.lessonCount} {course.lessonCount === 1 ? 'Lesson' : 'Lessons'}
+                {course.sectionCount} {course.sectionCount === 1 ? t('common.sectionSingular') : t('common.sectionPlural')} •{' '}
+                {course.lessonCount} {course.lessonCount === 1 ? t('common.lessonSingular') : t('common.lessonPlural')}
               </span>
               <span className="inline-flex items-center gap-xs">
                 <BookOpen className="h-4 w-4 text-primary" />
@@ -372,15 +368,16 @@ export function CourseDetailsPage() {
 
             {course.unknownDurationCount > 0 && (
               <p className="text-[12px] text-ink-muted">
-                Note: {course.unknownDurationCount}{' '}
-                {course.unknownDurationCount === 1 ? 'lesson does' : 'lessons do'} not yet have a confirmed duration.
+                {course.unknownDurationCount === 1
+                  ? t('public.unknownDurationSingular', { count: course.unknownDurationCount })
+                  : t('public.unknownDurationPlural', { count: course.unknownDurationCount })}
               </p>
             )}
           </section>
 
           {course.learningOutcomes.length > 0 && (
             <section className="bg-surface rounded-xxl p-xxl shadow-card border border-hairline space-y-md">
-              <h2 className="text-[20px] font-bold text-ink">What You&apos;ll Learn</h2>
+              <h2 className="text-[20px] font-bold text-ink">{t('public.whatYouWillLearn')}</h2>
               <ul className="grid grid-cols-1 sm:grid-cols-2 gap-sm">
                 {course.learningOutcomes.map((outcome) => (
                   <li key={outcome} className="flex items-start gap-sm text-[14px] text-ink">
@@ -394,8 +391,8 @@ export function CourseDetailsPage() {
 
           {course.requirements.length > 0 && (
             <section className="bg-surface rounded-xxl p-xxl shadow-card border border-hairline space-y-md">
-              <h2 className="text-[20px] font-bold text-ink">Prerequisites</h2>
-              <ul className="list-disc pl-lg space-y-xs text-[14px] text-ink-secondary">
+              <h2 className="text-[20px] font-bold text-ink">{t('public.prerequisites')}</h2>
+              <ul className="list-disc ps-lg space-y-xs text-[14px] text-ink-secondary">
                 {course.requirements.map((req) => (
                   <li key={req}>{req}</li>
                 ))}
@@ -404,7 +401,7 @@ export function CourseDetailsPage() {
           )}
 
           <section className="bg-surface rounded-xxl p-xxl shadow-card border border-hairline space-y-md">
-            <h2 className="text-[20px] font-bold text-ink">About This Course</h2>
+            <h2 className="text-[20px] font-bold text-ink">{t('public.aboutThisCourse')}</h2>
             <div className="text-[14px] leading-[1.7] text-ink-secondary whitespace-pre-line wrap-anywhere">
               {course.description}
             </div>
@@ -412,10 +409,10 @@ export function CourseDetailsPage() {
 
           <section className="bg-surface rounded-xxl p-xxl shadow-card border border-hairline space-y-md">
             <div className="flex flex-wrap items-center justify-between gap-xs">
-              <h2 className="text-[24px] font-bold text-ink">Course Curriculum</h2>
+              <h2 className="text-[24px] font-bold text-ink">{t('public.courseCurriculum')}</h2>
               <span className="text-[13px] text-ink-muted">
-                {course.sectionCount} {course.sectionCount === 1 ? 'section' : 'sections'} •{' '}
-                {course.lessonCount} {course.lessonCount === 1 ? 'lesson' : 'lessons'} • {durationText}
+                {course.sectionCount} {course.sectionCount === 1 ? t('common.sectionSingular') : t('common.sectionPlural')} •{' '}
+                {course.lessonCount} {course.lessonCount === 1 ? t('common.lessonSingular') : t('common.lessonPlural')} • {durationText}
               </span>
             </div>
             <PublicCurriculumOutline
@@ -426,7 +423,7 @@ export function CourseDetailsPage() {
 
           {course.instructor && (
             <section className="space-y-sm">
-              <h2 className="text-[20px] font-bold text-ink">Your Instructor</h2>
+              <h2 className="text-[20px] font-bold text-ink">{t('public.yourInstructor')}</h2>
               <InstructorCard
                 instructorId={course.instructor.id}
                 name={course.instructor.name}
@@ -452,7 +449,7 @@ export function CourseDetailsPage() {
                 {paymentMethods && <CheckoutPaymentMethods methods={paymentMethods} value={paymentMarket}
                   disabled={isCheckoutLoading} onChange={setSelectedMarket} />}
                 {paymentMarket === 'egypt' && !marketUnavailable && user && (
-                  <PublicInput label="Egyptian mobile number" type="tel" autoComplete="tel"
+                  <PublicInput label={t('public.egyptianMobileLabel')} type="tel" autoComplete="tel"
                     placeholder="01XXXXXXXXX" value={phoneNumber} disabled={isCheckoutLoading}
                     onChange={event => setPhoneNumber(event.target.value)} />
                 )}
@@ -464,12 +461,12 @@ export function CourseDetailsPage() {
             ctaLoading={checkingAccess || isCheckoutLoading || isEnrolling}
             ctaDisabled={showCheckout && (isCoolingDown || isQuoting || Boolean(course.priceMinor && marketUnavailable))}
             onCtaClick={handlePrimaryPurchaseCta}
-            termsText={isEnrolled ? 'You’re enrolled in this course.'
-              : accessUnavailable ? 'We couldn’t check your enrollment.' : undefined}
+            termsText={isEnrolled ? t('public.enrolledBanner')
+              : accessUnavailable ? t('public.accessCheckFailed') : undefined}
             footerExtra={course.priceMinor > 0 ? (
               <Link to={REFUND_POLICY_PATH} className="flex items-center justify-center gap-xs rounded-md bg-primary-wash px-sm py-xs text-center text-[13px] font-semibold text-primary hover:underline">
                 <ShieldCheck aria-hidden="true" className="h-4 w-4 shrink-0" />
-                14-day refund policy
+                {t('public.refundPolicyBadge')}
               </Link>
             ) : undefined}
             hasPreview={Boolean(firstPreviewLesson)}
@@ -486,7 +483,7 @@ export function CourseDetailsPage() {
       <PublicModal
         open={previewModalOpen}
         onOpenChange={setPreviewModalOpen}
-        title={previewLesson ? `Preview: ${previewLesson.title}` : 'Course Preview'}
+        title={previewLesson ? t('public.previewTitle', { title: previewLesson.title }) : t('public.coursePreview')}
         maxWidthClass="max-w-[760px]"
       >
         {isPlaybackLoading && !playbackCreds ? (

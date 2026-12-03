@@ -1,5 +1,6 @@
 import { Tag } from 'antd';
 import { inferStatusTone, type StatusTone } from '@/components/dashboard/statusTone';
+import { translate, useTranslation } from '@/i18n';
 import { cn } from '@/lib/cn';
 
 interface StatusBadgeProps {
@@ -28,8 +29,13 @@ const toneStyles: Record<StatusTone, { container: string; dot: string }> = {
 };
 
 export function StatusBadge({ label, tone, className }: StatusBadgeProps) {
+  const { lang } = useTranslation();
   const resolvedTone = tone ?? inferStatusTone(label);
   const style = toneStyles[resolvedTone];
+  const normalized = label.trim().toLowerCase();
+  const statusKey = `statuses.${normalized}`;
+  const translated = translate(statusKey, undefined, lang);
+  const displayLabel = translated !== statusKey ? translated : label;
 
   return (
     <Tag
@@ -40,7 +46,7 @@ export function StatusBadge({ label, tone, className }: StatusBadgeProps) {
       )}
     >
       <span className={cn('h-1.5 w-1.5 rounded-full shrink-0', style.dot)} aria-hidden="true" />
-      <span>{label}</span>
+      <span>{displayLabel}</span>
     </Tag>
   );
 }

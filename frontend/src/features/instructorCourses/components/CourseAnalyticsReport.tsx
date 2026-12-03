@@ -1,5 +1,6 @@
 import { Activity, ChartNoAxesCombined, Flag, Users } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from '@/i18n';
 import type { CourseAnalyticsDto, LessonAnalyticsDto } from '../instructorAnalyticsApi';
 
 const count = new Intl.NumberFormat('en');
@@ -12,6 +13,7 @@ function LessonRow({ lesson, startedLearners, minimumTransitionLearners }: {
   startedLearners: number;
   minimumTransitionLearners: number;
 }) {
+  const { t } = useTranslation();
   const { completionPercent, transition } = lesson;
 
   return (
@@ -22,7 +24,7 @@ function LessonRow({ lesson, startedLearners, minimumTransitionLearners }: {
       </div>
       <div className="min-w-0">
         <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-xs text-ink-nav">
-          <span>{count.format(lesson.completedLearners)} of {count.format(startedLearners)} completed</span>
+          <span>{t('instructor.completedOfStarted', { completed: count.format(lesson.completedLearners), started: count.format(startedLearners) })}</span>
           <span className="font-bold text-teal-900 tabular-nums">{percent(completionPercent)}</span>
         </div>
         {completionPercent !== null && (
@@ -33,23 +35,28 @@ function LessonRow({ lesson, startedLearners, minimumTransitionLearners }: {
       <div className="min-w-0 text-xs text-ink-nav">
         {transition?.reviewSuggested && (
           <span className="mb-1.5 inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-1 font-bold text-amber-950">
-            <Flag aria-hidden="true" className="size-3.5" /> Review this lesson
+            <Flag aria-hidden="true" className="size-3.5" /> {t('instructor.reviewThisLesson')}
           </span>
         )}
         {transition ? (
           <p>
             {transition.eligibleLearners > 0
-              ? `${count.format(transition.advancedLearners)} of ${count.format(transition.eligibleLearners)} continued · ${percent(transition.ratePercent)}`
-              : 'No eligible learners yet'}
-            {transition.eligibleLearners > 0 && transition.eligibleLearners < minimumTransitionLearners && ' · Small sample'}
+              ? t('instructor.continuedRate', {
+                  advanced: count.format(transition.advancedLearners),
+                  eligible: count.format(transition.eligibleLearners),
+                  rate: percent(transition.ratePercent),
+                })
+              : t('instructor.noEligibleLearners')}
+            {transition.eligibleLearners > 0 && transition.eligibleLearners < minimumTransitionLearners && t('instructor.smallSample')}
           </p>
-        ) : <p>First lesson</p>}
+        ) : <p>{t('instructor.firstLesson')}</p>}
       </div>
     </li>
   );
 }
 
 export function CourseAnalyticsReport({ analytics }: { analytics: CourseAnalyticsDto }) {
+  const { t } = useTranslation();
   const { policy, summary, lessons } = analytics;
   const [selectedPage, setSelectedPage] = useState(1);
   const totalPages = Math.ceil(lessons.length / lessonsPerPage);
@@ -57,9 +64,9 @@ export function CourseAnalyticsReport({ analytics }: { analytics: CourseAnalytic
   const start = (page - 1) * lessonsPerPage;
   const end = Math.min(start + lessonsPerPage, lessons.length);
   const metrics = [
-    { label: 'Started the course', value: count.format(summary.startedLearners), Icon: Users },
-    { label: `Active in the last ${policy.activityDays} days`, value: count.format(summary.activeLearners), Icon: Activity },
-    { label: 'Average progress', value: percent(summary.averageProgressPercent), Icon: ChartNoAxesCombined },
+    { label: t('instructor.startedTheCourse'), value: count.format(summary.startedLearners), Icon: Users },
+    { label: t('instructor.activeLastDays', { days: policy.activityDays }), value: count.format(summary.activeLearners), Icon: Activity },
+    { label: t('instructor.averageProgress'), value: percent(summary.averageProgressPercent), Icon: ChartNoAxesCombined },
   ];
 
   return (
@@ -80,29 +87,33 @@ export function CourseAnalyticsReport({ analytics }: { analytics: CourseAnalytic
 
       {lessons.length > 0 ? (
         <div>
-          <h3 id="lesson-completion-heading" className="text-base font-bold text-ink">Lesson completion</h3>
+          <h3 id="lesson-completion-heading" className="text-base font-bold text-ink">{t('instructor.lessonCompletion')}</h3>
           <p className="mt-1 text-sm leading-6 text-ink-nav">
-            Completion is measured among learners who started. Continuation includes learners who finished the previous lesson
-            at least {policy.transitionDays} days ago. Review flags appear below {policy.reviewBelowPercent}% continuation
-            with at least {policy.minimumTransitionLearners} eligible learners.
+            {t('instructor.lessonCompletionDesc', {
+              transitionDays: policy.transitionDays,
+              reviewBelowPercent: policy.reviewBelowPercent,
+              minLearners: policy.minimumTransitionLearners,
+            })}
           </p>
-          {summary.startedLearners === 0 && <p className="mt-2 text-sm font-semibold text-ink-nav">No learners have completed a lesson yet.</p>}
+          {summary.startedLearners === 0 && <p className="mt-2 text-sm font-semibold text-ink-nav">{t('instructor.noLearnersCompleted')}</p>}
           {totalPages > 1 && (
-            <nav aria-label="Lesson pages" className="mt-4 flex flex-wrap items-center justify-between gap-2">
+            <nav aria-label={t('instructor.lessonPagesAria')} className="mt-4 flex flex-wrap items-center justify-between gap-2">
               <p role="status" className="text-sm text-ink-nav tabular-nums">
-                {start + 1 === end ? `Lesson ${count.format(end)}` : `Lessons ${count.format(start + 1)}–${count.format(end)}`} of {count.format(lessons.length)}
+                {start + 1 === end
+                  ? t('instructor.singleLessonOf', { index: count.format(end), total: count.format(lessons.length) })
+                  : t('instructor.lessonRangeOf', { start: count.format(start + 1), end: count.format(end), total: count.format(lessons.length) })}
               </p>
               <div className="flex flex-wrap items-center gap-2">
                 <button type="button" className={pageButtonClass} disabled={page === 1}
-                  onClick={() => setSelectedPage(page - 1)}>Previous</button>
+                  onClick={() => setSelectedPage(page - 1)}>{t('common.previous')}</button>
                 <button type="button" className={pageButtonClass} disabled={page === totalPages}
-                  onClick={() => setSelectedPage(page + 1)}>Next</button>
+                  onClick={() => setSelectedPage(page + 1)}>{t('common.next')}</button>
               </div>
             </nav>
           )}
           <div className="mt-4 overflow-hidden rounded-xl border border-border">
             <div aria-hidden="true" className="hidden grid-cols-[1.1fr_1fr_1fr] gap-5 bg-surface-muted px-5 py-2.5 text-xs font-bold text-ink-nav xl:grid">
-              <span>Lesson</span><span>Completion</span><span>From previous lesson</span>
+              <span>{t('instructor.colLesson')}</span><span>{t('instructor.colCompletion')}</span><span>{t('instructor.colFromPrevious')}</span>
             </div>
             <ol start={start + 1} aria-labelledby="lesson-completion-heading" className="divide-y divide-border">
               {lessons.slice(start, end).map(lesson => <LessonRow key={lesson.lessonId} lesson={lesson} startedLearners={summary.startedLearners}
@@ -110,7 +121,7 @@ export function CourseAnalyticsReport({ analytics }: { analytics: CourseAnalytic
             </ol>
           </div>
         </div>
-      ) : <p className="text-sm text-ink-nav">This course has no lessons yet.</p>}
+      ) : <p className="text-sm text-ink-nav">{t('instructor.courseHasNoLessons')}</p>}
     </div>
   );
 }

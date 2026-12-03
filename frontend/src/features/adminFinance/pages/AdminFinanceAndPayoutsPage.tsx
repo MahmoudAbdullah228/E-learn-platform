@@ -39,6 +39,7 @@ import {
 import { useGetAdminFinanceSummaryQuery } from '@/features/adminUsers/adminUsersApi';
 import { parseApiError } from '@/lib/apiError';
 import { formatEgpAmount } from '@/lib/formatters';
+import { useTranslation } from '@/i18n';
 
 function createIdempotencyKey(prefix: string): string {
   const raw =
@@ -50,6 +51,7 @@ function createIdempotencyKey(prefix: string): string {
 
 export default function AdminFinanceAndPayoutsPage() {
   const { message } = useDashboardNotify();
+  const { t, lang } = useTranslation();
 
   // Platform & per-instructor finance summary lookup
   const [instructorLookupId, setInstructorLookupId] = useState('');
@@ -129,7 +131,7 @@ export default function AdminFinanceAndPayoutsPage() {
     setPreviewError(null);
     setPreviewData(null);
     if (!/^[a-f\d]{24}$/i.test(previewInstructorId.trim())) {
-      setPreviewError('Please enter a valid 24-character Instructor ObjectId.');
+      setPreviewError(t('admin.invalidInstructorObjectId'));
       return;
     }
     try {
@@ -153,7 +155,7 @@ export default function AdminFinanceAndPayoutsPage() {
         cutoffAt: previewCutoffIso.trim(),
         idempotencyKey: createIdempotencyKey('payout'),
       }).unwrap();
-      void message.success('Draft payout reserved.');
+      void message.success(t('admin.draftPayoutReserved'));
       setSelectedPayoutId(res.data.payout.id);
       setConfirmedAmountMinor(res.data.payout.amountMinor);
     } catch (err) {
@@ -170,7 +172,7 @@ export default function AdminFinanceAndPayoutsPage() {
         expectedRevision: activePayoutDetail.revision,
         transferMethod,
       }).unwrap();
-      void message.success('Payout sealed and submitted (pending confirmation).');
+      void message.success(t('admin.payoutSealed'));
     } catch (err) {
       setPayoutModalError(parseApiError(err).message);
     }
@@ -192,7 +194,7 @@ export default function AdminFinanceAndPayoutsPage() {
             : activePayoutDetail.amountMinor,
         transferReference: transferReference.trim().toUpperCase(),
       }).unwrap();
-      void message.success('Payout marked Paid.');
+      void message.success(t('admin.payoutMarkedPaid'));
       setTransferReference('');
     } catch (err) {
       setPayoutModalError(parseApiError(err).message);
@@ -204,7 +206,7 @@ export default function AdminFinanceAndPayoutsPage() {
     setPayoutModalError(null);
     const trimmedReason = payoutActionReason.trim();
     if (trimmedReason.length < 10) {
-      setPayoutModalError('Cancellation reason must be at least 10 characters.');
+      setPayoutModalError(t('admin.cancelReasonMin'));
       return;
     }
     try {
@@ -221,7 +223,7 @@ export default function AdminFinanceAndPayoutsPage() {
             }
           : {}),
       }).unwrap();
-      void message.success('Payout cancelled.');
+      void message.success(t('admin.payoutCancelled'));
       setPayoutActionReason('');
     } catch (err) {
       setPayoutModalError(parseApiError(err).message);
@@ -233,7 +235,7 @@ export default function AdminFinanceAndPayoutsPage() {
     setPayoutModalError(null);
     const trimmedReason = payoutActionReason.trim();
     if (trimmedReason.length < 10) {
-      setPayoutModalError('Reconciliation reason must be at least 10 characters.');
+      setPayoutModalError(t('admin.reconcileReasonMin'));
       return;
     }
     try {
@@ -257,7 +259,7 @@ export default function AdminFinanceAndPayoutsPage() {
               evidenceReference: transferReference.trim().toUpperCase(),
             }),
       }).unwrap();
-      void message.success('Payout reconciliation recorded.');
+      void message.success(t('admin.reconciliationRecorded'));
       setPayoutActionReason('');
     } catch (err) {
       setPayoutModalError(parseApiError(err).message);
@@ -268,11 +270,11 @@ export default function AdminFinanceAndPayoutsPage() {
     e.preventDefault();
     setRefundFormError(null);
     if (!/^[a-f\d]{24}$/i.test(refundOrderId.trim())) {
-      setRefundFormError('Please enter a valid 24-character Order ObjectId.');
+      setRefundFormError(t('admin.invalidOrderObjectId'));
       return;
     }
     if (refundReason.trim().length < 10 || refundReason.trim().length > 500) {
-      setRefundFormError('Refund reason must be 10 to 500 characters.');
+      setRefundFormError(t('admin.refundReasonLength'));
       return;
     }
     try {
@@ -284,7 +286,7 @@ export default function AdminFinanceAndPayoutsPage() {
       }).unwrap();
       setRefundOrderId('');
       setRefundReason('');
-      void message.success('Refund reservation accepted.');
+      void message.success(t('admin.refundReservationAccepted'));
     } catch (err) {
       setRefundFormError(parseApiError(err).message);
     }
@@ -292,7 +294,7 @@ export default function AdminFinanceAndPayoutsPage() {
 
   const payoutColumns: ColumnsType<AdminPayoutDto> = [
     {
-      title: 'Payout ID',
+      title: t('instructor.colPayoutId'),
       dataIndex: 'id',
       key: 'id',
       render: (id: string) => (
@@ -300,7 +302,7 @@ export default function AdminFinanceAndPayoutsPage() {
       ),
     },
     {
-      title: 'Instructor ID',
+      title: t('admin.instructorId'),
       dataIndex: 'instructorId',
       key: 'instructorId',
       render: (id: string) => (
@@ -308,7 +310,7 @@ export default function AdminFinanceAndPayoutsPage() {
       ),
     },
     {
-      title: 'Amount',
+      title: t('orders.amount'),
       dataIndex: 'amountMinor',
       key: 'amountMinor',
       render: (val: number) => (
@@ -316,19 +318,19 @@ export default function AdminFinanceAndPayoutsPage() {
       ),
     },
     {
-      title: 'Status',
+      title: t('orders.status'),
       dataIndex: 'status',
       key: 'status',
       render: (val: string) => <StatusBadge label={val} />,
     },
     {
-      title: 'Reference',
+      title: t('admin.reference'),
       dataIndex: 'transferReference',
       key: 'transferReference',
       render: (val: string | null) => val ?? '—',
     },
     {
-      title: 'Action',
+      title: t('orders.action'),
       key: 'action',
       render: (_v, record) => (
         <DashboardButton
@@ -342,7 +344,7 @@ export default function AdminFinanceAndPayoutsPage() {
             }
           }}
         >
-          Manage Lifecycle
+          {t('admin.manageLifecycle')}
         </DashboardButton>
       ),
     },
@@ -350,7 +352,7 @@ export default function AdminFinanceAndPayoutsPage() {
 
   const refundColumns: ColumnsType<AdminRefundDto> = [
     {
-      title: 'Refund ID',
+      title: t('admin.colRefundId'),
       dataIndex: 'id',
       key: 'id',
       render: (id: string) => (
@@ -358,13 +360,13 @@ export default function AdminFinanceAndPayoutsPage() {
       ),
     },
     {
-      title: 'Order ID',
+      title: t('orders.orderId'),
       dataIndex: 'orderId',
       key: 'orderId',
       render: (id: string) => <span className="font-mono text-[12px]">{id}</span>,
     },
     {
-      title: 'Amount',
+      title: t('orders.amount'),
       dataIndex: 'amountMinor',
       key: 'amountMinor',
       render: (val: number) => (
@@ -372,16 +374,17 @@ export default function AdminFinanceAndPayoutsPage() {
       ),
     },
     {
-      title: 'Status',
+      title: t('orders.status'),
       dataIndex: 'status',
       key: 'status',
       render: (val: string) => <StatusBadge label={val.replace(/_/g, ' ')} />,
     },
     {
-      title: 'Created',
+      title: t('orders.created'),
       dataIndex: 'createdAt',
       key: 'createdAt',
-      render: (val: string) => new Date(val).toLocaleString(),
+      render: (val: string) =>
+        new Date(val).toLocaleString(lang === 'ar' ? 'ar-EG' : undefined),
     },
   ];
 
@@ -390,10 +393,10 @@ export default function AdminFinanceAndPayoutsPage() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-md">
         <div>
           <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-primary">
-            Platform &amp; Instructor Settlements
+            {t('admin.settlementsEyebrow')}
           </span>
           <h1 className="text-[24px] font-bold text-ink mt-xxs">
-            Admin Finance, Payouts &amp; Refunds
+            {t('admin.financeConsoleTitle')}
           </h1>
         </div>
 
@@ -406,13 +409,13 @@ export default function AdminFinanceAndPayoutsPage() {
           className="flex gap-xs"
         >
           <Input
-            placeholder="Filter by Instructor ID (optional)"
+            placeholder={t('admin.filterInstructorOptional')}
             value={instructorLookupId}
             onChange={(e) => setInstructorLookupId(e.target.value)}
             style={{ width: 260 }}
           />
           <DashboardButton htmlType="submit" variant="secondary">
-            Filter
+            {t('admin.filter')}
           </DashboardButton>
         </form>
       </div>
@@ -427,25 +430,29 @@ export default function AdminFinanceAndPayoutsPage() {
       ) : summary ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-md">
           <MetricCard
-            label={appliedInstructorId ? 'Instructor Net Sales' : 'Platform Net Sales'}
+            label={
+              appliedInstructorId
+                ? t('admin.instructorNetSales')
+                : t('admin.platformNetSales')
+            }
             value={formatEgpAmount(summary.netSalesMinor)}
             icon={<DollarOutlined />}
             iconTone="teal"
           />
           <MetricCard
-            label="Platform Commission Net"
+            label={t('admin.platformCommissionNet')}
             value={formatEgpAmount(summary.platformCommissionNetMinor)}
             icon={<SafetyCertificateOutlined />}
             iconTone="blue"
           />
           <MetricCard
-            label="Eligible Unpaid Earnings"
+            label={t('admin.eligibleUnpaidEarnings')}
             value={formatEgpAmount(summary.eligibleAvailableMinor)}
             icon={<WalletOutlined />}
             iconTone="green"
           />
           <MetricCard
-            label="Paid Payouts (30d)"
+            label={t('admin.paidPayouts30d')}
             value={formatEgpAmount(summary.paidPayoutsMinor)}
             icon={<CheckCircleOutlined />}
             iconTone="green"
@@ -457,13 +464,13 @@ export default function AdminFinanceAndPayoutsPage() {
         items={[
           {
             key: 'payouts',
-            label: 'Payouts & Settlement Lifecycle',
+            label: t('admin.tabPayoutsLifecycle'),
             children: (
               <div className="space-y-lg">
                 {/* Settlement Preview & Draft Creation */}
                 <Card className="rounded-lg shadow-card border-hairline space-y-md">
                   <h2 className="text-[18px] font-semibold text-ink m-0">
-                    Preview &amp; Reserve Settlement Draft
+                    {t('admin.previewReserveTitle')}
                   </h2>
                   {previewError && (
                     <Alert type="error" showIcon title={previewError} />
@@ -473,18 +480,18 @@ export default function AdminFinanceAndPayoutsPage() {
                     className="grid grid-cols-1 md:grid-cols-4 gap-sm items-end"
                   >
                     <DashboardInput
-                      label="Instructor ID"
+                      label={t('admin.instructorId')}
                       placeholder="24-char ObjectId"
                       value={previewInstructorId}
                       onChange={(e) => setPreviewInstructorId(e.target.value)}
                     />
                     <DashboardInput
-                      label="Month (YYYY-MM)"
+                      label={t('admin.monthLabel')}
                       value={previewMonth}
                       onChange={(e) => setPreviewMonth(e.target.value)}
                     />
                     <DashboardInput
-                      label="Cutoff (ISO UTC)"
+                      label={t('admin.cutoffLabel')}
                       value={previewCutoffIso}
                       onChange={(e) => setPreviewCutoffIso(e.target.value)}
                     />
@@ -493,20 +500,20 @@ export default function AdminFinanceAndPayoutsPage() {
                       variant="outline"
                       loading={isPreviewing}
                     >
-                      Preview Settlement
+                      {t('admin.previewSettlement')}
                     </DashboardButton>
                   </form>
 
                   {previewData && (
                     <div className="rounded-md bg-surface-subtle border border-border p-md space-y-sm">
                       <Descriptions column={{ xs: 1, sm: 3 }} size="small">
-                        <Descriptions.Item label="Eligible Sales">
+                        <Descriptions.Item label={t('admin.eligibleSales')}>
                           {formatEgpAmount(previewData.eligibleSalesMinor)}
                         </Descriptions.Item>
-                        <Descriptions.Item label="Negative Carry">
+                        <Descriptions.Item label={t('admin.negativeCarry')}>
                           {formatEgpAmount(previewData.negativeCarryMinor)}
                         </Descriptions.Item>
-                        <Descriptions.Item label="Net Eligible">
+                        <Descriptions.Item label={t('admin.netEligible')}>
                           <span className="font-bold">
                             {formatEgpAmount(previewData.netEligibleMinor)}
                           </span>
@@ -517,7 +524,9 @@ export default function AdminFinanceAndPayoutsPage() {
                         <Alert
                           type="warning"
                           showIcon
-                          title={`Blocked: ${previewData.reasonCodes.join(', ')}`}
+                          title={t('admin.blockedCodes', {
+                            codes: previewData.reasonCodes.join(', '),
+                          })}
                         />
                       )}
 
@@ -529,7 +538,7 @@ export default function AdminFinanceAndPayoutsPage() {
                         }
                         onClick={handleCreateDraftPayout}
                       >
-                        Create Draft Payout
+                        {t('admin.createDraftPayout')}
                       </DashboardButton>
                     </div>
                   )}
@@ -550,7 +559,9 @@ export default function AdminFinanceAndPayoutsPage() {
                       columns={payoutColumns}
                       dataSource={payoutsQuery.data?.data?.payouts ?? []}
                       locale={{
-                        emptyText: <DashboardEmptyState title="No payouts found" />,
+                        emptyText: (
+                          <DashboardEmptyState title={t('admin.noPayoutsFound')} />
+                        ),
                       }}
                       toolbarRight={
                         <Select
@@ -561,11 +572,11 @@ export default function AdminFinanceAndPayoutsPage() {
                           }}
                           style={{ width: 160 }}
                           options={[
-                            { label: 'All Statuses', value: 'all' },
-                            { label: 'Draft', value: 'draft' },
-                            { label: 'Pending', value: 'pending' },
-                            { label: 'Paid', value: 'paid' },
-                            { label: 'Cancelled', value: 'cancelled' },
+                            { label: t('common.allStatuses'), value: 'all' },
+                            { label: t('statuses.draft'), value: 'draft' },
+                            { label: t('statuses.pending'), value: 'pending' },
+                            { label: t('statuses.paid'), value: 'paid' },
+                            { label: t('statuses.cancelled'), value: 'cancelled' },
                           ]}
                         />
                       }
@@ -578,7 +589,7 @@ export default function AdminFinanceAndPayoutsPage() {
                           variant="secondary"
                           onClick={() => setPayoutCursor(undefined)}
                         >
-                          First Page
+                          {t('common.firstPage')}
                         </DashboardButton>
                       )}
                       {payoutsQuery.data?.data?.pagination.hasMore &&
@@ -592,7 +603,7 @@ export default function AdminFinanceAndPayoutsPage() {
                               )
                             }
                           >
-                            Next Page
+                            {t('common.nextPage')}
                           </DashboardButton>
                         )}
                     </div>
@@ -603,12 +614,12 @@ export default function AdminFinanceAndPayoutsPage() {
           },
           {
             key: 'refunds',
-            label: 'Refunds',
+            label: t('admin.tabRefunds'),
             children: (
               <div className="space-y-lg">
                 <Card className="rounded-lg shadow-card border-hairline space-y-md">
                   <h2 className="text-[18px] font-semibold text-ink m-0">
-                    Initiate Administrative Order Refund
+                    {t('admin.initiateRefundTitle')}
                   </h2>
                   {refundFormError && (
                     <Alert type="error" showIcon title={refundFormError} />
@@ -616,7 +627,7 @@ export default function AdminFinanceAndPayoutsPage() {
                   <form onSubmit={handleInitiateRefund} className="space-y-md">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-md">
                       <DashboardInput
-                        label="Order ID"
+                        label={t('orders.orderId')}
                         placeholder="24-char Order ObjectId"
                         value={refundOrderId}
                         onChange={(e) => setRefundOrderId(e.target.value)}
@@ -626,13 +637,13 @@ export default function AdminFinanceAndPayoutsPage() {
                           checked={refundOverride}
                           onChange={(e) => setRefundOverride(e.target.checked)}
                         >
-                          Override 14-day refund window
+                          {t('admin.overrideRefundWindow')}
                         </Checkbox>
                       </div>
                     </div>
                     <Input.TextArea
                       rows={2}
-                      placeholder="Administrative refund reason (10–500 characters)..."
+                      placeholder={t('admin.refundReasonPlaceholder')}
                       value={refundReason}
                       onChange={(e) => setRefundReason(e.target.value)}
                     />
@@ -641,7 +652,7 @@ export default function AdminFinanceAndPayoutsPage() {
                       variant="primary"
                       loading={isCreatingRefund}
                     >
-                      Reserve &amp; Issue Refund
+                      {t('admin.reserveIssueRefund')}
                     </DashboardButton>
                   </form>
                 </Card>
@@ -659,7 +670,9 @@ export default function AdminFinanceAndPayoutsPage() {
                     columns={refundColumns}
                     dataSource={refundsQuery.data?.data?.refunds ?? []}
                     locale={{
-                      emptyText: <DashboardEmptyState title="No refunds recorded" />,
+                      emptyText: (
+                        <DashboardEmptyState title={t('admin.noRefundsRecorded')} />
+                      ),
                     }}
                     toolbarRight={
                       <Select
@@ -667,14 +680,17 @@ export default function AdminFinanceAndPayoutsPage() {
                         onChange={setRefundStatusFilter}
                         style={{ width: 200 }}
                         options={[
-                          { label: 'All Refund Statuses', value: 'all' },
-                          { label: 'Requested', value: 'requested' },
-                          { label: 'Processing', value: 'processing' },
-                          { label: 'Pending', value: 'pending' },
-                          { label: 'Requires Reconciliation', value: 'requires_reconciliation' },
-                          { label: 'Succeeded', value: 'succeeded' },
-                          { label: 'Failed', value: 'failed' },
-                          { label: 'Cancelled', value: 'cancelled' },
+                          { label: t('admin.allRefundStatuses'), value: 'all' },
+                          { label: t('statuses.requested'), value: 'requested' },
+                          { label: t('statuses.processing'), value: 'processing' },
+                          { label: t('statuses.pending'), value: 'pending' },
+                          {
+                            label: t('statuses.requires_reconciliation'),
+                            value: 'requires_reconciliation',
+                          },
+                          { label: t('statuses.succeeded'), value: 'succeeded' },
+                          { label: t('statuses.failed'), value: 'failed' },
+                          { label: t('statuses.cancelled'), value: 'cancelled' },
                         ]}
                       />
                     }
@@ -691,7 +707,7 @@ export default function AdminFinanceAndPayoutsPage() {
       <DashboardModal
         open={Boolean(selectedPayoutId)}
         onCancel={() => setSelectedPayoutId(null)}
-        title="Payout Settlement Lifecycle"
+        title={t('admin.payoutLifecycleModalTitle')}
         width={680}
       >
         {payoutDetailQuery.isLoading || !activePayoutDetail ? (
@@ -703,21 +719,21 @@ export default function AdminFinanceAndPayoutsPage() {
             )}
 
             <Descriptions column={2} bordered size="small">
-              <Descriptions.Item label="Status">
+              <Descriptions.Item label={t('orders.status')}>
                 <StatusBadge label={activePayoutDetail.status} />
               </Descriptions.Item>
-              <Descriptions.Item label="Amount">
+              <Descriptions.Item label={t('orders.amount')}>
                 <span className="font-bold">
                   {formatEgpAmount(activePayoutDetail.amountMinor)}
                 </span>
               </Descriptions.Item>
-              <Descriptions.Item label="Revision">
+              <Descriptions.Item label={t('admin.revisionLabel')}>
                 {activePayoutDetail.revision}
               </Descriptions.Item>
-              <Descriptions.Item label="Transfer Outcome">
+              <Descriptions.Item label={t('admin.transferOutcome')}>
                 {activePayoutDetail.transferOutcome ?? '—'}
               </Descriptions.Item>
-              <Descriptions.Item label="Transfer Reference" span={2}>
+              <Descriptions.Item label={t('admin.transferReference')} span={2}>
                 {activePayoutDetail.transferReference ?? '—'}
               </Descriptions.Item>
             </Descriptions>
@@ -728,7 +744,7 @@ export default function AdminFinanceAndPayoutsPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-sm">
                   <div className="space-y-xxs">
                     <label className="block text-[13px] font-semibold text-ink">
-                      Transfer Method
+                      {t('admin.transferMethod')}
                     </label>
                     <Select
                       className="w-full"
@@ -736,14 +752,14 @@ export default function AdminFinanceAndPayoutsPage() {
                       disabled={Boolean(activePayoutDetail.transferMethod)}
                       onChange={setTransferMethod}
                       options={[
-                        { label: 'Bank Transfer', value: 'bank_transfer' },
-                        { label: 'Manual Transfer', value: 'manual_transfer' },
-                        { label: 'Test Simulation', value: 'test_simulation' },
+                        { label: t('admin.bankTransfer'), value: 'bank_transfer' },
+                        { label: t('admin.manualTransfer'), value: 'manual_transfer' },
+                        { label: t('admin.testSimulation'), value: 'test_simulation' },
                       ]}
                     />
                   </div>
                   <DashboardInput
-                    label="Transfer Reference (3–128 chars)"
+                    label={t('admin.transferRefLabel')}
                     placeholder="e.g. TXN-2026-0001"
                     value={transferReference}
                     onChange={(e) => setTransferReference(e.target.value)}
@@ -752,14 +768,14 @@ export default function AdminFinanceAndPayoutsPage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-sm">
                   <DashboardInput
-                    label="Transfer Attempt UUID v4"
+                    label={t('admin.transferAttemptLabel')}
                     value={activePayoutDetail.transferAttemptId ?? transferAttemptId}
                     disabled={Boolean(activePayoutDetail.transferAttemptId)}
                     onChange={(e) => setTransferAttemptId(e.target.value)}
                   />
                   <div className="space-y-xxs">
                     <label className="block text-[13px] font-semibold text-ink">
-                      Confirmed Amount (Minor EGP)
+                      {t('admin.confirmedAmountMinor')}
                     </label>
                     <InputNumber
                       className="w-full"
@@ -774,7 +790,7 @@ export default function AdminFinanceAndPayoutsPage() {
 
                 <Input.TextArea
                   rows={2}
-                  placeholder="Reason (10–500 chars, required for Cancel or Reconcile)"
+                  placeholder={t('admin.payoutActionReasonPlaceholder')}
                   value={payoutActionReason}
                   onChange={(e) => setPayoutActionReason(e.target.value)}
                 />
@@ -786,7 +802,7 @@ export default function AdminFinanceAndPayoutsPage() {
                       loading={isSubmittingPayout}
                       onClick={handleSubmitPayout}
                     >
-                      Submit &amp; Seal Payout
+                      {t('admin.submitSealPayout')}
                     </DashboardButton>
                   )}
 
@@ -797,16 +813,19 @@ export default function AdminFinanceAndPayoutsPage() {
                         loading={isMarkingPaid}
                         onClick={handleMarkPaid}
                       >
-                        Confirm Mark Paid
+                        {t('admin.confirmMarkPaid')}
                       </DashboardButton>
                       <Select
                         value={reconcileOutcome}
                         onChange={setReconcileOutcome}
                         style={{ width: 190 }}
                         options={[
-                          { label: 'Reconcile: Paid', value: 'confirmed_paid' },
-                          { label: 'Reconcile: Not Sent', value: 'confirmed_not_sent' },
-                          { label: 'Reconcile: Unknown', value: 'unknown' },
+                          { label: t('admin.reconcilePaid'), value: 'confirmed_paid' },
+                          {
+                            label: t('admin.reconcileNotSent'),
+                            value: 'confirmed_not_sent',
+                          },
+                          { label: t('admin.reconcileUnknown'), value: 'unknown' },
                         ]}
                       />
                       <DashboardButton
@@ -814,7 +833,7 @@ export default function AdminFinanceAndPayoutsPage() {
                         loading={isReconciling}
                         onClick={handleReconcilePayout}
                       >
-                        Reconcile
+                        {t('admin.reconcile')}
                       </DashboardButton>
                     </>
                   )}
@@ -824,7 +843,7 @@ export default function AdminFinanceAndPayoutsPage() {
                     loading={isCancellingPayout}
                     onClick={handleCancelPayout}
                   >
-                    Cancel Payout
+                    {t('admin.cancelPayout')}
                   </DashboardButton>
                 </Space>
               </div>

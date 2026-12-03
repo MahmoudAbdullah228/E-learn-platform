@@ -16,6 +16,7 @@ import {
   useListCatalogCoursesQuery,
   useListPublicCategoriesQuery,
 } from '@/features/catalog/catalogApi';
+import { useTranslation } from '@/i18n';
 import { parseApiError } from '@/lib/apiError';
 import { CourseSaveButton } from '@/features/wishlist/CourseSaveButton';
 import { useCourseSaveStatuses } from '@/features/wishlist/wishlistApi';
@@ -23,6 +24,7 @@ import { useCourseSaveStatuses } from '@/features/wishlist/wishlistApi';
 type PricingFilter = 'all' | 'free' | 'paid';
 
 export function CatalogPage() {
+  const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
@@ -103,7 +105,7 @@ export function CatalogPage() {
     <div className="space-y-xl">
       <div className="space-y-sm">
         <h2 className="text-[14px] font-bold uppercase tracking-[0.06em] text-ink-muted">
-          Pricing
+          {t('public.pricing')}
         </h2>
         <div className="space-y-xxs">
           {(['all', 'free', 'paid'] as const).map((tier) => (
@@ -111,10 +113,10 @@ export function CatalogPage() {
               key={tier}
               label={
                 tier === 'all'
-                  ? 'All Courses'
+                  ? t('public.allCourses')
                   : tier === 'free'
-                    ? 'Free Courses'
-                    : 'Paid Courses'
+                    ? t('nav.footerFreeCourses')
+                    : t('nav.footerPaidCourses')
               }
               checked={pricingParam === tier}
               onCheckedChange={() => updateFilters({ pricing: tier, page: 1 })}
@@ -125,11 +127,11 @@ export function CatalogPage() {
 
       <div className="space-y-sm border-t border-hairline pt-lg">
         <h2 className="text-[14px] font-bold uppercase tracking-[0.06em] text-ink-muted">
-          Categories
+          {t('nav.categories')}
         </h2>
         <div className="space-y-xxs">
           <PublicCheckbox
-            label="All Categories"
+            label={t('public.allCategories')}
             checked={!categoryIdParam}
             onCheckedChange={() => updateFilters({ categoryId: '', page: 1 })}
           />
@@ -157,16 +159,18 @@ export function CatalogPage() {
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-md">
           <div>
             <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-primary">
-              Course Catalog
+              {t('public.catalogEyebrow')}
             </span>
             <h1 className="text-[32px] font-bold leading-[1.25] text-ink mt-xxs">
-              Explore Courses
+              {t('nav.exploreCourses')}
             </h1>
           </div>
           <p className="text-[14px] text-ink-muted">
             {pagination
-              ? `${pagination.total} ${pagination.total === 1 ? 'course' : 'courses'} found`
-              : 'Browse published courses'}
+              ? pagination.total === 1
+                ? t('public.coursesFoundSingular', { count: pagination.total })
+                : t('public.coursesFoundPlural', { count: pagination.total })
+              : t('public.browsePublishedCourses')}
           </p>
         </div>
 
@@ -179,16 +183,16 @@ export function CatalogPage() {
                 setSearchDraft('');
                 if (qParam) updateFilters({ q: '', page: 1 });
               }}
-              placeholder="Search by course title prefix..."
-              aria-label="Search courses by title prefix"
+              placeholder={t('public.searchPrefixPlaceholder')}
+              aria-label={t('public.searchPrefixAria')}
             />
             <p className="text-[12px] text-ink-muted">
-              Matches courses whose title starts with your search text.
+              {t('public.searchPrefixHelp')}
             </p>
           </div>
           <div className="flex items-start gap-xs">
             <PublicButton type="submit" variant="primary">
-              Search
+              {t('common.search')}
             </PublicButton>
             <PublicButton
               variant="secondary"
@@ -196,7 +200,7 @@ export function CatalogPage() {
               onClick={() => setMobileFiltersOpen(true)}
               className="lg:hidden"
             >
-              Filters
+              {t('common.filters')}
             </PublicButton>
           </div>
         </form>
@@ -204,10 +208,10 @@ export function CatalogPage() {
         {/* Active filter chips */}
         {hasActiveFilters && (
           <div className="flex flex-wrap items-center gap-xs pt-xs border-t border-hairline">
-            <span className="text-[12px] text-ink-muted mr-xxs">Active filters:</span>
+            <span className="text-[12px] text-ink-muted me-xxs">{t('public.activeFilters')}</span>
             {qParam && (
               <FilterChip
-                label={`Title starts with "${qParam}"`}
+                label={t('public.titleStartsWith', { q: qParam })}
                 onRemove={() => {
                   setSearchDraft('');
                   updateFilters({ q: '', page: 1 });
@@ -222,12 +226,12 @@ export function CatalogPage() {
             )}
             {pricingParam !== 'all' && (
               <FilterChip
-                label={pricingParam === 'free' ? 'Free' : 'Paid'}
+                label={pricingParam === 'free' ? t('common.free') : t('common.paid')}
                 onRemove={() => updateFilters({ pricing: 'all', page: 1 })}
               />
             )}
-            <PublicButton variant="link-action" onClick={clearAllFilters} className="ml-xs text-[13px]">
-              Clear all
+            <PublicButton variant="link-action" onClick={clearAllFilters} className="ms-xs text-[13px]">
+              {t('common.clearAll')}
             </PublicButton>
           </div>
         )}
@@ -253,9 +257,9 @@ export function CatalogPage() {
             />
           ) : courses.length === 0 ? (
             <PublicEmptyStateCard
-              title="No matching courses"
-              description="Try adjusting your title prefix or clearing your category and pricing filters."
-              actionLabel={hasActiveFilters ? 'Clear Filters' : undefined}
+              title={t('public.noMatchingCourses')}
+              description={t('public.noMatchingCoursesDesc')}
+              actionLabel={hasActiveFilters ? t('common.clearFilters') : undefined}
               onAction={hasActiveFilters ? clearAllFilters : undefined}
             />
           ) : (
@@ -267,7 +271,7 @@ export function CatalogPage() {
                     saveAction={<CourseSaveButton courseId={course.id} title={course.title} saved={wishlist.saved.has(course.id)} loading={wishlist.loading} />}
                     slug={course.slug}
                     title={course.title}
-                    instructorName={course.instructor?.name ?? 'Pathly Instructor'}
+                    instructorName={course.instructor?.name ?? t('common.pathlyInstructor')}
                     categoryName={course.category?.name}
                     priceMinor={course.priceMinor}
                     coverUrl={course.coverUrl}
@@ -278,7 +282,7 @@ export function CatalogPage() {
               {pagination && pagination.totalPages > 1 && (
                 <div className="flex items-center justify-between bg-surface rounded-lg px-lg py-md border border-hairline">
                   <span className="text-[13px] text-ink-secondary">
-                    Page {pagination.page} of {pagination.totalPages}
+                    {t('common.pageOf', { page: pagination.page, total: pagination.totalPages })}
                   </span>
                   <div className="flex items-center gap-xs">
                     <PublicButton
@@ -286,14 +290,14 @@ export function CatalogPage() {
                       disabled={pagination.page <= 1}
                       onClick={() => updateFilters({ page: pagination.page - 1 })}
                     >
-                      Previous
+                      {t('common.previous')}
                     </PublicButton>
                     <PublicButton
                       variant="secondary"
                       disabled={pagination.page >= pagination.totalPages}
                       onClick={() => updateFilters({ page: pagination.page + 1 })}
                     >
-                      Next
+                      {t('common.next')}
                     </PublicButton>
                   </div>
                 </div>
@@ -307,13 +311,13 @@ export function CatalogPage() {
       <PublicModal
         open={mobileFiltersOpen}
         onOpenChange={setMobileFiltersOpen}
-        title="Filter Courses"
+        title={t('public.filterCoursesModal')}
       >
         <div className="space-y-lg">
           {filterSidebarContent}
           <div className="pt-sm flex justify-end">
             <PublicButton variant="primary" onClick={() => setMobileFiltersOpen(false)}>
-              Apply Filters
+              {t('common.applyFilters')}
             </PublicButton>
           </div>
         </div>

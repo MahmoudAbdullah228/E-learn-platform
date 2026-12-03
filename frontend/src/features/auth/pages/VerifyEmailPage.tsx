@@ -14,6 +14,7 @@ import {
   useResendVerificationMutation,
   useVerifyEmailMutation,
 } from '@/features/auth/authApi';
+import { translate, useTranslation } from '@/i18n';
 import { parseApiError } from '@/lib/apiError';
 import { useCooldown } from '@/lib/useCooldown';
 import { emailOnlySchema } from '@/lib/validation';
@@ -24,6 +25,7 @@ type VerifyState = 'verifying' | 'verified' | 'invalid';
 
 export function VerifyEmailPage() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [searchParams] = useSearchParams();
   const { showToast } = usePublicToast();
   const [verifyEmail] = useVerifyEmailMutation();
@@ -39,7 +41,7 @@ export function VerifyEmailPage() {
   const [errorMessage, setErrorMessage] = useState<string>(
     initialToken
       ? ''
-      : 'Verification link is missing or incomplete. Request a new one below.',
+      : t('auth.verificationLinkMissing'),
   );
   const [resendSubmitted, setResendSubmitted] = useState(false);
 
@@ -70,7 +72,7 @@ export function VerifyEmailPage() {
         setVerifyState('invalid');
         setErrorMessage(
           parsed.code === 'INVALID_OR_EXPIRED_VERIFICATION_TOKEN'
-            ? 'This verification link is invalid or has expired. You can request a new verification email below.'
+            ? translate('auth.verificationLinkExpired')
             : parsed.message,
         );
       }
@@ -92,32 +94,32 @@ export function VerifyEmailPage() {
 
   return (
     <AuthShell
-      panelHeadline="Confirm your email address"
-      panelSubtitle="Email verification protects your enrollments, progress, and certificates."
+      panelHeadline={t('auth.verifyPanelHeadline')}
+      panelSubtitle={t('auth.verifyPanelSubtitle')}
     >
       {verifyState === 'verifying' && (
-        <div className="space-y-md text-center md:text-left">
+        <div className="space-y-md text-center md:text-start">
           <Loader2 className="h-10 w-10 text-primary animate-spin mx-auto md:mx-0" />
-          <h1 className="text-[32px] font-bold text-ink">Verifying your email…</h1>
+          <h1 className="text-[32px] font-bold text-ink">{t('auth.verifyingTitle')}</h1>
           <p className="text-[14px] text-ink-secondary">
-            Please wait while we confirm your verification link.
+            {t('auth.verifyingBody')}
           </p>
         </div>
       )}
 
       {verifyState === 'verified' && (
-        <div className="space-y-lg text-center md:text-left">
+        <div className="space-y-lg text-center md:text-start">
           <div className="h-14 w-14 rounded-full bg-success-bg text-success-strong flex items-center justify-center mx-auto md:mx-0">
             <CheckCircle2 className="h-7 w-7" />
           </div>
           <div className="space-y-xs">
-            <h1 className="text-[32px] font-bold text-ink">Email verified!</h1>
+            <h1 className="text-[32px] font-bold text-ink">{t('auth.verifiedTitle')}</h1>
             <p className="text-[14px] text-ink-secondary">
-              Your account is active. You can now log in and start learning.
+              {t('auth.verifiedBody')}
             </p>
           </div>
           <PublicButton variant="primary-lg" fullWidth asChild>
-            <Link to="/login">Log In to Pathly</Link>
+            <Link to="/login">{t('auth.loginToPathly')}</Link>
           </PublicButton>
         </div>
       )}
@@ -128,23 +130,23 @@ export function VerifyEmailPage() {
             <AlertCircle className="h-7 w-7" />
           </div>
           <div className="space-y-xs">
-            <h1 className="text-[32px] font-bold text-ink">Verification needed</h1>
+            <h1 className="text-[32px] font-bold text-ink">{t('auth.verificationNeededTitle')}</h1>
             <p className="text-[14px] text-ink-secondary">{errorMessage}</p>
           </div>
 
           {resendSubmitted ? (
             <div className="rounded-md bg-primary-wash border border-primary-soft p-md text-[14px] text-ink space-y-xs">
-              <p className="font-semibold">Check your email</p>
+              <p className="font-semibold">{t('auth.checkYourEmail')}</p>
               <p className="text-ink-secondary text-[13px]">
-                If an eligible account matches that email, we have queued a new verification link.
+                {t('auth.verificationQueuedBody')}
               </p>
             </div>
           ) : (
             <form onSubmit={handleSubmit(onResendSubmit)} className="space-y-md" noValidate>
               <PublicInput
-                label="Email Address"
+                label={t('auth.emailAddress')}
                 type="email"
-                placeholder="you@example.com"
+                placeholder={t('auth.emailPlaceholder')}
                 error={errors.email?.message}
                 {...register('email')}
               />
@@ -156,8 +158,8 @@ export function VerifyEmailPage() {
                 disabled={isCoolingDown}
               >
                 {isCoolingDown
-                  ? `Wait ${secondsLeft}s`
-                  : 'Send New Verification Link'}
+                  ? t('auth.waitSeconds', { seconds: secondsLeft })
+                  : t('auth.sendNewVerificationLink')}
               </PublicButton>
             </form>
           )}
@@ -167,7 +169,7 @@ export function VerifyEmailPage() {
               to="/login"
               className="font-semibold text-primary hover:text-primary-light"
             >
-              Back to Log In
+              {t('auth.backToLogin')}
             </Link>
           </div>
         </div>

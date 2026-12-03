@@ -1,5 +1,6 @@
 import { Card, Statistic } from 'antd';
 import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { ProgressBar } from '@/components/dashboard/ProgressBar';
 import { cn } from '@/lib/cn';
 
@@ -11,6 +12,7 @@ interface MetricCardProps {
   icon?: ReactNode;
   iconTone?: MetricIconTone;
   progressPercent?: number;
+  to?: string;
   className?: string;
 }
 
@@ -27,12 +29,17 @@ export function MetricCard({
   icon,
   iconTone = 'teal',
   progressPercent,
+  to,
   className,
 }: MetricCardProps) {
-  if (progressPercent !== undefined) {
-    return (
+  const interactiveClasses = to
+    ? 'cursor-pointer transition-all hover:border-primary-light hover:shadow-tile-hover'
+    : undefined;
+
+  const card =
+    progressPercent !== undefined ? (
       <Card
-        className={cn('rounded-lg shadow-card border-hairline', className)}
+        className={cn('rounded-lg shadow-card border-hairline', interactiveClasses, className)}
         styles={{ body: { padding: 16 } }}
       >
         <div className="space-y-xs">
@@ -43,38 +50,48 @@ export function MetricCard({
           <ProgressBar percent={progressPercent} showMeta={false} />
         </div>
       </Card>
+    ) : (
+      <Card
+        className={cn('rounded-lg shadow-card border-hairline', interactiveClasses, className)}
+        styles={{ body: { padding: 16 } }}
+      >
+        <div className="flex items-center gap-md">
+          {icon && (
+            <div
+              className={cn(
+                'h-11 w-11 rounded-full flex items-center justify-center text-[18px] shrink-0 transition-transform group-hover:scale-105',
+                toneClasses[iconTone],
+              )}
+            >
+              {icon}
+            </div>
+          )}
+          <Statistic
+            title={<span className="text-[12px] text-ink-muted">{label}</span>}
+            value={value}
+            styles={{
+              content: {
+                fontSize: 24,
+                fontWeight: 700,
+                lineHeight: 1.2,
+                color: '#071952',
+              },
+            }}
+          />
+        </div>
+      </Card>
+    );
+
+  if (to) {
+    return (
+      <Link
+        to={to}
+        className="group block rounded-lg no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      >
+        {card}
+      </Link>
     );
   }
 
-  return (
-    <Card
-      className={cn('rounded-lg shadow-card border-hairline', className)}
-      styles={{ body: { padding: 16 } }}
-    >
-      <div className="flex items-center gap-md">
-        {icon && (
-          <div
-            className={cn(
-              'h-11 w-11 rounded-full flex items-center justify-center text-[18px] shrink-0',
-              toneClasses[iconTone],
-            )}
-          >
-            {icon}
-          </div>
-        )}
-        <Statistic
-          title={<span className="text-[12px] text-ink-muted">{label}</span>}
-          value={value}
-          styles={{
-            content: {
-              fontSize: 24,
-              fontWeight: 700,
-              lineHeight: 1.2,
-              color: '#071952',
-            },
-          }}
-        />
-      </div>
-    </Card>
-  );
+  return card;
 }

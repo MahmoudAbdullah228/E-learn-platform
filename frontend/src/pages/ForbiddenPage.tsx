@@ -2,17 +2,18 @@ import { ShieldAlert } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAppSelector } from '@/app/hooks';
 import { PublicButton } from '@/components/public';
+import { useTranslation } from '@/i18n';
 
 interface ForbiddenPageProps {
   title?: string;
   description?: string;
 }
 
-export function ForbiddenPage({
-  title = 'Access Denied',
-  description = 'You do not have permission to view this page.',
-}: ForbiddenPageProps) {
+export function ForbiddenPage({ title, description }: ForbiddenPageProps) {
+  const { t } = useTranslation();
   const user = useAppSelector((state) => state.auth.user);
+  const resolvedTitle = title ?? t('pages.forbiddenTitle');
+  const resolvedDescription = description ?? t('pages.forbiddenDescription');
   const homePath = user?.roles.includes('admin')
     ? '/admin/dashboard'
     : user?.roles.includes('instructor')
@@ -28,16 +29,16 @@ export function ForbiddenPage({
           <ShieldAlert className="h-7 w-7" />
         </div>
         <span className="inline-block text-[12px] font-bold uppercase tracking-[0.06em] text-error">
-          403 — Insufficient Permissions
+          {t('pages.forbiddenCode')}
         </span>
-        <h1 className="text-[28px] font-bold text-ink">{title}</h1>
-        <p className="text-[14px] text-ink-secondary">{description}</p>
+        <h1 className="text-[28px] font-bold text-ink">{resolvedTitle}</h1>
+        <p className="text-[14px] text-ink-secondary">{resolvedDescription}</p>
         <div className="pt-xs flex items-center justify-center gap-sm">
           <PublicButton variant="primary" asChild>
-            <Link to={homePath}>Return to Dashboard</Link>
+            <Link to={homePath}>{t('pages.returnDashboard')}</Link>
           </PublicButton>
           <PublicButton variant="secondary" asChild>
-            <Link to="/">Home</Link>
+            <Link to="/">{t('nav.home')}</Link>
           </PublicButton>
         </div>
       </div>

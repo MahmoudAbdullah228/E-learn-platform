@@ -6,6 +6,7 @@ import {
 import { App as _AntdApp, Card, Modal, Progress, Skeleton, type ModalProps } from 'antd';
 import type { ReactNode } from 'react';
 import { DashboardButton } from '@/components/dashboard/DashboardButton';
+import { useTranslation } from '@/i18n';
 import { cn } from '@/lib/cn';
 
 /* ─── Empty State Card ───────────────────────────────────────────────────── */
@@ -61,12 +62,13 @@ interface DashboardErrorStateProps {
 }
 
 export function DashboardErrorState({
-  title = 'Unable to load data',
+  title,
   message,
   onRetry,
-  retryLabel = 'Try Again',
+  retryLabel,
   className,
 }: DashboardErrorStateProps) {
+  const { t } = useTranslation();
   return (
     <Card
       role="alert"
@@ -77,12 +79,12 @@ export function DashboardErrorState({
         <div className="h-12 w-12 rounded-full bg-error-bg text-error flex items-center justify-center text-[22px]">
           <ExclamationCircleOutlined />
         </div>
-        <h3 className="text-[18px] font-semibold text-ink m-0">{title}</h3>
+        <h3 className="text-[18px] font-semibold text-ink m-0">{title ?? t('common.unableToLoadData')}</h3>
         <p className="text-[14px] text-ink-secondary max-w-[440px] m-0">{message}</p>
         {onRetry && (
           <div className="pt-xs">
             <DashboardButton variant="outline" onClick={onRetry}>
-              {retryLabel}
+              {retryLabel ?? t('common.retry')}
             </DashboardButton>
           </div>
         )}
@@ -127,6 +129,7 @@ export function UploadProgressCard({
   isComplete = false,
   onRetry,
 }: UploadProgressCardProps) {
+  const { t } = useTranslation();
   return (
     <Card
       className="rounded-lg border-border shadow-card"
@@ -160,7 +163,7 @@ export function UploadProgressCard({
       {isError && onRetry && (
         <div className="mt-xs flex justify-end">
           <DashboardButton variant="outline" size="small" onClick={onRetry}>
-            Retry Upload
+            {t('common.retryUpload')}
           </DashboardButton>
         </div>
       )}

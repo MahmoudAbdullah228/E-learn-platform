@@ -2,6 +2,7 @@ import { Heart } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAppSelector } from '@/app/hooks';
 import { usePublicToast } from '@/components/public/publicToastContext';
+import { useTranslation } from '@/i18n';
 import { parseApiError } from '@/lib/apiError';
 import { cn } from '@/lib/cn';
 import { useSetCourseSavedMutation } from './wishlistApi';
@@ -21,6 +22,7 @@ export function CourseSaveButton({ courseId, title, saved, loading, onError, onC
   const { pathname, search, hash } = useLocation();
   const navigate = useNavigate();
   const { showToast } = usePublicToast();
+  const { t } = useTranslation();
   const [setSaved, mutation] = useSetCourseSavedMutation();
   const canSave = !user || user.roles.includes('student');
 
@@ -40,18 +42,18 @@ export function CourseSaveButton({ courseId, title, saved, loading, onError, onC
       const result = await setSaved({ accountId: user.id, courseId, saved: !saved }).unwrap();
       onChange?.(result.data.saved);
     } catch (error) {
-      const message = parseApiError(error, 'Unable to update saved courses.').message;
+      const message = parseApiError(error, t('public.unableToUpdateSaved')).message;
       if (onError) onError(message);
       else showToast(message, 'error');
     }
   }
 
   return (
-    <button type="button" aria-label={pressed ? `Remove ${title} from saved courses` : `Save ${title}`}
+    <button type="button" aria-label={pressed ? t('public.removeSavedAria', { title }) : t('public.saveCourseAria', { title })}
       aria-pressed={pressed} disabled={!canSave || loading || mutation.isLoading}
-      title={canSave ? undefined : 'Saving courses is available to student accounts.'}
+      title={canSave ? undefined : t('public.savingStudentsOnly')}
       onClick={() => void handleClick()}
-      className={cn('grid size-11 shrink-0 place-items-center rounded-full border shadow-card transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:opacity-60',
+      className={cn('grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border shadow-card transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:cursor-not-allowed disabled:opacity-60',
         colors, className)}>
       <Heart aria-hidden="true" className={cn('size-5', pressed && 'fill-current')} />
     </button>

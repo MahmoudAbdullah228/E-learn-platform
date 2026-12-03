@@ -2,6 +2,7 @@ import { BookOpen } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { CategoryTag } from '@/components/public/TagsAndChips';
+import { useTranslation } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { formatEgpPrice } from '@/lib/formatters';
 
@@ -26,6 +27,8 @@ export function CourseCard({
   className,
   saveAction,
 }: CourseCardProps) {
+  const { t } = useTranslation();
+
   return (
     <article className="relative h-full">
       <Link
@@ -53,7 +56,7 @@ export function CourseCard({
             <h3 className="text-[16px] font-semibold leading-[1.4] text-ink line-clamp-2 group-hover:text-primary transition-colors">
               {title}
             </h3>
-            <p className="text-[12px] text-ink-muted">By {instructorName}</p>
+            <p className="text-[12px] text-ink-muted">{t('common.byInstructor', { name: instructorName })}</p>
           </div>
 
           <div className="flex items-center justify-between gap-xs pt-xs border-t border-hairline">

@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 import type { z } from 'zod';
 import { AuthShell, PublicButton, PublicInput } from '@/components/public';
 import { useForgotPasswordMutation } from '@/features/auth/authApi';
+import { useTranslation } from '@/i18n';
 import { parseApiError } from '@/lib/apiError';
 import { applyValidationDetails } from '@/lib/formErrors';
 import { useCooldown } from '@/lib/useCooldown';
@@ -14,6 +15,7 @@ import { emailOnlySchema } from '@/lib/validation';
 type ForgotFormValues = z.infer<typeof emailOnlySchema>;
 
 export function ForgotPasswordPage() {
+  const { t } = useTranslation();
   const [forgotPassword, { isLoading }] = useForgotPasswordMutation();
   const { secondsLeft, isCoolingDown, startCooldown } = useCooldown();
   const [submitted, setSubmitted] = useState(false);
@@ -54,21 +56,21 @@ export function ForgotPasswordPage() {
   if (submitted) {
     return (
       <AuthShell
-        panelHeadline="Reset your password"
-        panelSubtitle="Check your inbox for a one-time reset link."
+        panelHeadline={t('auth.resetSentHeadline')}
+        panelSubtitle={t('auth.resetSentSubtitle')}
       >
-        <div className="space-y-lg text-center md:text-left">
+        <div className="space-y-lg text-center md:text-start">
           <div className="h-14 w-14 rounded-full bg-primary-tint text-primary flex items-center justify-center mx-auto md:mx-0">
             <MailCheck className="h-7 w-7" />
           </div>
           <div className="space-y-xs">
-            <h1 className="text-[32px] font-bold text-ink">Check your email</h1>
+            <h1 className="text-[32px] font-bold text-ink">{t('auth.checkYourEmail')}</h1>
             <p className="text-[14px] text-ink-secondary leading-[1.6]">
-              If an eligible account is registered for that email address, we have sent instructions to reset your password. Links expire after 30 minutes.
+              {t('auth.resetSentBody')}
             </p>
           </div>
           <PublicButton variant="primary-lg" fullWidth asChild>
-            <Link to="/login">Return to Log In</Link>
+            <Link to="/login">{t('auth.returnToLogin')}</Link>
           </PublicButton>
         </div>
       </AuthShell>
@@ -77,19 +79,19 @@ export function ForgotPasswordPage() {
 
   return (
     <AuthShell
-      panelHeadline="Forgot your password?"
-      panelSubtitle="Enter your email address and we will send you a secure one-time reset link."
+      panelHeadline={t('auth.forgotHeadline')}
+      panelSubtitle={t('auth.forgotSubtitle')}
     >
       <div className="space-y-lg">
         <div className="space-y-xxs">
-          <h1 className="text-[32px] font-bold text-ink">Forgot Password</h1>
+          <h1 className="text-[32px] font-bold text-ink">{t('auth.forgotTitle')}</h1>
           <p className="text-[14px] text-ink-secondary">
-            Remembered it?{' '}
+            {t('auth.rememberedPassword')}{' '}
             <Link
               to="/login"
               className="font-semibold text-primary hover:text-primary-light"
             >
-              Back to Log In
+              {t('auth.backToLogin')}
             </Link>
           </p>
         </div>
@@ -105,9 +107,9 @@ export function ForgotPasswordPage() {
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-md" noValidate>
           <PublicInput
-            label="Email Address"
+            label={t('auth.emailAddress')}
             type="email"
-            placeholder="you@example.com"
+            placeholder={t('auth.emailPlaceholder')}
             autoComplete="email"
             error={errors.email?.message}
             {...register('email')}
@@ -120,7 +122,7 @@ export function ForgotPasswordPage() {
             loading={isLoading}
             disabled={isCoolingDown}
           >
-            {isCoolingDown ? `Please wait ${secondsLeft}s` : 'Send Reset Link'}
+            {isCoolingDown ? t('common.pleaseWait', { seconds: secondsLeft }) : t('auth.sendResetLink')}
           </PublicButton>
         </form>
       </div>

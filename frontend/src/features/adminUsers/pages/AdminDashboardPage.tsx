@@ -16,8 +16,10 @@ import {
 import { useGetAdminDashboardQuery } from '@/features/adminUsers/adminUsersApi';
 import { parseApiError } from '@/lib/apiError';
 import { formatEgpAmount } from '@/lib/formatters';
+import { useTranslation } from '@/i18n';
 
 export default function AdminDashboardPage() {
+  const { t } = useTranslation();
   const { data, isLoading, isError, error, refetch } = useGetAdminDashboardQuery({
     currency: 'EGP',
   });
@@ -29,7 +31,7 @@ export default function AdminDashboardPage() {
   if (isError || !data?.data) {
     return (
       <DashboardErrorState
-        message={parseApiError(error, 'Unable to load admin dashboard.').message}
+        message={parseApiError(error, t('admin.unableToLoadDashboard')).message}
         onRetry={() => refetch()}
       />
     );
@@ -41,33 +43,38 @@ export default function AdminDashboardPage() {
     <div className="space-y-xl">
       <div>
         <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-primary">
-          Platform Overview
+          {t('admin.overviewEyebrow')}
         </span>
-        <h1 className="text-[24px] font-bold text-ink mt-xxs">Admin Dashboard</h1>
+        <h1 className="text-[24px] font-bold text-ink mt-xxs">
+          {t('admin.dashboardTitle')}
+        </h1>
       </div>
 
       {/* Operations metrics */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-md">
         <MetricCard
-          label="Pending Applications"
+          label={t('admin.pendingApplications')}
           value={users.pendingApplications}
           icon={<AuditOutlined />}
           iconTone="teal"
+          to="/admin/instructor-applications?status=pending"
         />
         <MetricCard
-          label="Pending Course Reviews"
+          label={t('admin.pendingCourseReviews')}
           value={courses.pendingReview}
           icon={<BookOutlined />}
           iconTone="blue"
+          to="/admin/courses?status=pending_review"
         />
         <MetricCard
-          label="Published Courses"
+          label={t('admin.publishedCourses')}
           value={courses.published}
           icon={<CheckCircleOutlined />}
           iconTone="green"
+          to="/admin/courses?status=published"
         />
         <MetricCard
-          label="Active Users"
+          label={t('admin.activeUsers')}
           value={users.active}
           icon={<TeamOutlined />}
           iconTone="teal"
@@ -77,25 +84,25 @@ export default function AdminDashboardPage() {
       {/* Finance metrics (30-day default window) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-md">
         <MetricCard
-          label="Net Sales (30d)"
+          label={t('admin.netSales30d')}
           value={formatEgpAmount(finance.netSalesMinor)}
           icon={<DollarOutlined />}
           iconTone="green"
         />
         <MetricCard
-          label="Platform Commission Net"
+          label={t('admin.platformCommissionNet')}
           value={formatEgpAmount(finance.platformCommissionNetMinor)}
           icon={<DollarOutlined />}
           iconTone="teal"
         />
         <MetricCard
-          label="Eligible Unpaid Instructor Earnings"
+          label={t('admin.eligibleUnpaidEarnings')}
           value={formatEgpAmount(finance.eligibleAvailableMinor)}
           icon={<DollarOutlined />}
           iconTone="blue"
         />
         <MetricCard
-          label="Active Financial Holds"
+          label={t('admin.activeFinancialHolds')}
           value={finance.activeHoldCount}
           icon={<AuditOutlined />}
           iconTone="rose"
@@ -106,37 +113,45 @@ export default function AdminDashboardPage() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-md">
         <Card className="rounded-lg shadow-card border-hairline" styles={{ body: { padding: 20 } }}>
           <h2 className="text-[18px] font-semibold text-ink mb-xs">
-            Instructor Applications
+            {t('admin.instructorApplicationsCard')}
           </h2>
           <p className="text-[14px] text-ink-secondary mb-md">
-            {users.pendingApplications} pending instructor review(s).
+            {t('admin.pendingApplicationsCount', {
+              count: users.pendingApplications,
+            })}
           </p>
           <Link to="/admin/instructor-applications">
-            <DashboardButton variant="primary">Review Applications</DashboardButton>
+            <DashboardButton variant="primary">
+              {t('admin.reviewApplications')}
+            </DashboardButton>
           </Link>
         </Card>
 
         <Card className="rounded-lg shadow-card border-hairline" styles={{ body: { padding: 20 } }}>
           <h2 className="text-[18px] font-semibold text-ink mb-xs">
-            Course Moderation
+            {t('admin.courseModerationCard')}
           </h2>
           <p className="text-[14px] text-ink-secondary mb-md">
-            {courses.pendingReview} new draft(s) awaiting review. Also inspect published-course revisions.
+            {t('admin.pendingReviewsCount', { count: courses.pendingReview })}
           </p>
           <Link to="/admin/courses">
-            <DashboardButton variant="primary">Review Courses</DashboardButton>
+            <DashboardButton variant="primary">
+              {t('admin.reviewCourses')}
+            </DashboardButton>
           </Link>
         </Card>
 
         <Card className="rounded-lg shadow-card border-hairline" styles={{ body: { padding: 20 } }}>
           <h2 className="text-[18px] font-semibold text-ink mb-xs">
-            Finance, Payouts &amp; Refunds
+            {t('admin.financeRefundsCard')}
           </h2>
           <p className="text-[14px] text-ink-secondary mb-md">
-            Manage instructor payouts, review refund requests, and audit platform balances.
+            {t('admin.financeRefundsDesc')}
           </p>
           <Link to="/admin/finance">
-            <DashboardButton variant="outline">Open Finance Console</DashboardButton>
+            <DashboardButton variant="outline">
+              {t('admin.openFinanceConsole')}
+            </DashboardButton>
           </Link>
         </Card>
       </div>

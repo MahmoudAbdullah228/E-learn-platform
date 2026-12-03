@@ -42,12 +42,23 @@ describe('validation schemas', () => {
       name: 'Sara',
       email: 'sara@example.com',
       password: 'Password123',
+      confirmPassword: 'Password123',
     });
     expect(parsed).toEqual({
       name: 'Sara',
       email: 'sara@example.com',
       password: 'Password123',
+      confirmPassword: 'Password123',
     });
+
+    expect(() =>
+      registerSchema.parse({
+        name: 'Sara',
+        email: 'sara@example.com',
+        password: 'Password123',
+        confirmPassword: 'DifferentPassword',
+      }),
+    ).toThrow(/Passwords do not match/);
   });
 
   it('validates instructor application links (HTTPS-only, <=5 unique)', () => {

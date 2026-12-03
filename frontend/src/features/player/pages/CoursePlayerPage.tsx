@@ -24,6 +24,7 @@ import {
   useSetLastLessonMutation,
   useSetLessonCompletionMutation,
 } from '@/features/player/playerApi';
+import { useTranslation } from '@/i18n';
 import { parseApiError } from '@/lib/apiError';
 
 const MuxVideoPlayer = lazy(() =>
@@ -35,6 +36,7 @@ const MuxVideoPlayer = lazy(() =>
 export default function CoursePlayerPage() {
   const { courseId = '', lessonId = '' } = useParams();
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const watermark = useAppSelector(state => state.auth.user?.email);
   const { message } = useDashboardNotify();
@@ -91,19 +93,19 @@ export default function CoursePlayerPage() {
   }
 
   if (isError || !payload) {
-    const parsed = parseApiError(error, 'Course is not available.');
+    const parsed = parseApiError(error, t('student.courseNotAvailable'));
     return (
       <DashboardErrorState
-        title={parsed.status === 404 ? 'Course Not Available' : 'Unable to Open Player'}
+        title={parsed.status === 404 ? t('student.courseNotAvailable') : t('student.unableToOpenPlayer')}
         message={
           parsed.status === 404
-            ? 'This course was not found in your active enrollments.'
+            ? t('student.courseNotEnrolled')
             : parsed.message
         }
         onRetry={
           parsed.status === 404 ? () => navigate('/app/my-courses') : () => refetch()
         }
-        retryLabel={parsed.status === 404 ? 'Back to My Courses' : 'Try Again'}
+        retryLabel={parsed.status === 404 ? t('student.backToMyCourses') : t('common.retry')}
       />
     );
   }
@@ -113,8 +115,8 @@ export default function CoursePlayerPage() {
   if (!activeLesson) {
     return (
       <DashboardEmptyState
-        title="No lessons found in this course"
-        actionLabel="Back to My Courses"
+        title={t('student.noLessonsFound')}
+        actionLabel={t('student.backToMyCourses')}
         onAction={() => navigate('/app/my-courses')}
       />
     );
@@ -123,18 +125,18 @@ export default function CoursePlayerPage() {
   const playbackCreds = playbackRes?.data ?? null;
   const playbackErrorMsg = (() => {
     if (activeLesson.videoStatus === 'unavailable') {
-      return 'This video is currently unavailable.';
+      return t('student.videoCurrentlyUnavailable');
     }
     if (activeLesson.videoStatus !== 'ready') {
-      return 'Video is not ready for playback yet.';
+      return t('student.videoNotReady');
     }
     if (!isPlaybackError) return null;
     const parsed = parseApiError(playbackQueryError);
     if (parsed.code === 'PLAYBACK_PREPARING' || parsed.status === 503) {
-      return 'This video is still preparing. Please wait a moment and retry.';
+      return t('student.videoPreparing');
     }
     if (parsed.status === 429 && parsed.retryAfterSeconds) {
-      return `Playback rate limit reached. Retry in ${parsed.retryAfterSeconds}s.`;
+      return t('student.playbackRateLimit', { seconds: parsed.retryAfterSeconds });
     }
     return parsed.message;
   })();
@@ -160,12 +162,12 @@ export default function CoursePlayerPage() {
           break;
         }
       }));
-      void message.success(completed ? 'Lesson completed!' : 'Lesson marked incomplete.');
+      void message.success(completed ? t('student.lessonCompletedToast') : t('student.lessonIncompleteToast'));
     } catch (err) {
       const parsed = parseApiError(err);
       void message.error(
         parsed.status === 429 && parsed.retryAfterSeconds
-          ? `Too many updates. Please wait ${parsed.retryAfterSeconds}s.`
+          ? t('student.tooManyUpdatesWait', { seconds: parsed.retryAfterSeconds })
           : parsed.message,
       );
     } finally {
@@ -185,7 +187,7 @@ export default function CoursePlayerPage() {
       const parsed = parseApiError(err);
       void message.error(
         parsed.status === 429 && parsed.retryAfterSeconds
-          ? `Download rate limit reached. Wait ${parsed.retryAfterSeconds}s.`
+          ? t('student.downloadRateLimit', { seconds: parsed.retryAfterSeconds })
           : parsed.message,
       );
     }
@@ -200,7 +202,7 @@ export default function CoursePlayerPage() {
             to={`/app/my-courses/${course.id}`}
             className="inline-flex items-center gap-xs text-[13px] font-semibold text-primary hover:text-primary-light"
           >
-            <ArrowLeftOutlined />
+            <ArrowLeftOutlined className="rtl:rotate-180" />
             <span>{course.title}</span>
           </Link>
           <h1 className="text-[20px] font-bold text-ink m-0 truncate">
@@ -214,7 +216,7 @@ export default function CoursePlayerPage() {
           icon={activeLesson.completed ? <CheckCircleFilled /> : undefined}
           onClick={() => void saveCompletion(!activeLesson.completed)}
         >
-          {activeLesson.completed ? 'Completed' : 'Mark as Complete'}
+          {activeLesson.completed ? t('student.completed') : t('student.markAsComplete')}
         </DashboardButton>
       </div>
 
@@ -223,11 +225,11 @@ export default function CoursePlayerPage() {
         <div className="lg:col-span-2 space-y-lg">
           {isPlaybackFetching && !playbackCreds ? (
             <div className="aspect-video w-full rounded-lg bg-video-black flex items-center justify-center text-on-primary text-[14px]">
-              Loading video…
+              {t('student.loadingVideo')}
             </div>
           ) : playbackErrorMsg ? (
             <DashboardErrorState
-              title="Video Playback Unavailable"
+              title={t('student.videoPlaybackUnavailable')}
               message={playbackErrorMsg}
               onRetry={
                 activeLesson.videoStatus === 'ready'
@@ -252,7 +254,7 @@ export default function CoursePlayerPage() {
             </Suspense>
           ) : (
             <div className="aspect-video w-full rounded-lg bg-video-black flex items-center justify-center text-on-primary/70 text-[14px]">
-              No video attached to this lesson.
+              {t('student.noVideoAttached')}
             </div>
           )}
 
@@ -261,24 +263,24 @@ export default function CoursePlayerPage() {
               items={[
                 {
                   key: 'overview',
-                  label: 'Overview',
+                  label: t('student.overview'),
                   children: activeLesson.description ? (
                     <p className="text-[14px] leading-[1.6] text-ink-secondary whitespace-pre-line m-0">
                       {activeLesson.description}
                     </p>
                   ) : (
                     <p className="text-[14px] text-ink-muted m-0">
-                      No additional notes for this lesson.
+                      {t('student.noLessonNotes')}
                     </p>
                   ),
                 },
                 {
                   key: 'resources',
-                  label: `Resources (${activeLesson.attachments.length})`,
+                  label: t('student.resourcesCount', { count: activeLesson.attachments.length }),
                   children:
                     activeLesson.attachments.length === 0 ? (
                       <p className="text-[14px] text-ink-muted m-0">
-                        No downloadable resources for this lesson.
+                        {t('student.noResources')}
                       </p>
                     ) : (
                       <div className="space-y-xs">
@@ -293,10 +295,10 @@ export default function CoursePlayerPage() {
                               </div>
                               <div className="min-w-0">
                                 <p className="text-[14px] font-semibold text-ink m-0 truncate">
-                                  Lesson Resource {idx + 1} (PDF)
+                                  {t('student.lessonResourceTitle', { index: idx + 1 })}
                                 </p>
                                 <p className="text-[12px] text-ink-muted m-0">
-                                  Temporary signed download link (60s)
+                                  {t('student.signedDownloadNote')}
                                 </p>
                               </div>
                             </div>
@@ -307,7 +309,7 @@ export default function CoursePlayerPage() {
                               icon={<DownloadOutlined />}
                               onClick={() => handleDownloadAttachment(assetId)}
                             >
-                              Download
+                              {t('student.download')}
                             </DashboardButton>
                           </div>
                         ))}

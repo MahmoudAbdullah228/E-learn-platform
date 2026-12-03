@@ -6,6 +6,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import type { z } from 'zod';
 import { AuthShell, PublicButton, PublicInput } from '@/components/public';
 import { useResetPasswordMutation } from '@/features/auth/authApi';
+import { useTranslation } from '@/i18n';
 import { parseApiError } from '@/lib/apiError';
 import { applyValidationDetails } from '@/lib/formErrors';
 import { useCooldown } from '@/lib/useCooldown';
@@ -15,6 +16,7 @@ type ResetFormValues = z.infer<typeof resetPasswordSchema>;
 
 export function ResetPasswordPage() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [searchParams] = useSearchParams();
   const [resetPassword, { isLoading }] = useResetPasswordMutation();
   const { secondsLeft, isCoolingDown, startCooldown } = useCooldown();
@@ -66,9 +68,7 @@ export function ResetPasswordPage() {
       }
 
       if (parsed.code === 'PASSWORD_RESET_IN_PROGRESS') {
-        setFormError(
-          'A password reset is already being processed. Please wait briefly and retry, or use the newer reset email if you requested one.',
-        );
+        setFormError(t('auth.resetInProgressError'));
         return;
       }
 
@@ -85,21 +85,21 @@ export function ResetPasswordPage() {
   if (resetSuccess) {
     return (
       <AuthShell
-        panelHeadline="Password updated"
-        panelSubtitle="All previous sessions have been signed out for your security."
+        panelHeadline={t('auth.resetSuccessHeadline')}
+        panelSubtitle={t('auth.resetSuccessSubtitle')}
       >
-        <div className="space-y-lg text-center md:text-left">
+        <div className="space-y-lg text-center md:text-start">
           <div className="h-14 w-14 rounded-full bg-success-bg text-success-strong flex items-center justify-center mx-auto md:mx-0">
             <CheckCircle2 className="h-7 w-7" />
           </div>
           <div className="space-y-xs">
-            <h1 className="text-[32px] font-bold text-ink">Password Reset</h1>
+            <h1 className="text-[32px] font-bold text-ink">{t('auth.resetSuccessTitle')}</h1>
             <p className="text-[14px] text-ink-secondary">
-              Your password has been updated. Please log in with your new password.
+              {t('auth.resetSuccessBody')}
             </p>
           </div>
           <PublicButton variant="primary-lg" fullWidth asChild>
-            <Link to="/login">Log In</Link>
+            <Link to="/login">{t('nav.logIn')}</Link>
           </PublicButton>
         </div>
       </AuthShell>
@@ -109,21 +109,21 @@ export function ResetPasswordPage() {
   if (!token || tokenExpired) {
     return (
       <AuthShell
-        panelHeadline="Reset link expired"
-        panelSubtitle="Password reset links expire after 30 minutes and can only be used once."
+        panelHeadline={t('auth.resetExpiredHeadline')}
+        panelSubtitle={t('auth.resetExpiredSubtitle')}
       >
-        <div className="space-y-lg text-center md:text-left">
+        <div className="space-y-lg text-center md:text-start">
           <div className="h-14 w-14 rounded-full bg-error-bg text-error flex items-center justify-center mx-auto md:mx-0">
             <AlertCircle className="h-7 w-7" />
           </div>
           <div className="space-y-xs">
-            <h1 className="text-[32px] font-bold text-ink">Link Invalid or Expired</h1>
+            <h1 className="text-[32px] font-bold text-ink">{t('auth.resetExpiredTitle')}</h1>
             <p className="text-[14px] text-ink-secondary">
-              This password reset link is invalid or has expired. Request a fresh link to continue.
+              {t('auth.resetExpiredBody')}
             </p>
           </div>
           <PublicButton variant="primary-lg" fullWidth asChild>
-            <Link to="/forgot-password">Request New Reset Link</Link>
+            <Link to="/forgot-password">{t('auth.requestNewResetLink')}</Link>
           </PublicButton>
         </div>
       </AuthShell>
@@ -132,14 +132,14 @@ export function ResetPasswordPage() {
 
   return (
     <AuthShell
-      panelHeadline="Choose a new password"
-      panelSubtitle="Resetting your password signs out all existing sessions on other devices."
+      panelHeadline={t('auth.resetFormHeadline')}
+      panelSubtitle={t('auth.resetFormSubtitle')}
     >
       <div className="space-y-lg">
         <div className="space-y-xxs">
-          <h1 className="text-[32px] font-bold text-ink">Reset Password</h1>
+          <h1 className="text-[32px] font-bold text-ink">{t('auth.resetFormTitle')}</h1>
           <p className="text-[14px] text-ink-secondary">
-            Enter a strong new password (8 to 72 UTF-8 bytes).
+            {t('auth.resetFormHint')}
           </p>
         </div>
 
@@ -154,18 +154,18 @@ export function ResetPasswordPage() {
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-md" noValidate>
           <PublicInput
-            label="New Password"
+            label={t('auth.newPasswordLabel')}
             type="password"
-            placeholder="At least 8 characters"
+            placeholder={t('auth.newPasswordPlaceholder')}
             autoComplete="new-password"
             error={errors.password?.message}
             {...register('password')}
           />
 
           <PublicInput
-            label="Confirm New Password"
+            label={t('auth.confirmNewPasswordLabel')}
             type="password"
-            placeholder="Re-enter your new password"
+            placeholder={t('auth.confirmNewPasswordPlaceholder')}
             autoComplete="new-password"
             error={errors.confirmPassword?.message}
             {...register('confirmPassword')}
@@ -178,7 +178,7 @@ export function ResetPasswordPage() {
             loading={isLoading}
             disabled={isCoolingDown}
           >
-            {isCoolingDown ? `Please wait ${secondsLeft}s` : 'Reset Password'}
+            {isCoolingDown ? t('common.pleaseWait', { seconds: secondsLeft }) : t('auth.resetFormTitle')}
           </PublicButton>
         </form>
       </div>

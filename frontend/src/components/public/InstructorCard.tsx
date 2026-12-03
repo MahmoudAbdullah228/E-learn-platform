@@ -1,6 +1,7 @@
 import { ArrowRight, User } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from '@/i18n';
 import { cn } from '@/lib/cn';
 
 interface InstructorCardProps {
@@ -22,6 +23,7 @@ export function InstructorCard({
   showProfileLink = true,
   className,
 }: InstructorCardProps) {
+  const { t } = useTranslation();
   const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
   return (
     <div
@@ -55,8 +57,8 @@ export function InstructorCard({
               to={`/instructors/${instructorId}`}
               className="inline-flex items-center gap-xxs text-[14px] font-semibold text-primary hover:text-primary-light transition-colors"
             >
-              View Instructor Profile
-              <ArrowRight className="h-4 w-4" />
+              {t('public.viewInstructorProfile')}
+              <ArrowRight className="h-4 w-4 rtl:rotate-180" />
             </Link>
           </div>
         )}

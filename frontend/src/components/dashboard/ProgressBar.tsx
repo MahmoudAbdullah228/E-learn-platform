@@ -1,4 +1,5 @@
 import { Progress } from 'antd';
+import { useTranslation } from '@/i18n';
 import { cn } from '@/lib/cn';
 
 interface ProgressBarProps {
@@ -16,6 +17,7 @@ export function ProgressBar({
   showMeta = true,
   className,
 }: ProgressBarProps) {
+  const { t } = useTranslation();
   const clamped = Math.max(0, Math.min(100, Math.round(percent)));
   const isComplete = clamped >= 100;
 
@@ -24,11 +26,11 @@ export function ProgressBar({
       {showMeta && (
         <div className="flex items-center justify-between gap-xs text-[12px] leading-[1.4]">
           <span className={cn(isComplete ? 'text-success-strong font-medium' : 'text-ink-muted')}>
-            {clamped}% complete
+            {t('student.percentComplete', { percent: clamped })}
           </span>
           {completedCount !== undefined && totalCount !== undefined && (
             <span className="text-ink-muted">
-              {completedCount} of {totalCount} lessons
+              {t('student.lessonsProgress', { completed: completedCount, total: totalCount })}
             </span>
           )}
         </div>

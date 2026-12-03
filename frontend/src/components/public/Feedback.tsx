@@ -7,6 +7,7 @@ import {
 } from 'react';
 import { PublicButton } from '@/components/public/Button';
 import { PublicToastContext, type ToastTone } from '@/components/public/publicToastContext';
+import { useTranslation } from '@/i18n';
 import { cn } from '@/lib/cn';
 
 /* ─── Empty State Card (ex-empty-state-card) ─────────────────────────────── */
@@ -62,12 +63,13 @@ interface ErrorStateCardProps {
 }
 
 export function PublicErrorStateCard({
-  title = 'Unable to load content',
+  title,
   message,
   onRetry,
-  retryLabel = 'Try Again',
+  retryLabel,
   className,
 }: ErrorStateCardProps) {
+  const { t } = useTranslation();
   return (
     <div
       role="alert"
@@ -79,12 +81,12 @@ export function PublicErrorStateCard({
       <div className="h-12 w-12 rounded-full bg-error-bg text-error flex items-center justify-center">
         <AlertCircle className="h-6 w-6" />
       </div>
-      <h3 className="text-[18px] font-semibold text-ink">{title}</h3>
+      <h3 className="text-[18px] font-semibold text-ink">{title ?? t('common.unableToLoadContent')}</h3>
       <p className="text-[14px] text-ink-secondary max-w-[440px]">{message}</p>
       {onRetry && (
         <div className="pt-xs">
           <PublicButton variant="outline" onClick={onRetry}>
-            {retryLabel}
+            {retryLabel ?? t('common.retry')}
           </PublicButton>
         </div>
       )}
@@ -124,6 +126,7 @@ export function PublicModal({
   children,
   maxWidthClass = 'max-w-[560px]',
 }: PublicModalProps) {
+  const { t } = useTranslation();
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
@@ -146,7 +149,7 @@ export function PublicModal({
               )}
             </div>
             <DialogPrimitive.Close
-              aria-label="Close modal"
+              aria-label={t('common.closeModal')}
               className="text-ink-muted hover:text-ink p-xxs rounded-sm cursor-pointer"
             >
               <X className="h-5 w-5" />
@@ -167,6 +170,7 @@ interface ToastItem {
 }
 
 export function PublicToastProvider({ children }: { children: ReactNode }) {
+  const { t } = useTranslation();
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
   const showToast = useCallback((message: string, tone: ToastTone = 'info') => {
@@ -207,7 +211,7 @@ export function PublicToastProvider({ children }: { children: ReactNode }) {
             <button
               type="button"
               onClick={() => dismiss(toast.id)}
-              aria-label="Dismiss notification"
+              aria-label={t('common.dismissNotification')}
               className="text-ink-muted hover:text-ink cursor-pointer"
             >
               <X className="h-4 w-4" />

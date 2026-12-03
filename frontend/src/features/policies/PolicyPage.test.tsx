@@ -20,6 +20,7 @@ it('opens each public policy from the shared footer without a signed-in account'
   try {
     expect(screen.getByRole('heading', { level: 1, name: 'Refund Policy' })).toBeVisible();
     expect(screen.getByText(/full refund.*within 14 days of payment confirmation/)).toBeVisible();
+    expect(screen.getByText(/rejected if you have watched or completed more than/i)).toBeVisible();
     expect(screen.getByText(/If you later purchase the same course with the same account/)).toBeVisible();
     expect(screen.getByRole('link', { name: 'Email Pathly Support' }))
       .toHaveAttribute('href', 'mailto:support@example.test?subject=Course%20refund%20request');
@@ -28,6 +29,7 @@ it('opens each public policy from the shared footer without a signed-in account'
       ['Terms of Service', '/terms-of-service'],
       ['Privacy Policy', '/privacy-policy'],
       ['Cookie Policy', '/cookie-policy'],
+      ['Instructor Policy', '/instructor-policy'],
       ['Refund Policy', '/refund-policy'],
     ]) {
       const footerPolicies = screen.getByRole('navigation', { name: 'Footer policies' });
@@ -35,6 +37,10 @@ it('opens each public policy from the shared footer without a signed-in account'
       const heading = await screen.findByRole('heading', { level: 1, name: title });
       expect(window.location.pathname).toBe(path);
       expect(heading).toHaveFocus();
+      if (path === '/instructor-policy') {
+        expect(screen.getByText(/80%/)).toBeVisible();
+        expect(screen.getByText(/85%/)).toBeVisible();
+      }
     }
   } finally {
     view.unmount();

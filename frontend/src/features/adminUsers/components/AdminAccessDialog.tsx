@@ -2,6 +2,7 @@ import { Alert, Input } from 'antd';
 import { useId, useState, type FormEvent } from 'react';
 import { DashboardButton, DashboardModal, useDashboardNotify } from '@/components/dashboard';
 import { parseApiError } from '@/lib/apiError';
+import { useTranslation } from '@/i18n';
 import { useChangeAdminUserAccessMutation, type AdminUserDto } from '../adminUsersApi';
 
 export function AdminAccessDialog({ user, onClose, onConflict }: {
@@ -14,16 +15,17 @@ export function AdminAccessDialog({ user, onClose, onConflict }: {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const { message } = useDashboardNotify();
+  const { t } = useTranslation();
   const reasonId = useId();
   const passwordId = useId();
   const grant = !user.roles.includes('admin');
-  const title = grant ? 'Grant Admin Access' : 'Revoke Admin Access';
+  const title = grant ? t('admin.grantAdminAccess') : t('admin.revokeAdminAccess');
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const auditReason = reason.trim();
     if (auditReason.length < 10) {
-      setError('Enter an audit reason of at least 10 characters.');
+      setError(t('admin.auditReasonMinError'));
       return;
     }
     setError(null);
@@ -32,13 +34,18 @@ export function AdminAccessDialog({ user, onClose, onConflict }: {
     setPassword('');
     try {
       const { data } = await result.unwrap();
-      void message.success(data.changed ? (grant ? 'Admin access granted.' : 'Admin access revoked.')
-        : 'Admin access was already up to date.');
+      void message.success(
+        data.changed
+          ? grant
+            ? t('admin.adminGrantedToast')
+            : t('admin.adminRevokedToast')
+          : t('admin.adminAlreadyUpToDate'),
+      );
       onClose();
     } catch (failure) {
       const parsed = parseApiError(failure);
       if (parsed.code === 'STATE_CONFLICT') {
-        void message.error('User access changed. Review the updated row and try again.');
+        void message.error(t('admin.userAccessChangedToast'));
         onConflict();
         onClose();
         return;
@@ -56,21 +63,27 @@ export function AdminAccessDialog({ user, onClose, onConflict }: {
           <p className="m-0 break-all text-[13px] text-ink-muted">{user.email}</p>
         </div>
         <p className="m-0 text-[14px] text-ink-secondary">
-          {grant ? 'This user will gain access to the admin dashboard and its controls.' : 'This user will lose access to the admin dashboard and its controls.'}{' '}
-          They will be signed out on all devices.
+          {grant ? t('admin.grantAdminDesc') : t('admin.revokeAdminDesc')}{' '}
+          {t('admin.signedOutAllDevicesNote')}
         </p>
         <div className="space-y-xxs">
-          <label htmlFor={reasonId} className="block text-[13px] font-semibold text-ink">Audit reason</label>
+          <label htmlFor={reasonId} className="block text-[13px] font-semibold text-ink">
+            {t('admin.auditReason')}
+          </label>
           <Input.TextArea id={reasonId} rows={3} maxLength={500} value={reason} disabled={isLoading}
             onChange={event => setReason(event.target.value)} required />
         </div>
         <div className="space-y-xxs">
-          <label htmlFor={passwordId} className="block text-[13px] font-semibold text-ink">Your current password</label>
+          <label htmlFor={passwordId} className="block text-[13px] font-semibold text-ink">
+            {t('admin.yourCurrentPassword')}
+          </label>
           <Input.Password id={passwordId} autoComplete="current-password" maxLength={72} value={password}
             disabled={isLoading} onChange={event => setPassword(event.target.value)} required />
         </div>
         <div className="flex flex-wrap justify-end gap-xs">
-          <DashboardButton variant="secondary" disabled={isLoading} onClick={onClose}>Cancel</DashboardButton>
+          <DashboardButton variant="secondary" disabled={isLoading} onClick={onClose}>
+            {t('common.cancel')}
+          </DashboardButton>
           <DashboardButton variant="primary" htmlType="submit" loading={isLoading}>{title}</DashboardButton>
         </div>
       </form>

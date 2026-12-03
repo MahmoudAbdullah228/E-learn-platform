@@ -2,11 +2,13 @@ import { ExternalLink, User } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { PublicErrorStateCard, PublicSkeleton } from '@/components/public';
 import { useGetPublicInstructorQuery } from '@/features/catalog/catalogApi';
+import { useTranslation } from '@/i18n';
 import { parseApiError } from '@/lib/apiError';
 
 export function InstructorPublicProfilePage() {
   const { instructorId = '' } = useParams();
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const { data, isLoading, isError, error, refetch } = useGetPublicInstructorQuery(
     instructorId,
@@ -24,16 +26,16 @@ export function InstructorPublicProfilePage() {
   const instructor = data?.data?.instructor;
 
   if (isError || !instructor) {
-    const parsed = parseApiError(error, 'Instructor profile was not found.');
+    const parsed = parseApiError(error, t('public.instructorProfileNotFound'));
     return (
       <div className="mx-auto max-w-[680px] px-md py-section">
         <PublicErrorStateCard
           title={
-            parsed.status === 404 ? 'Instructor Not Found' : 'Unable to load instructor'
+            parsed.status === 404 ? t('public.instructorNotFound') : t('public.unableToLoadInstructor')
           }
           message={parsed.message}
           onRetry={parsed.status === 404 ? () => navigate('/courses') : () => refetch()}
-          retryLabel={parsed.status === 404 ? 'Browse Courses' : 'Try Again'}
+          retryLabel={parsed.status === 404 ? t('public.browseCourses') : t('common.retry')}
         />
       </div>
     );
@@ -57,7 +59,7 @@ export function InstructorPublicProfilePage() {
 
           <div className="space-y-xxs">
             <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-primary">
-              Pathly Instructor
+              {t('common.pathlyInstructor')}
             </span>
             <h1 className="text-[32px] font-bold leading-[1.25] text-ink">
               {instructor.name}
@@ -69,7 +71,7 @@ export function InstructorPublicProfilePage() {
         </div>
 
         <div className="space-y-xs pt-lg border-t border-hairline">
-          <h2 className="text-[18px] font-semibold text-ink">About</h2>
+          <h2 className="text-[18px] font-semibold text-ink">{t('public.about')}</h2>
           <p className="text-[16px] leading-[1.6] text-ink-secondary whitespace-pre-line">
             {instructor.bio}
           </p>
@@ -78,9 +80,9 @@ export function InstructorPublicProfilePage() {
         {instructor.links.length > 0 && (
           <div className="space-y-sm pt-lg border-t border-hairline">
             <div className="flex items-center justify-between gap-xs flex-wrap">
-              <h2 className="text-[18px] font-semibold text-ink">Links</h2>
+              <h2 className="text-[18px] font-semibold text-ink">{t('public.links')}</h2>
               <span className="text-[12px] text-ink-muted">
-                Instructor-provided external links
+                {t('public.externalLinksHint')}
               </span>
             </div>
             <div className="flex flex-wrap gap-sm">

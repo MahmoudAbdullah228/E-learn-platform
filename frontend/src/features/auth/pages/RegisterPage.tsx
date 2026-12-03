@@ -14,6 +14,7 @@ import {
   useRegisterMutation,
   useResendVerificationMutation,
 } from '@/features/auth/authApi';
+import { useTranslation } from '@/i18n';
 import { parseApiError } from '@/lib/apiError';
 import { applyValidationDetails } from '@/lib/formErrors';
 import { useCooldown } from '@/lib/useCooldown';
@@ -23,6 +24,7 @@ type RegisterFormValues = z.infer<typeof registerSchema>;
 
 export function RegisterPage() {
   const { showToast } = usePublicToast();
+  const { t } = useTranslation();
   const [registerUser, { isLoading }] = useRegisterMutation();
   const [resendVerification, { isLoading: isResending }] =
     useResendVerificationMutation();
@@ -40,13 +42,13 @@ export function RegisterPage() {
     formState: { errors },
   } = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
-    defaultValues: { name: '', email: '', password: '' },
+    defaultValues: { name: '', email: '', password: '', confirmPassword: '' },
   });
 
   const handleResend = async (email: string) => {
     try {
       await resendVerification({ email }).unwrap();
-      showToast('If an eligible account exists, a verification email has been queued.', 'success');
+      showToast(t('auth.verificationQueuedToast'), 'success');
     } catch (err) {
       const parsed = parseApiError(err);
       if (parsed.status === 429) {
@@ -85,9 +87,7 @@ export function RegisterPage() {
 
       if (parsed.code === 'RESOURCE_ALREADY_EXISTS') {
         setExistingEmailConflict(values.email);
-        setFormError(
-          'An account with this email already exists. You can log in or request a new verification email.',
-        );
+        setFormError(t('auth.existingAccountError'));
         return;
       }
 
@@ -106,27 +106,27 @@ export function RegisterPage() {
   if (submittedEmail) {
     return (
       <AuthShell
-        panelHeadline="Verify your email to begin learning"
-        panelSubtitle="One quick confirmation keeps your Pathly account secure."
+        panelHeadline={t('auth.registerVerifyHeadline')}
+        panelSubtitle={t('auth.registerVerifySubtitle')}
         benefits={[
-          'Access free and paid courses in Arabic and English',
-          'Track lesson completion and resume anytime',
-          'Apply to become a Pathly instructor from your dashboard',
+          t('auth.registerVerifyBenefit1'),
+          t('auth.registerVerifyBenefit2'),
+          t('auth.registerVerifyBenefit3'),
         ]}
       >
-        <div className="space-y-lg text-center md:text-left">
+        <div className="space-y-lg text-center md:text-start">
           <div className="h-14 w-14 rounded-full bg-primary-tint text-primary flex items-center justify-center mx-auto md:mx-0">
             <MailCheck className="h-7 w-7" />
           </div>
 
           <div className="space-y-xs">
             <h1 className="text-[32px] font-bold leading-[1.25] text-ink">
-              Check your email
+              {t('auth.checkYourEmail')}
             </h1>
             <p className="text-[14px] text-ink-secondary leading-[1.6]">
               {deliveryDelayed
-                ? `Your account for ${submittedEmail} was created, but email delivery is temporarily unavailable. Please use the button below to resend your verification email.`
-                : `We sent a verification link to ${submittedEmail}. Open the link in that email to activate your account.`}
+                ? t('auth.registerDelayedBody', { email: submittedEmail })
+                : t('auth.registerSentBody', { email: submittedEmail })}
             </p>
           </div>
 
@@ -139,17 +139,17 @@ export function RegisterPage() {
               onClick={() => handleResend(submittedEmail)}
             >
               {isCoolingDown
-                ? `Resend available in ${secondsLeft}s`
-                : 'Resend Verification Email'}
+                ? t('auth.resendAvailableIn', { seconds: secondsLeft })
+                : t('auth.resendVerificationBtn')}
             </PublicButton>
 
             <div className="text-center text-[14px] text-ink-secondary pt-xs">
-              Already verified?{' '}
+              {t('auth.alreadyVerified')}{' '}
               <Link
                 to="/login"
                 className="font-semibold text-primary hover:text-primary-light"
               >
-                Log In
+                {t('nav.logIn')}
               </Link>
             </div>
           </div>
@@ -160,26 +160,26 @@ export function RegisterPage() {
 
   return (
     <AuthShell
-      panelHeadline="Start building real skills today"
-      panelSubtitle="Join Egyptian learners and expert instructors on Pathly."
+      panelHeadline={t('auth.registerHeadline')}
+      panelSubtitle={t('auth.registerSubtitle')}
       benefits={[
-        'Curated courses across software, design, business, and more',
-        'Structured curricula with video lessons and downloadable PDFs',
-        'Calm, focused study workspace built for steady progress',
+        t('auth.registerBenefit1'),
+        t('auth.registerBenefit2'),
+        t('auth.registerBenefit3'),
       ]}
     >
       <div className="space-y-lg">
         <div className="space-y-xxs">
           <h1 className="text-[32px] font-bold leading-[1.25] text-ink">
-            Create Account
+            {t('auth.createAccountTitle')}
           </h1>
           <p className="text-[14px] text-ink-secondary">
-            Already have an account?{' '}
+            {t('auth.alreadyHaveAccount')}{' '}
             <Link
               to="/login"
               className="font-semibold text-primary hover:text-primary-light"
             >
-              Log In
+              {t('nav.logIn')}
             </Link>
           </p>
         </div>
@@ -198,14 +198,14 @@ export function RegisterPage() {
                   onClick={() => handleResend(existingEmailConflict)}
                 >
                   {isCoolingDown
-                    ? `Wait ${secondsLeft}s`
-                    : 'Resend verification email'}
+                    ? t('auth.waitSeconds', { seconds: secondsLeft })
+                    : t('auth.resendVerificationEmail')}
                 </PublicButton>
                 <Link
                   to="/login"
                   className="text-[13px] font-semibold text-ink hover:text-primary"
                 >
-                  Go to Log In →
+                  {t('auth.goToLogin')}
                 </Link>
               </div>
             )}
@@ -214,30 +214,39 @@ export function RegisterPage() {
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-md" noValidate>
           <PublicInput
-            label="Full Name"
-            placeholder="e.g. Nour El-Din"
+            label={t('auth.fullName')}
+            placeholder={t('auth.namePlaceholder')}
             autoComplete="name"
             error={errors.name?.message}
             {...register('name')}
           />
 
           <PublicInput
-            label="Email Address"
+            label={t('auth.emailAddress')}
             type="email"
-            placeholder="you@example.com"
+            placeholder={t('auth.emailPlaceholder')}
             autoComplete="email"
             error={errors.email?.message}
             {...register('email')}
           />
 
           <PublicInput
-            label="Password"
+            label={t('auth.password')}
             type="password"
-            placeholder="At least 8 characters"
+            placeholder={t('auth.newPasswordPlaceholder')}
             autoComplete="new-password"
-            helperText="8 to 72 UTF-8 bytes."
+            helperText={t('auth.passwordHelper')}
             error={errors.password?.message}
             {...register('password')}
+          />
+
+          <PublicInput
+            label={t('auth.confirmPassword')}
+            type="password"
+            placeholder={t('auth.confirmPasswordPlaceholder')}
+            autoComplete="new-password"
+            error={errors.confirmPassword?.message}
+            {...register('confirmPassword')}
           />
 
           <PublicButton
@@ -248,8 +257,8 @@ export function RegisterPage() {
             disabled={isCoolingDown}
           >
             {isCoolingDown
-              ? `Please wait ${secondsLeft}s`
-              : 'Create Account'}
+              ? t('common.pleaseWait', { seconds: secondsLeft })
+              : t('auth.createAccountTitle')}
           </PublicButton>
         </form>
       </div>

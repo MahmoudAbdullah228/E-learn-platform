@@ -15,10 +15,12 @@ import {
   useListMyOrdersQuery,
   type StudentOrderDto,
 } from '@/features/orders/ordersApi';
+import { useTranslation } from '@/i18n';
 import { parseApiError } from '@/lib/apiError';
 import { formatEgpAmount } from '@/lib/formatters';
 
 export default function OrdersPage() {
+  const { t } = useTranslation();
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [page, setPage] = useState(1);
 
@@ -52,7 +54,7 @@ export default function OrdersPage() {
 
   const columns: ColumnsType<StudentOrderDto> = [
     {
-      title: 'Order ID',
+      title: t('orders.orderId'),
       dataIndex: 'id',
       key: 'id',
       render: (id: string) => (
@@ -60,7 +62,7 @@ export default function OrdersPage() {
       ),
     },
     {
-      title: 'Course',
+      title: t('orders.course'),
       dataIndex: 'courseTitle',
       key: 'courseTitle',
       render: (title: string) => (
@@ -68,7 +70,7 @@ export default function OrdersPage() {
       ),
     },
     {
-      title: 'Amount',
+      title: t('orders.amount'),
       dataIndex: 'amountMinor',
       key: 'amountMinor',
       render: (amountMinor: number) => (
@@ -76,20 +78,25 @@ export default function OrdersPage() {
       ),
     },
     {
-      title: 'Status',
+      title: t('orders.status'),
       dataIndex: 'status',
       key: 'status',
       render: (status: string, record) => (
         <div className="flex items-center gap-xs flex-wrap">
           <StatusBadge label={status} />
           {record.latestRefund && (
-            <StatusBadge label={`Refund: ${record.latestRefund.status}`} />
+            <StatusBadge
+              label={t('orders.refundPrefix', {
+                status: t(`statuses.${record.latestRefund.status.toLowerCase()}`),
+              })}
+              tone={record.latestRefund.status === 'succeeded' ? 'success' : record.latestRefund.status === 'failed' ? 'error' : 'teal'}
+            />
           )}
         </div>
       ),
     },
     {
-      title: 'Date',
+      title: t('orders.date'),
       dataIndex: 'createdAt',
       key: 'createdAt',
       render: (createdAt: string) => (
@@ -99,14 +106,14 @@ export default function OrdersPage() {
       ),
     },
     {
-      title: 'Action',
+      title: t('orders.action'),
       key: 'action',
       render: (_val, record) => (
         <Link
           to={`/app/orders/${record.id}`}
           className="text-[14px] font-semibold text-primary hover:text-primary-light"
         >
-          View Order
+          {t('orders.viewOrder')}
         </Link>
       ),
     },
@@ -116,15 +123,15 @@ export default function OrdersPage() {
     <div className="space-y-xl">
       <div>
         <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-primary">
-          Billing &amp; Receipts
+          {t('orders.billingEyebrow')}
         </span>
-        <h1 className="text-[24px] font-bold text-ink mt-xxs">Order History</h1>
+        <h1 className="text-[24px] font-bold text-ink mt-xxs">{t('orders.orderHistory')}</h1>
       </div>
 
       {orders.length === 0 && statusFilter === 'all' ? (
         <DashboardEmptyState
-          title="No orders yet"
-          description="Paid course purchases and their payment statuses will appear here."
+          title={t('orders.noOrdersYet')}
+          description={t('orders.noOrdersDesc')}
         />
       ) : (
         <DataTable<StudentOrderDto>
@@ -140,11 +147,11 @@ export default function OrdersPage() {
               }}
               style={{ width: 160 }}
               options={[
-                { label: 'All Statuses', value: 'all' },
-                { label: 'Paid', value: 'paid' },
-                { label: 'Pending', value: 'pending' },
-                { label: 'Failed', value: 'failed' },
-                { label: 'Refunded', value: 'refunded' },
+                { label: t('common.allStatuses'), value: 'all' },
+                { label: t('statuses.paid'), value: 'paid' },
+                { label: t('statuses.pending'), value: 'pending' },
+                { label: t('statuses.failed'), value: 'failed' },
+                { label: t('statuses.revoked'), value: 'refunded' },
               ]}
             />
           }

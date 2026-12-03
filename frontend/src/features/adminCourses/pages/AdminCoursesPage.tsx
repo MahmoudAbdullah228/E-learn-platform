@@ -1,6 +1,6 @@
 import type { ColumnsType } from 'antd/es/table';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   DashboardEmptyState,
   DashboardErrorState,
@@ -17,12 +17,26 @@ import {
 import type { CourseStatus, InstructorCourseDto } from '@/features/instructorCourses/instructorCoursesApi';
 import { parseApiError } from '@/lib/apiError';
 import { formatEgpPrice } from '@/lib/formatters';
+import { useTranslation } from '@/i18n';
 
 type ModerationMode = 'new_courses' | 'revisions';
 
+const VALID_ADMIN_COURSE_STATUSES: CourseStatus[] = [
+  'pending_review',
+  'published',
+  'rejected',
+  'unavailable',
+  'archived',
+];
+
 export default function AdminCoursesPage() {
+  const { t } = useTranslation();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [mode, setMode] = useState<ModerationMode>('new_courses');
-  const [courseStatus, setCourseStatus] = useState<CourseStatus>('pending_review');
+  const rawStatus = searchParams.get('status');
+  const courseStatus: CourseStatus = VALID_ADMIN_COURSE_STATUSES.includes(rawStatus as CourseStatus)
+    ? (rawStatus as CourseStatus)
+    : 'pending_review';
   const [page, setPage] = useState(1);
 
   const {
@@ -48,7 +62,7 @@ export default function AdminCoursesPage() {
 
   const courseColumns: ColumnsType<InstructorCourseDto> = [
     {
-      title: 'New Course Draft',
+      title: t('admin.colNewCourseDraft'),
       dataIndex: 'title',
       key: 'title',
       render: (title: string, record) => (
@@ -62,12 +76,12 @@ export default function AdminCoursesPage() {
       ),
     },
     {
-      title: 'Category',
+      title: t('instructor.colCategory'),
       key: 'category',
-      render: (_v, record) => record.category?.name ?? 'Unavailable',
+      render: (_v, record) => record.category?.name ?? t('statuses.unavailable'),
     },
     {
-      title: 'Price',
+      title: t('instructor.colPrice'),
       dataIndex: 'priceMinor',
       key: 'priceMinor',
       render: (priceMinor: number) => (
@@ -75,20 +89,20 @@ export default function AdminCoursesPage() {
       ),
     },
     {
-      title: 'Status',
+      title: t('instructor.colStatus'),
       dataIndex: 'status',
       key: 'status',
       render: (val: string) => <StatusBadge label={val.replace('_', ' ')} />,
     },
     {
-      title: 'Action',
+      title: t('instructor.colActions'),
       key: 'action',
       render: (_v, record) => (
         <Link
           to={`/admin/courses/${record.id}`}
           className="text-[14px] font-semibold text-primary hover:text-primary-light"
         >
-          Inspect &amp; Moderate
+          {t('admin.inspectAndModerate')}
         </Link>
       ),
     },
@@ -96,7 +110,7 @@ export default function AdminCoursesPage() {
 
   const revisionColumns: ColumnsType<AdminCourseRevisionSummaryDto> = [
     {
-      title: 'Published Course Revision',
+      title: t('admin.colPublishedRevision'),
       key: 'title',
       render: (_v, record) => (
         <div>
@@ -104,31 +118,34 @@ export default function AdminCoursesPage() {
             <span className="font-semibold text-ink">
               {typeof record.metadata.title === 'string'
                 ? record.metadata.title
-                : `Course ${record.courseId.slice(-6)}`}
+                : `${t('orders.course')} ${record.courseId.slice(-6)}`}
             </span>
-            <StatusBadge label={`Revision #${record.number} of Published`} tone="teal" />
+            <StatusBadge
+              label={t('admin.revisionOfPublished', { number: record.number })}
+              tone="teal"
+            />
           </div>
           <p className="text-[12px] text-ink-muted m-0">
-            Course ID: {record.courseId}
+            {t('admin.courseIdLabel', { id: record.courseId })}
           </p>
         </div>
       ),
     },
     {
-      title: 'Status',
+      title: t('instructor.colStatus'),
       dataIndex: 'status',
       key: 'status',
       render: (val: string) => <StatusBadge label={val.replace('_', ' ')} />,
     },
     {
-      title: 'Action',
+      title: t('instructor.colActions'),
       key: 'action',
       render: (_v, record) => (
         <Link
           to={`/admin/courses/${record.courseId}/revisions?revisionId=${encodeURIComponent(record.id)}`}
           className="text-[14px] font-semibold text-primary hover:text-primary-light"
         >
-          Review Revision Diff
+          {t('admin.reviewRevisionDiff')}
         </Link>
       ),
     },
@@ -139,10 +156,10 @@ export default function AdminCoursesPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-md">
         <div>
           <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-primary">
-            Content Moderation
+            {t('admin.contentModerationEyebrow')}
           </span>
           <h1 className="text-[24px] font-bold text-ink mt-xxs">
-            Courses &amp; Revisions
+            {t('admin.coursesAndRevisionsTitle')}
           </h1>
         </div>
 
@@ -150,8 +167,8 @@ export default function AdminCoursesPage() {
           value={mode}
           onChange={setMode}
           options={[
-            { label: 'New Course Submissions', value: 'new_courses' },
-            { label: 'Published Course Revisions', value: 'revisions' },
+            { label: t('admin.newCourseSubmissions'), value: 'new_courses' },
+            { label: t('admin.publishedCourseRevisions'), value: 'revisions' },
           ]}
         />
       </div>
@@ -162,15 +179,19 @@ export default function AdminCoursesPage() {
             <SegmentedFilter<CourseStatus>
               value={courseStatus}
               onChange={(val) => {
-                setCourseStatus(val);
+                setSearchParams((prev) => {
+                  const next = new URLSearchParams(prev);
+                  next.set('status', val);
+                  return next;
+                });
                 setPage(1);
               }}
               options={[
-                { label: 'Pending Review', value: 'pending_review' },
-                { label: 'Published', value: 'published' },
-                { label: 'Rejected', value: 'rejected' },
-                { label: 'Unavailable', value: 'unavailable' },
-                { label: 'Archived', value: 'archived' },
+                { label: t('instructor.tabPendingReview'), value: 'pending_review' },
+                { label: t('instructor.tabPublished'), value: 'published' },
+                { label: t('instructor.tabRejected'), value: 'rejected' },
+                { label: t('instructor.tabUnavailable'), value: 'unavailable' },
+                { label: t('instructor.tabArchived'), value: 'archived' },
               ]}
             />
           </div>
@@ -184,8 +205,10 @@ export default function AdminCoursesPage() {
             />
           ) : (coursesRes?.data?.courses ?? []).length === 0 ? (
             <DashboardEmptyState
-              title={`No ${courseStatus.replace('_', ' ')} courses`}
-              description="New course drafts in this state will appear here."
+              title={t('instructor.noCoursesStatus', {
+                status: t(`statuses.${courseStatus}`),
+              })}
+              description={t('admin.noNewCourseDraftsDesc')}
             />
           ) : (
             <DataTable<InstructorCourseDto>
@@ -214,8 +237,8 @@ export default function AdminCoursesPage() {
         />
       ) : (revisionsRes?.data?.items ?? []).length === 0 ? (
         <DashboardEmptyState
-          title="No pending published-course revisions"
-          description="Major edits submitted for already-published courses appear here separately from new courses."
+          title={t('admin.noPendingRevisionsTitle')}
+          description={t('admin.noPendingRevisionsDesc')}
         />
       ) : (
         <DataTable<AdminCourseRevisionSummaryDto>

@@ -1,3 +1,5 @@
+import { getLanguage, translate } from '@/i18n';
+
 /**
  * Format integer minor EGP units (piasters) into display currency.
  * Never performs float math for persistence; display-only integer division.
@@ -7,15 +9,18 @@ export function formatEgpPrice(priceMinor: number | null | undefined): string {
     return '—';
   }
   if (priceMinor === 0) {
-    return 'Free';
+    return translate('common.free');
   }
   const major = Math.floor(priceMinor / 100);
   const minor = Math.abs(priceMinor % 100);
   const formattedMajor = major.toLocaleString('en-US');
+  const currency = translate('common.egp');
   if (minor === 0) {
-    return `EGP ${formattedMajor}`;
+    return getLanguage() === 'ar' ? `${formattedMajor} ${currency}` : `${currency} ${formattedMajor}`;
   }
-  return `EGP ${formattedMajor}.${String(minor).padStart(2, '0')}`;
+  return getLanguage() === 'ar'
+    ? `${formattedMajor}.${String(minor).padStart(2, '0')} ${currency}`
+    : `${currency} ${formattedMajor}.${String(minor).padStart(2, '0')}`;
 }
 
 /**
@@ -31,10 +36,11 @@ export function formatEgpAmount(amountMinor: number | null | undefined): string 
   const major = Math.floor(abs / 100);
   const minor = abs % 100;
   const formattedMajor = major.toLocaleString('en-US');
-  if (minor === 0) {
-    return `${sign}EGP ${formattedMajor}`;
-  }
-  return `${sign}EGP ${formattedMajor}.${String(minor).padStart(2, '0')}`;
+  const currency = translate('common.egp');
+  const numPart = minor === 0 ? formattedMajor : `${formattedMajor}.${String(minor).padStart(2, '0')}`;
+  return getLanguage() === 'ar'
+    ? `${sign}${numPart} ${currency}`
+    : `${sign}${currency} ${numPart}`;
 }
 
 /**
@@ -43,23 +49,26 @@ export function formatEgpAmount(amountMinor: number | null | undefined): string 
  */
 export function formatDuration(seconds: number | null | undefined): string {
   if (seconds === null || seconds === undefined || !Number.isFinite(seconds) || seconds < 0) {
-    return 'Duration unavailable';
+    return translate('common.durationUnavailable');
   }
   const totalSeconds = Math.floor(seconds);
+  const h = translate('common.hoursShort');
+  const m = translate('common.minutesShort');
+  const s = translate('common.secondsShort');
   if (totalSeconds === 0) {
-    return '0m';
+    return `0${m}`;
   }
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
   const secs = totalSeconds % 60;
 
   if (hours > 0) {
-    return minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`;
+    return minutes > 0 ? `${hours}${h} ${minutes}${m}` : `${hours}${h}`;
   }
   if (minutes > 0) {
-    return secs > 0 ? `${minutes}m ${secs}s` : `${minutes}m`;
+    return secs > 0 ? `${minutes}${m} ${secs}${s}` : `${minutes}${m}`;
   }
-  return `${secs}s`;
+  return `${secs}${s}`;
 }
 
 /**
